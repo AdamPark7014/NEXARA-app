@@ -23,6 +23,13 @@ enum TerminarJornadaRules {
         Set((lista ?? []).map { "\($0.id)|\($0.folio)" })
     }
 
+    /// Lo que se cierra, antes de cerrarlo: «Entraste 08:52 · llevas 6 h 12 min». Sin entrada legible no se inventa.
+    static func textoDelDia(_ entrada: Date?, ahora: Date) -> String? {
+        guard let entrada else { return nil }
+        let llevas = NxFormat.duracion(segundos: max(0, ahora.timeIntervalSince(entrada)))
+        return "Entraste \(AttendanceClock.shortTime(entrada)) · llevas \(llevas)"
+    }
+
     /// «Si sigues: se detiene el reloj de «Revisar el NVR» y queda «No cumplida» porque vence hoy…».
     static func textoSiSigues(_ riesgo: RiesgoSalida?) -> String? {
         let corriendo = nombres(riesgo?.corriendo)
@@ -98,18 +105,26 @@ enum TerminarJornadaRules {
     }
 }
 
-/// Lo de dentro de la hoja, sin estado propio. «Cerrar jornada» y «Cancelar» van en la barra de la hoja
+/// Lo de dentro de la hoja, sin estado propio. «Tomar foto» y «Cancelar» van en la barra de la hoja
 /// (`NxSheet`); aquí solo el texto, el aviso de lo que se detiene y, si aplica, cerrar aun con la actividad abierta
 /// como segunda opción (terminar la actividad es la acción de la barra).
 struct TerminarJornadaContenido: View {
     let riesgo: RiesgoSalida?
     let cargando: Bool
+    /// «Entraste 08:52 · llevas 6 h 12 min». En Asistencia no va: ahí están las tres cajas.
+    var delDia: String?
     /// Con una actividad abierta el botón grande es terminarla; cerrar así queda como segunda opción.
     let onCerrarIgual: (() -> Void)?
 
     var body: some View {
         let nota = TerminarJornadaRules.textoSiSigues(riesgo)
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            if let delDia {
+                Text(delDia)
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(TerminarJornadaRules.subtitulo(riesgo))
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg2)
@@ -141,7 +156,7 @@ struct TerminarJornadaContenido: View {
 
 /// Lee qué se detiene y lo dice antes de abrir la cámara. Si no se puede leer (sin señal), se puede
 /// salir igual: lo capturado sin conexión no se frena. Hoja única (`NxSheet`): título centrado, «Cancelar» arriba a
-/// la izquierda y «Cerrar jornada» arriba a la derecha.
+/// la izquierda y «Tomar foto» arriba a la derecha.
 private struct TerminarJornadaHoja: View {
     @ObservedObject var vm: AttendanceVM
     let onTerminarActividad: ((Int) -> Void)?
@@ -161,9 +176,9 @@ private struct TerminarJornadaHoja: View {
 
     var body: some View {
         NxSheet(
-            // Título corto: con «¿Cerrar tu jornada?» chocaba con la acción «Cerrar jornada» (ronda 3).
+            // El botón dice lo que sigue: la foto. «Cerrar jornada» era un tercer nombre para «Terminar jornada».
             title: "Tu salida",
-            actionLabel: terminarActividad == nil ? "Cerrar jornada" : TerminarJornadaRules.etiquetaTerminar(riesgo),
+            actionLabel: terminarActividad == nil ? "Tomar foto" : TerminarJornadaRules.etiquetaTerminar(riesgo),
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,
@@ -173,6 +188,7 @@ private struct TerminarJornadaHoja: View {
             TerminarJornadaContenido(
                 riesgo: riesgo,
                 cargando: cargando,
+                delDia: TerminarJornadaRules.textoDelDia(AttendanceClock.parse(vm.inicioIso), ahora: NxClock.now),
                 onCerrarIgual: terminarActividad == nil ? nil : onConfirmar
             )
         }

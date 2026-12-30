@@ -23,6 +23,16 @@ class ProyectoResumenRulesTest {
     private val david = ProyectoPersonaDto(id = 3, nombre = "David")
 
     @Test
+    fun lasActividadesDelDiaVanUnaPorRenglonYPrimeroLoQueFalta() {
+        fun p(id: Long, hecha: Boolean) = ProyectoResumenRules.PiezaDeDia(id, "A$id", hecha)
+        val cinco = listOf(p(1, true), p(2, false), p(3, true), p(4, false), p(5, false))
+        assertEquals(listOf(2L, 4L, 5L), ProyectoResumenRules.piezasVisibles(cinco, todas = false).map { it.id })
+        assertEquals(5, ProyectoResumenRules.piezasVisibles(cinco, todas = true).size)
+        // Con una de más no se esconde: el botón ocuparía lo mismo que el renglón.
+        assertEquals(4, ProyectoResumenRules.piezasVisibles(cinco.take(4), todas = false).size)
+    }
+
+    @Test
     fun cronologiaAgrupaPorDiaEnHoraDeMexico() {
         val acts = listOf(
             // 02:00 UTC del 17 = 20:00 del 16 en México.
@@ -37,6 +47,7 @@ class ProyectoResumenRulesTest {
         assertEquals(listOf("2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"), c.dias.map { it.fecha.toString() })
         assertEquals(EstadoDia.ATRASADO, c.dias[0].estado)
         assertEquals("Cableado", c.dias[1].titulos)
+        assertEquals(listOf(ProyectoResumenRules.PiezaDeDia(1, "Cableado", true)), c.dias[1].piezas)
         assertEquals(EstadoDia.HECHO, c.dias[1].estado)
         assertEquals("Hoy · jue 17", c.dias[2].cuando)
         assertEquals(EstadoDia.EN_CURSO, c.dias[2].estado)

@@ -258,8 +258,8 @@ fun NxLosaInferior(modifier: Modifier = Modifier, contenido: @Composable () -> U
 
 private const val SIN_NADA = "panel/nada"
 
-/** Una hoja acoplada no se estira a todo el panel: sus renglones quedarían con el dato lejos de su nombre. */
-private const val ANCHO_DE_HOJA_ACOPLADA = 680
+/** Lo que mide el panel de una tableta: la hoja acoplada lo llena como las demás fichas (a 680 quedaba más angosta que Reuniones o Viáticos). */
+private const val ANCHO_DE_HOJA_ACOPLADA = 860
 
 /** Lo que dice el panel derecho antes de abrir algo. */
 data class NxTextoNada(val titulo: String, val detalle: String)

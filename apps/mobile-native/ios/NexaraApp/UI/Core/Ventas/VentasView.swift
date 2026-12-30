@@ -141,7 +141,13 @@ struct VentasView: View {
             modelo.seccion, estado: modelo.estado, vista: modelo.vistaActual,
             buscando: VentasReglas.limpio(modelo.buscar) != nil
         )
-        return NxEmptyState(title: v.titulo, subtitle: v.texto, systemImage: "chart.line.uptrend.xyaxis")
+        // El alta es solo un «+» arriba: vacía, la pantalla la ofrece con su nombre.
+        let alta = modelo.seccion == .prospectos && modelo.estado == .abiertos && VentasReglas.limpio(modelo.buscar) == nil
+        return NxEmptyState(
+            title: v.titulo, subtitle: v.texto, systemImage: "chart.line.uptrend.xyaxis",
+            actionLabel: alta ? "Nuevo prospecto" : nil,
+            onAction: alta ? { modelo.hoja = .nuevo } : nil
+        )
     }
 
     @ViewBuilder

@@ -425,6 +425,7 @@ fun ProyectoDetalleScreen(
                                         crono = crono,
                                         hoy = diaHoy,
                                         onVerTodos = { seccionNombre = ProyectoDetalleRules.Seccion.ACTIVIDADES.name },
+                                        onAbrir = { onOpenActivity(it, null) },
                                     )
                                 }
                             }

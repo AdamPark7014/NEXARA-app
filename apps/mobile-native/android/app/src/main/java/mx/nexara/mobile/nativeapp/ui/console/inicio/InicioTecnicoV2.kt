@@ -666,8 +666,8 @@ fun AccesosRapidos(
                         )
                     }
                 }
-                // Con menos de cuatro accesos, los huecos conservan el ancho de la columna (los mosaicos no se estiran).
-                repeat((InicioV2Rules.MAX_ACCESOS - accesos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                // Tres llenan la fila; con uno o dos, los huecos conservan el ancho de la columna (los mosaicos no se estiran).
+                if (accesos.size < 3) repeat(InicioV2Rules.MAX_ACCESOS - accesos.size) { Spacer(Modifier.weight(1f)) }
             }
         } else {
             // Letra grande: una lista de una columna (a 2×2 «herramienta» no cabía y se cortaba a media palabra).

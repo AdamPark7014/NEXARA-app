@@ -43,7 +43,17 @@ object ProyectoResumenRules {
         val personas: List<ProyectoPersonaDto>,
         val estado: EstadoDia,
         val actividades: List<Long>,
+        val piezas: List<PiezaDeDia> = emptyList(),
     )
+
+    /** Una actividad dentro de su día: su nombre completo, si ya cerró y a dónde lleva al tocarla. */
+    data class PiezaDeDia(val id: Long?, val titulo: String, val hecha: Boolean)
+
+    /** Las que se ven sin abrir más: primero lo que falta, que es por lo que se entra a ver el día. */
+    fun piezasVisibles(piezas: List<PiezaDeDia>, todas: Boolean, n: Int = PIEZAS_VISIBLES): List<PiezaDeDia> =
+        piezas.sortedBy { it.hecha }.let { if (todas || it.size <= n + 1) it else it.take(n) }
+
+    const val PIEZAS_VISIBLES = 3
 
     data class Cronologia(val dias: List<DiaDeObra>, val sinFecha: Int, val hechas: Int, val total: Int) {
         val porcentaje: Int? get() = if (total > 0) (hechas * 100.0 / total).roundToInt() else null
@@ -107,6 +117,9 @@ object ProyectoResumenRules {
                 personas = personas,
                 estado = estado,
                 actividades = lista.mapNotNull { it.id },
+                piezas = lista.map {
+                    PiezaDeDia(it.id, sinPrefijo(it.titulo?.trim()?.ifEmpty { null } ?: "Actividad sin título", proyecto), cerrada(it.estatus))
+                },
             )
         }
         return Cronologia(dias, sinFecha, dias.sumOf { it.hechas }, dias.sumOf { it.total })

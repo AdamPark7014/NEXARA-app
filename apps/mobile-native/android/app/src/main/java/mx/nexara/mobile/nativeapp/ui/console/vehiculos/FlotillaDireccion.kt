@@ -348,7 +348,7 @@ internal fun FlotillaDireccionContenido(
         contentPadding = PaddingValues(NxMedidas.MargenLateral),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
-        // Primero lo que se decide: el mes solo mueve las cifras de abajo.
+        // Primero lo que se decide y lo que está afuera; el mes va pegado a las cifras que mueve.
         if (solicitudes.isNotEmpty()) {
             // La cuenta va dentro del título, no suelta a la derecha: un grupo, una fila por solicitud (como en iOS).
             item(key = "solicitudes") {
@@ -365,6 +365,7 @@ internal fun FlotillaDireccionContenido(
                 }
             }
         }
+        encabezado?.let { tarjeta -> item { tarjeta() } }
         item {
             // Navegador de periodo único: «‹ Diciembre 2026 ›»; la flecha del mes de hoy queda visible en
             // gris y dice por qué no se toca.
@@ -376,7 +377,6 @@ internal fun FlotillaDireccionContenido(
                 motivoSiguiente = "este es el mes actual",
             )
         }
-        encabezado?.let { tarjeta -> item { tarjeta() } }
         if (cargando && vehiculos.isEmpty()) {
             item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
         }

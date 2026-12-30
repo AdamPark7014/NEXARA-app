@@ -58,12 +58,12 @@ private fun TituloTarjeta(texto: String, pie: String? = null) {
 
 /** «Cronología por día»: un renglón por día de obra, con cuántas van cerradas, quién y cómo va. */
 @Composable
-internal fun CronologiaPorDia(crono: ProyectoResumenRules.Cronologia, hoy: LocalDate, onVerTodos: () -> Unit) {
+internal fun CronologiaPorDia(crono: ProyectoResumenRules.Cronologia, hoy: LocalDate, onVerTodos: () -> Unit, onAbrir: (Long) -> Unit) {
     var todos by rememberSaveable { mutableStateOf(false) }
     val dias = if (todos) crono.dias else ProyectoResumenRules.ventana(crono.dias, hoy)
     MoreTarjeta {
         TituloTarjeta("Cronología por día", ProyectoResumenRules.pieCronologia(crono))
-        dias.forEach { d -> DiaRenglon(d) }
+        dias.forEach { d -> DiaRenglon(d, onAbrir) }
         if (crono.dias.size > dias.size) {
             TextButton(onClick = { todos = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ver los ${crono.dias.size} días") }
         } else if (todos && crono.dias.size > ProyectoResumenRules.DIAS_VISIBLES) {
@@ -73,7 +73,9 @@ internal fun CronologiaPorDia(crono: ProyectoResumenRules.Cronologia, hoy: Local
 }
 
 @Composable
-private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra) {
+private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra, onAbrir: (Long) -> Unit) {
+    var todas by rememberSaveable(d.fecha.toString()) { mutableStateOf(false) }
+    val piezas = ProyectoResumenRules.piezasVisibles(d.piezas, todas)
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -92,7 +94,29 @@ private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra) {
             )
             NxStatusChip(d.estado.etiqueta, d.estado.tono())
         }
-        Text(d.titulos, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Una por renglón, con su nombre completo: juntas en un párrafo se cortaban y no se podían abrir.
+        Column(Modifier.fillMaxWidth()) {
+            piezas.forEach { a ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .then(if (a.id != null) Modifier.clickable { onAbrir(a.id) } else Modifier)
+                        .heightIn(min = 48.dp).padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        if (a.hecha) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                        contentDescription = if (a.hecha) "Cerrada" else "Pendiente",
+                        tint = if (a.hecha) NxColors.Success else NxColors.Muted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(a.titulo, fontSize = 14.sp, color = NxColors.Slate, modifier = Modifier.weight(1f))
+                }
+            }
+            if (piezas.size < d.piezas.size) {
+                TextButton(onClick = { todas = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ver las ${d.piezas.size} del día") }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // Barra segmentada: un tramo por actividad del día, lleno si ya cerró.
             Row(Modifier.weight(1f).height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

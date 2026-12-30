@@ -218,10 +218,10 @@ final class ParityScreenshotsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         capturar("hoja-terminar-jornada")
 
-        // La acción de la hoja única va arriba a la derecha y se llama «Cerrar jornada».
-        guard tocarSiExiste(textoTocable("Salir sin terminarla"), timeout: 4) || tocarSiExiste(textoTocable("Cerrar jornada"), timeout: 8) else {
+        // La acción de la hoja única va arriba a la derecha y se llama «Tomar foto».
+        guard tocarSiExiste(textoTocable("Salir sin terminarla"), timeout: 4) || tocarSiExiste(textoTocable("Tomar foto"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-confirmar")
-            XCTFail("No está «Cerrar jornada» en la hoja")
+            XCTFail("No está «Tomar foto» en la hoja")
             return
         }
         registrarConFotoDemo("salida")

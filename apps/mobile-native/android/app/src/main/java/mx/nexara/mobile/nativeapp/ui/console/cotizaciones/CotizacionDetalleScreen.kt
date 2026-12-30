@@ -633,9 +633,11 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
         // Ola 2 (punto 4): los datos en TRES líneas (antes eran hasta diez filas de «etiqueta — valor»): quién, cuándo y quién la hizo.
         // Lo que salió de ella una vez ganada (proyecto, factura, cobro) solo aparece cuando existe.
         MoreTarjeta {
-            val quien = listOfNotNull(cotizacion.clientName, cotizacion.segmentoEtiqueta).filter { it.isNotBlank() }.joinToString(" · ")
+            // El cliente ya es el título: aquí solo va el contacto, si es otro nombre, y qué tipo de cliente es.
+            val contacto = cotizacion.clientName?.trim()?.takeUnless { it.equals(cliente, ignoreCase = true) }
+            val quien = listOfNotNull(contacto, cotizacion.segmentoEtiqueta).filter { it.isNotBlank() }.joinToString(" · ")
             val cuando = listOfNotNull(
-                CotizacionesRules.fechaCorta(cotizacion.issueDate)?.let { "Emitida $it" },
+                CotizacionesRules.fechaCorta(cotizacion.issueDate)?.let { if (estado == CotizacionesRules.Estado.BORRADOR) "Hecha $it" else "Emitida $it" },
                 CotizacionesRules.fechaCorta(cotizacion.validUntil)?.let { "vigente hasta $it" },
                 CotizacionesRules.fechaCorta(cotizacion.sentAt)?.let { "enviada $it" },
             ).joinToString(" · ")

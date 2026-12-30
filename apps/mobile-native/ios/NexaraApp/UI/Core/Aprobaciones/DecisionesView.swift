@@ -608,13 +608,13 @@ struct DecisionDetalleView: View {
                 }
             }
             .padding(NxSpacing.screenH)
-            .frame(maxWidth: 680)
+            .frame(maxWidth: 860)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if botones.hayAccion {
                 pie(grupo, elemento, botones, enCamino: enCamino)
-                    .frame(maxWidth: 680)
+                    .frame(maxWidth: 860)
                     .padding(NxSpacing.screenH)
                     .frame(maxWidth: .infinity)
                     .background(NxColors.surface)

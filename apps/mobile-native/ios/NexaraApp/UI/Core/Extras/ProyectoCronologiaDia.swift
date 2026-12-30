@@ -28,7 +28,21 @@ enum ProyectoCronologiaDia {
         let total: Int
         let personas: [ProyectoRefPersona]
         let estado: Estado
+        var piezas: [Pieza] = []
         var id: String { fecha }
+    }
+
+    /// Una actividad dentro de su día: su nombre completo, si ya cerró y a dónde lleva al tocarla.
+    struct Pieza: Equatable, Identifiable {
+        let id: Int
+        let titulo: String
+        let hecha: Bool
+    }
+
+    /// Las que se ven sin abrir más: primero lo que falta, que es por lo que se entra a ver el día.
+    static func piezasVisibles(_ piezas: [Pieza], todas: Bool, n: Int = 3) -> [Pieza] {
+        let orden: [Pieza] = piezas.filter { !$0.hecha } + piezas.filter { $0.hecha }
+        return todas || orden.count <= n + 1 ? orden : Array(orden.prefix(n))
     }
 
     struct Cronologia: Equatable {
@@ -130,12 +144,14 @@ enum ProyectoCronologiaDia {
                 if let r = a.responsable, !personas.contains(where: { $0.id == r.id }) { personas.append(r) }
             }
             let estado: Estado = hechas == lista.count ? .hecho : fecha < hoy ? .atrasado : fecha == hoy ? .enCurso : .programado
-            let titulos = lista.map { a -> String in
+            let piezas: [Pieza] = lista.map { a -> Pieza in
                 let t = (a.titulo ?? "").trimmingCharacters(in: .whitespaces)
-                return sinPrefijo(t.isEmpty ? "Actividad sin título" : t, proyecto: proyecto)
-            }.joined(separator: " · ")
+                let titulo = sinPrefijo(t.isEmpty ? "Actividad sin título" : t, proyecto: proyecto)
+                return Pieza(id: a.id, titulo: titulo, hecha: hecha(a.estatus))
+            }
+            let titulos = piezas.map(\.titulo).joined(separator: " · ")
             return Dia(fecha: fecha, numero: i + 1, cuando: cuandoEs(fecha, hoy: hoy), titulos: titulos,
-                       hechas: hechas, total: lista.count, personas: personas, estado: estado)
+                       hechas: hechas, total: lista.count, personas: personas, estado: estado, piezas: piezas)
         }
         return Cronologia(dias: dias, sinFecha: sinFecha,
                           hechas: dias.reduce(0) { $0 + $1.hechas }, total: dias.reduce(0) { $0 + $1.total })
@@ -155,6 +171,8 @@ struct ProyectoCronologiaDiaCard: View {
     let hoy: String
 
     @State private var todos = false
+    /// Días que ya enseñan todas sus actividades.
+    @State private var completos: Set<String> = []
     private let maximo = 6
 
     private var visibles: [ProyectoCronologiaDia.Dia] {
@@ -216,10 +234,7 @@ struct ProyectoCronologiaDiaCard: View {
             }
             .frame(width: 92, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
-                Text(dia.titulos)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                actividades(dia)
                 HStack(spacing: 8) {
                     // Barra en segmentos: uno por actividad, lleno si ya cerró.
                     HStack(spacing: 2) {
@@ -248,8 +263,53 @@ struct ProyectoCronologiaDiaCard: View {
             }
         }
         .padding(16)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Día \(dia.numero), \(dia.cuando), \(dia.titulos), \(dia.hechas) de \(dia.total) cerradas, \(dia.estado.etiqueta)"
-            + (dia.personas.isEmpty ? "" : ", con \(dia.personas.map(\.nombre).joined(separator: ", "))"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(etiquetaDe(dia))
+    }
+
+    private func etiquetaDe(_ dia: ProyectoCronologiaDia.Dia) -> String {
+        var partes: [String] = ["Día \(dia.numero)", dia.cuando, "\(dia.hechas) de \(dia.total) cerradas", dia.estado.etiqueta]
+        if !dia.personas.isEmpty { partes.append("con " + dia.personas.map(\.nombre).joined(separator: ", ")) }
+        return partes.joined(separator: ", ")
+    }
+
+    /// Una por renglón, con su nombre completo: juntas en un párrafo se cortaban y no se podían abrir.
+    private func actividades(_ dia: ProyectoCronologiaDia.Dia) -> some View {
+        let visibles = ProyectoCronologiaDia.piezasVisibles(dia.piezas, todas: completos.contains(dia.id))
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(visibles) { a in
+                NavigationLink {
+                    ActivityCoreDetailView(activityId: a.id, initialTab: nil)
+                        .nxBrandNavBar(title: "Actividad")
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: a.hecha ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(a.hecha ? NxColors.successText : NxColors.muted)
+                            .accessibilityLabel(a.hecha ? "Cerrada" : "Pendiente")
+                        Text(a.titulo)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .accessibilityHint("Abre la actividad")
+            }
+            if visibles.count < dia.piezas.count {
+                Button {
+                    NxHaptics.tick()
+                    completos.insert(dia.id)
+                } label: {
+                    Text("Ver las \(dia.piezas.count) del día")
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }

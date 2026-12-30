@@ -156,6 +156,12 @@ object InicioEscritorioRules {
         else -> n.coerceIn(1, 4)
     }
 
+    /**
+     * Tu día a lo ancho y los módulos en la columna angosta: para quien ejecuta y para quien no tiene cuadros grandes (viáticos, RH),
+     * que se quedaba con media pantalla vacía y sus decisiones apretadas a un lado. Igual que el iPad.
+     */
+    fun diaVaAncho(areas: Int, ejecuta: Boolean): Boolean = areas == 0 || ejecuta
+
     /** Frase corta bajo cada módulo, la misma que `FRASE_DE_MODULO` de la web. Lo que no esté aquí va solo con su nombre. */
     val FRASE_DE_MODULO: Map<String, String> = mapOf(
         "resumen" to "Tu día y tu equipo",
@@ -347,7 +353,7 @@ private const val ANCHO_TU_DIA = 420
 @Composable
 internal fun InicioConTuDia(
     conPanel: Boolean,
-    /** Quien ejecuta (campo, soporte, diseño): su día va a lo ancho y los módulos en la columna angosta. */
+    /** [InicioEscritorioRules.diaVaAncho]: su día va a lo ancho y los módulos en la columna angosta. */
     diaAncho: Boolean = false,
     tuDia: @Composable () -> Unit,
     contenido: @Composable () -> Unit,

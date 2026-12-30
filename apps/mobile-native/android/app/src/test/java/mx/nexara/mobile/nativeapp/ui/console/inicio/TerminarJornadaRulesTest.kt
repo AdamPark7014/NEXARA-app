@@ -11,6 +11,14 @@ class TerminarJornadaRulesTest {
     private fun a(folio: String, id: Long = 1, titulo: String = "") = ActividadEnRiesgoDto(id = id, folio = folio, titulo = titulo)
 
     @Test
+    fun diceLoQueSeCierraAntesDeCerrarlo() {
+        val ahora = java.time.Instant.parse("2026-12-30T21:04:00Z").toEpochMilli()
+        assertEquals("Entraste 08:52 · llevas 6 h 12 min", TerminarJornadaRules.textoDelDia("2026-12-30T14:52:00Z", ahora))
+        assertNull(TerminarJornadaRules.textoDelDia(null, ahora))
+        assertNull(TerminarJornadaRules.textoDelDia("ayer", ahora))
+    }
+
+    @Test
     fun `se dicen por su nombre y el folio solo si no hay titulo`() {
         val nvr = a("AN-1", 1, "Revisar el NVR")
         val canaleta = a("AN-2", 2, "Fijar canaleta")

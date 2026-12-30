@@ -76,6 +76,13 @@ object TerminarJornadaRules {
         else -> " Tu actividad sigue abierta."
     }
 
+    /** Lo que se cierra, antes de cerrarlo: «Entraste 08:52 · llevas 6 h 12 min». Sin entrada legible no se inventa. */
+    fun textoDelDia(entradaIso: String?, ahoraMs: Long): String? {
+        val entrada = entradaIso?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: return null
+        val hora = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.horaIso(entradaIso) ?: return null
+        return "Entraste $hora · llevas ${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.duracionMs(ahoraMs - entrada)}"
+    }
+
     /** A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence. */
     fun actividadParaTerminar(riesgo: RiesgoSalidaDto?): Long? =
         (riesgo?.corriendo.orEmpty() + riesgo?.porCerrar.orEmpty()).firstOrNull { it.id > 0 }?.id
@@ -113,6 +120,7 @@ internal fun TerminarJornadaContenido(
     cargando: Boolean,
     /** Con una actividad abierta el botón grande es terminarla; cerrar así queda como segunda opción. */
     onCerrarIgual: (() -> Unit)?,
+    delDia: String? = null,
 ) {
     val c = NxTheme.colors
     val nota = TerminarJornadaRules.textoSiSigues(riesgo)
@@ -120,6 +128,7 @@ internal fun TerminarJornadaContenido(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        delDia?.let { Text(it, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = c.fg) }
         Text(
             TerminarJornadaRules.subtitulo(riesgo),
             fontSize = 15.sp,
@@ -164,6 +173,10 @@ internal fun TerminarJornadaHoja(
 ) {
     var riesgo by remember { mutableStateOf<RiesgoSalidaDto?>(null) }
     var cargando by remember { mutableStateOf(true) }
+    val delDia = remember {
+        val entrada = vm.state.value.misChecadas.filter { it.type.equals("entrada", true) }.maxOfOrNull { it.timestamp.orEmpty() }
+        TerminarJornadaRules.textoDelDia(entrada, mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj.ahora().toEpochMilli())
+    }
     LaunchedEffect(Unit) {
         riesgo = vm.riesgoSalida()
         cargando = false
@@ -184,7 +197,7 @@ internal fun TerminarJornadaHoja(
     NxSheet(
         onDismiss = onCerrar,
         titulo = "Tu salida",
-        etiquetaAccion = if (terminar != null) TerminarJornadaRules.etiquetaTerminar(riesgo) else "Cerrar jornada",
+        etiquetaAccion = if (terminar != null) TerminarJornadaRules.etiquetaTerminar(riesgo) else "Tomar foto",
         onAccion = terminar ?: cerrarJornada,
         accionHabilitada = !cargando,
         motivoDeshabilitada = "Revisando qué se detiene…",
@@ -193,6 +206,7 @@ internal fun TerminarJornadaHoja(
             riesgo = riesgo,
             cargando = cargando,
             onCerrarIgual = cerrarJornada.takeIf { terminar != null },
+            delDia = delDia,
         )
     }
 }

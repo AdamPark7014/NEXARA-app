@@ -21,6 +21,13 @@ class InicioEscritorioRulesTest {
     }
 
     @Test
+    fun sinCuadrosGrandesTuDiaVaALoAncho() {
+        assertTrue(r.diaVaAncho(areas = 0, ejecuta = false)) // viáticos, RH
+        assertTrue(r.diaVaAncho(areas = 2, ejecuta = true))
+        assertFalse(r.diaVaAncho(areas = 4, ejecuta = false)) // dirección
+    }
+
+    @Test
     fun tituloConElPrimerNombre() {
         assertEquals("Buenos días, Christian", r.titulo(9, "Christian  Pérez López"))
         assertEquals("Buenos días", r.titulo(9, null))

@@ -72,7 +72,7 @@ TAREAS = {
             *FOTO(None), ("si", r"^Siguiente paso"), ("ve", r"^Qué se configuró")]),
         ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("escribe", r"^Qué se configuró", "Grabador listo con ocho canales"),
             *FOTO(r"^Tomar foto de salida$"), ("ve", r"enviadas? a revisión"), ("no", r"^En curso$")]),
-        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^(Cerrar jornada|Salir sin terminarla)$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
+        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^(Tomar foto|Salir sin terminarla)$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),

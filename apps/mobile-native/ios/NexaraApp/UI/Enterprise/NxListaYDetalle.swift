@@ -176,8 +176,8 @@ private struct NxHojaODetalleModifier<Item: Hashable & Identifiable, Hoja: View>
     @ViewBuilder let hoja: (Item) -> Hoja
     @Environment(\.nxAnchoDePaneles) private var ancho
 
-    /// Una hoja acoplada no se estira a todo el panel: el dato quedaría lejos de su nombre.
-    private static var anchoMaximo: CGFloat { 680 }
+    /// Lo que mide el panel de un iPad: la hoja acoplada lo llena como las demás fichas (a 680 quedaba más angosta).
+    private static var anchoMaximo: CGFloat { 860 }
 
     func body(content: Content) -> some View {
         if ancho != nil {

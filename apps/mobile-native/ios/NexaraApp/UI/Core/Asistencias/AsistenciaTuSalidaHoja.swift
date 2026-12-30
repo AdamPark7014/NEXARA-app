@@ -93,7 +93,7 @@ private struct AsistenciaTuSalidaContenido: View {
 }
 
 /// Lee qué se detiene y lo dice antes de abrir la cámara. Si no se puede leer (sin señal), se puede salir igual: lo capturado
-/// sin conexión no se frena. Hoja única (`NxSheet`): título centrado, «Cancelar» arriba a la izquierda y «Cerrar jornada»
+/// sin conexión no se frena. Hoja única (`NxSheet`): título centrado, «Cancelar» arriba a la izquierda y «Tomar foto»
 /// arriba a la derecha.
 private struct AsistenciaTuSalidaHoja: View {
     @ObservedObject var vm: AttendanceVM
@@ -117,7 +117,7 @@ private struct AsistenciaTuSalidaHoja: View {
     var body: some View {
         NxSheet(
             title: "Tu salida",
-            actionLabel: terminarActividad == nil ? "Cerrar jornada" : TerminarJornadaRules.etiquetaTerminar(riesgo),
+            actionLabel: terminarActividad == nil ? "Tomar foto" : TerminarJornadaRules.etiquetaTerminar(riesgo),
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,

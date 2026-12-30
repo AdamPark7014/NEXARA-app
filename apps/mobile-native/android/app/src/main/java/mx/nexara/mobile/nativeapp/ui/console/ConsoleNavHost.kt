@@ -1280,7 +1280,10 @@ fun ConsoleNavHost(
                     val conPanel = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosPaneles()
                     InicioConTuDia(
                         conPanel = conPanel,
-                        diaAncho = CoreModule.ACTIVIDADES in modules && CoreExtraModule.APROBACIONES !in extras,
+                        diaAncho = InicioEscritorioRules.diaVaAncho(
+                            areas = ModulosRules.vertientes(ModulosRules.visibles(extras, false)).size,
+                            ejecuta = CoreModule.ACTIVIDADES in modules && CoreExtraModule.APROBACIONES !in extras,
+                        ),
                         tuDia = { pantallaResumen(true) },
                     ) {
                     InicioDeEscritorio(

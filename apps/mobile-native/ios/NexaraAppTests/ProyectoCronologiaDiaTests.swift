@@ -56,6 +56,18 @@ final class ProyectoCronologiaDiaTests: XCTestCase {
         XCTAssertEqual(d.titulos, "Uno · Dos · Tres")
     }
 
+    func testLasActividadesDelDiaVanUnaPorRenglonYPrimeroLoQueFalta() {
+        let cinco: [ProyectoCronologiaDia.Pieza] = [
+            .init(id: 1, titulo: "A1", hecha: true), .init(id: 2, titulo: "A2", hecha: false),
+            .init(id: 3, titulo: "A3", hecha: true), .init(id: 4, titulo: "A4", hecha: false),
+            .init(id: 5, titulo: "A5", hecha: false),
+        ]
+        XCTAssertEqual(ProyectoCronologiaDia.piezasVisibles(cinco, todas: false).map(\.id), [2, 4, 5])
+        XCTAssertEqual(ProyectoCronologiaDia.piezasVisibles(cinco, todas: true).count, 5)
+        // Con una de más no se esconde: el botón ocuparía lo mismo que el renglón.
+        XCTAssertEqual(ProyectoCronologiaDia.piezasVisibles(Array(cinco.prefix(4)), todas: false).count, 4)
+    }
+
     func testVentanaDeDias() {
         let lista = (1...10).map { i in a(i, "A\(i)", estatus: i <= 3 ? "Finalizada" : "Pendiente",
                                           periodo: String(format: "2026-12-%02dT00:00:00.000Z", i + 5)) }

@@ -159,7 +159,15 @@ fun VentasScreen(
                     if (filas.isEmpty()) {
                         item(key = "vacio") {
                             val v = VentasRules.vacio(state.seccion, state.estado, state.vista, state.buscar.isNotBlank())
-                            NxEmptyState(title = v.titulo, subtitle = v.texto)
+                            // En tableta el alta es solo un «+» arriba: vacía, la pantalla la ofrece con su nombre.
+                            val alta = state.estado == VentasRules.Estado.ABIERTOS && state.buscar.isBlank() &&
+                                mx.nexara.mobile.nativeapp.ui.enterprise.nxVentanaDeEscritorio()
+                            NxEmptyState(
+                                title = v.titulo,
+                                subtitle = v.texto,
+                                actionLabel = "Nuevo prospecto".takeIf { alta },
+                                onAction = { hoja = HojaVentas.Nuevo }.takeIf { alta },
+                            )
                         }
                     } else {
                         item(key = "prospectos") {

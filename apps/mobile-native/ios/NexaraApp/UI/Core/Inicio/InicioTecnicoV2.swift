@@ -670,8 +670,8 @@ struct InicioAccesosRapidos: View {
             ForEach(accesos) { acceso in
                 celda(acceso)
             }
-            // Con menos de 4 accesos, los vacíos mantienen el ancho de un mosaico (no se estiran).
-            ForEach(0..<max(0, 4 - accesos.count), id: \.self) { _ in
+            // Tres llenan la fila; con uno o dos, los vacíos mantienen el ancho de un mosaico (no se estiran).
+            ForEach(0..<(accesos.count < 3 ? 4 - accesos.count : 0), id: \.self) { _ in
                 Color.clear.frame(maxWidth: .infinity)
             }
         }

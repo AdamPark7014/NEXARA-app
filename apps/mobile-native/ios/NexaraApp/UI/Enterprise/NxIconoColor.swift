@@ -29,7 +29,7 @@ enum NxIconoColor {
         "erp-servicios": "servicios", "servicios": "servicios", "erp-operativo": "operativo", "operativo": "operativo",
         "comercial": "comercial", "erp-almacen": "almacen", "erp-herramientas": "herramientas",
         "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "invoicing": "factura", "erp-control": "control", "viatics": "maleta",
-        "erp-pagos-empleados": "pagos", "erp-aprobaciones": "aprobaciones", "supervision": "actividades", "users": "usuarios",
+        "erp-pagos-empleados": "pagos", "erp-aprobaciones": "aprobaciones", "supervision": "supervision", "users": "usuarios",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio": "inicio", "tab-actividades": "actividades", "tab-chat": "chat",
         "tab-asistencia": "asistencia", "tab-modulos": "modulos",
@@ -42,7 +42,7 @@ enum NxIconoColor {
     static let nombres: Set<String> = [
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control",
+        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control", "supervision",
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
@@ -121,6 +121,11 @@ enum NxIconoColor {
             p(amarillo, [(16, 3), (28, 9), (16, 15), (4, 9)]); p(naranja, [(4, 9), (16, 15), (16, 29), (4, 23)]); p(cafe, [(16, 15), (28, 9), (28, 23), (16, 29)])
         case "aprobaciones":
             c(16, 16, 12, teal); l(.white, 3, [(10.5, 16.5), (14.3, 20.3), (21.8, 12.3)])
+        // El plan y el cierre del día: el sol sobre la hoja palomeada. Con el dibujo de Actividades eran dos módulos iguales.
+        case "supervision":
+            c(16, 13, 6.5, amarillo); l(naranja, 2.2, [(16, 2.8), (16, 4)]); l(naranja, 2.2, [(7.2, 6), (8.2, 7)]); l(naranja, 2.2, [(24.8, 6), (23.8, 7)])
+            r(4, 15, 24, 13.5, azul, 3.5); r(8, 18.8, 8.5, 2.2, .white, 1.1); r(8, 23, 6, 2.2, .white, 1.1)
+            l(.white, 2.2, [(18.8, 21.8), (20.8, 23.8), (24.4, 19.6)])
         case "chat":
             r(5, 3, 22, 18, azul, 4); p(azul, [(9, 19), (15, 19), (9, 26)]); c(11, 12, 1.8, .white); c(16, 12, 1.8, .white); c(21, 12, 1.8, .white)
         case "servicios":

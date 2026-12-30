@@ -37,8 +37,9 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                // Primero lo que se decide: el mes solo mueve las cifras de abajo.
+                // Primero lo que se decide y lo que está afuera; el mes va pegado a las cifras que mueve.
                 seccionSolicitudes
+                encabezado
                 // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
                 NxPeriodNavigator(
                     titulo: FlotillaRules.nombreMes(mes),
@@ -48,7 +49,6 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                     onAtras: { cambiar(a: FlotillaRules.mesAnterior(mes)) },
                     onAdelante: { cambiar(a: FlotillaRules.mesSiguiente(mes)) }
                 )
-                encabezado
                 if cargando && vehiculos.isEmpty {
                     NxEsqueletoAgrupada(filas: 3)
                 }
