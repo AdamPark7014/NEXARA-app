@@ -10,6 +10,7 @@ import { AsistenteChatService } from '../../ai/asistente-chat/asistente-chat.ser
 import { PersonasCorreccionService } from '../../correcciones/personas.service';
 import { puedeDescargar } from '../../exports/reportes/catalogo';
 import { IntegraController } from '../../integra/integra.controller';
+import { VisibilidadService } from '../visibilidad/visibilidad.service';
 import { DecisionesService } from '../../me/decisiones.service';
 import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service';
 import { TeamBoardService } from '../../me/team-board.service';
@@ -125,6 +126,26 @@ describe('Solo su asistencia', () => {
     expect(s.mandaEnAsistencia(quien('coord_operaciones') as any, 20, gente)).toBe(true);
     expect(s.jefeDeAsistencia(20, gente)).toEqual([1]);
     expect(s.jefeDe(20, gente)).toEqual([YO]);
+  });
+
+  it('la liga directa a la foto de una checada ajena no abre; la que es foto de perfil, sí', async () => {
+    const servicio = (hay: { checada?: boolean; perfil?: boolean }) => {
+      const s = Object.create(VisibilidadService.prototype);
+      s.activas = jest.fn().mockResolvedValue(false);
+      s.prisma = {
+        attendance: { findFirst: jest.fn().mockResolvedValue(hay.checada ? { id: 1 } : null) },
+        lunchBreak: { findFirst: jest.fn().mockResolvedValue(null) },
+        user: { findFirst: jest.fn().mockResolvedValue(hay.perfil ? { id: 20 } : null) },
+      };
+      return s;
+    };
+    const ruta = '/attendance/a.jpg';
+    expect(await servicio({ checada: true }).puedeAbrirArchivo(ruta, arquitecto)).toBe(false);
+    expect(await servicio({ checada: true, perfil: true }).puedeAbrirArchivo(ruta, arquitecto)).toBe(true);
+    expect(await servicio({}).puedeAbrirArchivo('/activities/b.jpg', arquitecto)).toBe(true);
+    const otro = servicio({ checada: true });
+    expect(await otro.puedeAbrirArchivo(ruta, quien('coord_operaciones'))).toBe(true);
+    expect(otro.prisma.attendance.findFirst).not.toHaveBeenCalled();
   });
 
   it('INTEGRA: no ve quién pasó por las puertas', async () => {

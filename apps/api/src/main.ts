@@ -35,7 +35,6 @@ import type { Prisma } from '@prisma/client';
 import { uploadHeadersFor } from './common/security/upload-content-type.js';
 import { PrismaService } from './prisma/prisma.service';
 import { VisibilidadService } from './common/visibilidad/visibilidad.service.js';
-import { reglasActivas } from './common/visibilidad/visibilidad.js';
 import { isCeoEquivalentEmail, isSuperAdminEmail } from './common/platform-accounts.js';
 import { ValidacionEnEspanolPipe } from './common/validacion-es.js';
 
@@ -623,13 +622,12 @@ async function bootstrap() {
         return;
       }
       // Quién ve qué (Entrega 2): el archivo sigue la regla de su registro (fotos de evidencia,
-      // contratos de proyecto). Apagado el interruptor, no se consulta nada.
-      if (reglasActivas()) {
-        const permitido = await archivoVisibleParaUploads(req.path || req.url || '', payload).catch(() => false);
-        if (!permitido) {
-          res.status(404).json({ statusCode: 404, message: 'Not found' });
-          return;
-        }
+      // contratos de proyecto). Se pregunta también con el interruptor apagado: lo que un perfil no ve de los demás
+      // (evidencias, checadas) no depende de él; a los otros perfiles les contesta que sí sin buscar el archivo.
+      const permitido = await archivoVisibleParaUploads(req.path || req.url || '', payload).catch(() => false);
+      if (!permitido) {
+        res.status(404).json({ statusCode: 404, message: 'Not found' });
+        return;
       }
     }
     next();

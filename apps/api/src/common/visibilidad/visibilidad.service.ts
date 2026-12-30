@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { sinEvidenciaAjena } from '../rbac/solo-lo-suyo.js';
+import { sinEvidenciaAjena, soloSuAsistencia } from '../rbac/solo-lo-suyo.js';
 import { companyWhere } from '../tenant/tenant-scope.js';
 import { DOCUMENTOS_CON_PRECIOS } from './montos.js';
 import {
@@ -148,6 +148,19 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
     return filas.map((f) => f.id);
   }
 
+  /** Foto de entrada, salida o comida de otra persona. La que alguien usa de foto de perfil sí se ve: es su cara en toda la plataforma. */
+  private async esFotoDeChecadaAjena(variantes: string[], yo: number): Promise<boolean> {
+    const [checada, comida, perfil] = await Promise.all([
+      this.prisma.attendance.findFirst({ where: { photoUrl: { in: variantes }, userId: { not: yo } }, select: { id: true } }),
+      this.prisma.lunchBreak.findFirst({
+        where: { userId: { not: yo }, OR: [{ checkinPhotoUrl: { in: variantes } }, { checkoutPhotoUrl: { in: variantes } }] },
+        select: { id: true },
+      }),
+      this.prisma.user.findFirst({ where: { avatarUrl: { in: variantes } }, select: { id: true } }),
+    ]);
+    return Boolean((checada || comida) && !perfil);
+  }
+
   /**
    * Archivos de `/uploads` (Entrega 2): el archivo sigue la regla de su registro. `ruta` es lo que va
    * después de `/uploads` (p. ej. `/activities/123.jpg`). Fotos de evidencia: solo quien la subió, sus
@@ -156,8 +169,9 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
    */
   async puedeAbrirArchivo(ruta: string, actor: Actor, companyId?: number | null): Promise<boolean> {
     const soloLaSuya = sinEvidenciaAjena(actor);
+    const sinChecadasAjenas = soloSuAsistencia(actor);
     const activas = await this.activas();
-    if (!activas && !soloLaSuya) return true;
+    if (!activas && !soloLaSuya && !sinChecadasAjenas) return true;
     if (esSuperAdmin(actor)) return true;
     let limpia = ruta.split('?')[0] || '';
     try {
@@ -170,6 +184,9 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
     if (limpia.split('/').some((seg) => seg === '..' || seg === '.')) return false;
     const carpeta = limpia.split('/')[1]?.toLowerCase() ?? '';
     const variantes = [limpia, `/uploads${limpia}`, `/api/uploads${limpia}`];
+
+    if (sinChecadasAjenas && (await this.esFotoDeChecadaAjena(variantes, Number(actor?.id)))) return false;
+    if (!activas && !soloLaSuya) return true;
 
     if (activas && carpeta === 'project-docs') {
       const doc = await this.prisma.projectDocument.findFirst({

@@ -11,8 +11,9 @@ import { AVISO_RH_PENDIENTE } from '../../common/aprobaciones/avisos-rh.js';
 import { PLATFORM_OWNER_EMAIL } from '../../common/platform-accounts.js';
 import { esDireccion } from '../../users/user-creation-policy.js';
 import { ROLES } from '../../common/rbac/roles.v2.js';
-import type { TipoEmpleadoEvento } from '@prisma/client';
+import type { TipoEmpleadoEvento, TipoIncidenciaPersonal } from '@prisma/client';
 import { workDateKey } from '../../common/time/workday.js';
+import { soloSuAsistencia } from '../../common/rbac/solo-lo-suyo.js';
 import { esCuentaAvisoRh } from '../../common/aprobaciones/cuenta-aviso.js';
 
 type Sesion = {
@@ -163,9 +164,12 @@ export class ExpedienteService {
     });
     if (!user) throw new NotFoundException('No encontramos a esa persona.');
 
+    // El arquitecto no ve la asistencia de su gente (Adam, 29-12-2026): ni sus faltas, retardos o tiempo extra.
+    const DE_ASISTENCIA: TipoIncidenciaPersonal[] = ['FALTA_JUSTIFICADA', 'FALTA_INJUSTIFICADA', 'RETARDO', 'HORAS_EXTRA'];
+    const sinSuAsistencia = !alcance.propio && soloSuAsistencia(actor);
     const [incidencias, permisos, timeline, solicitudes] = await Promise.all([
       this.prisma.incidenciaPersonal.findMany({
-        where: { companyId, userId },
+        where: { companyId, userId, ...(sinSuAsistencia ? { tipo: { notIn: DE_ASISTENCIA } } : {}) },
         orderBy: [{ fecha: 'desc' }],
         take: 50,
         select: {
