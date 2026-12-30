@@ -234,6 +234,9 @@
 }
 
 @media (max-width: 734px) {
+  .arriba {
+    padding-block: 32px 20px;
+  }
   /* Cada grupo se despliega con su título; el contacto ya va arriba, en el cierre, y en la barra fija. */
   .columnas {
     grid-template-columns: minmax(0, 1fr);

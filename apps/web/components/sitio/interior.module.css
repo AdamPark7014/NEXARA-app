@@ -160,6 +160,11 @@
   align-items: center;
 }
 
+/* La tira de ciudades se desliza dentro de su columna; no la ensancha. */
+.dos > * {
+  min-width: 0;
+}
+
 .tarjeta {
   padding: clamp(28px, 3.4vw, 44px);
   border-radius: var(--radius-xl);
@@ -1008,6 +1013,22 @@ a.portada:hover img,
 /* Fichas de ciudad: un nodo que se enciende. */
 .fichas .ficha {
   min-height: 44px;
+}
+
+/* En el teléfono las ciudades van en una tira que se desliza, no en seis renglones. */
+@media (max-width: 734px) {
+  .fichas {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 2px var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .fichas > * {
+    flex: none;
+  }
 }
 
 .fichas a.ficha::before {

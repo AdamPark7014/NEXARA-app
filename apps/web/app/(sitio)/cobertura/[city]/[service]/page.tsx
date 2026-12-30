@@ -343,7 +343,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               {service.name} <span className={s.tenue}>cerca de {city.name}.</span>
             </h2>
             <p className={s.lead}>El mismo estándar de instalación y documentación en cada ciudad donde trabajamos.</p>
-            <nav className={i.fichas} aria-label={`${service.name} en otras ciudades`}>
+            <nav className={i.fichas} data-scroll-x="" aria-label={`${service.name} en otras ciudades`}>
               {GEO_CITIES.map((c) => (
                 <Link
                   key={c.slug}

@@ -388,7 +388,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               )}
             />
             {isGeoServiceSlug(service.slug) ? (
-              <nav className={i.fichas} aria-label={`${service.name} por ciudad`} data-aparecer>
+              <nav className={i.fichas} data-scroll-x="" aria-label={`${service.name} por ciudad`} data-aparecer>
                 <span className={i.fichasTitulo}>{service.name} en</span>
                 {GEO_CITIES.map((c) => (
                   <Link key={c.slug} href={`/cobertura/${c.slug}/${service.slug}`} className={i.ficha}>

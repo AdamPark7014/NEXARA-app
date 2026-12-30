@@ -263,7 +263,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               </li>
             ))}
           </ul>
-          <nav className={i.fichas} aria-label="Otras ciudades con cobertura" data-aparecer>
+          <nav className={i.fichas} data-scroll-x="" aria-label="Otras ciudades con cobertura" data-aparecer>
             {GEO_CITIES.map((c) => (
               <Link
                 key={c.slug}

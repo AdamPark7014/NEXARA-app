@@ -421,7 +421,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
             <h2 id="cobertura-titulo" className={s.titulo}>
               En <span className={s.tenue}>todo México.</span>
             </h2>
-            <nav className={i.fichas} aria-label="Ciudades con cobertura">
+            <nav className={i.fichas} data-scroll-x="" aria-label="Ciudades con cobertura">
               {GEO_CITIES.map((c) => (
                 <Link key={c.slug} href={`/cobertura/${c.slug}`} className={i.ficha}>
                   {c.name}
