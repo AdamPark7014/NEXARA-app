@@ -27,8 +27,9 @@ private struct BotonesPorAprobar: View {
                 if let onOtraFecha {
                     BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
                 }
-                NxBotonDeFila(titulo: "Revisar", habilitado: !enviando, accion: onRevisar)
-                    .accessibilityLabel("Revisar \(titulo)")
+                // El mismo verbo que en Aprobaciones, Gastos y Vehículos; abre la hoja, donde se confirma o se rechaza.
+                NxBotonDeFila(titulo: "Aprobar", habilitado: !enviando, accion: onRevisar)
+                    .accessibilityLabel("Aprobar o rechazar \(titulo)")
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -53,7 +54,7 @@ struct BotonDeSeguimiento: View {
     }
 }
 
-/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo. La tarjeta solo lleva «Revisar ›» y «Otra fecha»:
+/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo. La tarjeta solo lleva «Aprobar» y «Otra fecha»:
 /// aprobar y rechazar viven en la hoja de revisión.
 struct TarjetaPorAprobar: View {
     let prestamo: PrestamoHerramienta

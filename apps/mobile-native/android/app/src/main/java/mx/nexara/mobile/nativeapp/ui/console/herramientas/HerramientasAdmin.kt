@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -134,7 +136,7 @@ private fun FilaPorAprobar(
     onOtraFecha: (() -> Unit)? = null,
 ) {
     FilaDeHerramienta {
-        // Lo que decide, en tres líneas: la pieza, quién la pide y para cuándo; el resto sale en «Revisar».
+        // Lo que decide, en tres líneas: la pieza, quién la pide y para cuándo; el resto sale en la hoja de «Aprobar».
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 titulo,
@@ -172,7 +174,13 @@ private fun FilaPorAprobar(
                 onOtraFecha?.let {
                     TextButton(onClick = it, enabled = !enviando) { Text("Otra fecha", fontWeight = FontWeight.SemiBold) }
                 }
-                NxBotonDeFila(titulo = "Revisar", onClick = onRevisar, habilitado = !enviando)
+                // El mismo verbo que en Aprobaciones, Gastos y Vehículos; abre la hoja, donde se confirma o se rechaza.
+                NxBotonDeFila(
+                    titulo = "Aprobar",
+                    onClick = onRevisar,
+                    modifier = Modifier.semantics { contentDescription = "Aprobar o rechazar $titulo" },
+                    habilitado = !enviando,
+                )
             }
         }
     }
