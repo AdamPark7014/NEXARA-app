@@ -850,3 +850,32 @@
     display: none;
   }
 }
+
+/* Teléfono: las opciones del explorador son una tira que se desliza, arriba de la foto que cambian. */
+@media (max-width: 734px) {
+  .explorador {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .explorador .lista {
+    order: 0;
+    display: flex;
+    align-content: normal;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .explorador .lista li {
+    flex: none;
+  }
+  .explorador .lista button {
+    gap: 12px;
+    white-space: nowrap;
+  }
+  .explorador .lista button > svg {
+    display: none;
+  }
+}

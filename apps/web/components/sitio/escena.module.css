@@ -13,6 +13,12 @@
     var(--bg);
 }
 
+@media (max-width: 734px) {
+  .seccion {
+    padding-block: 48px;
+  }
+}
+
 .cabeza {
   max-width: 760px;
   margin-bottom: clamp(36px, 5vw, 60px);

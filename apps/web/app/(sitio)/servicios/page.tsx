@@ -339,21 +339,24 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Simulador de cobertura */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="simulador-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Pruébalo</p>
-              <h2 id="simulador-titulo" className={s.titulo}>
-                Diseña la cobertura <span className={s.tenue}>de una tienda.</span>
-              </h2>
+      {/* En el teléfono no se pinta: mover cámaras con el dedo sobre un plano chico no ayuda a decidir. */}
+      <div className={s.sinTelefono}>
+        {/* Simulador de cobertura */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="simulador-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Pruébalo</p>
+                <h2 id="simulador-titulo" className={s.titulo}>
+                  Diseña la cobertura <span className={s.tenue}>de una tienda.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>Mueve y gira las cámaras: primero las zonas de riesgo, después cuántas.</p>
             </div>
-            <p className={s.lead}>Mueve y gira las cámaras: primero las zonas de riesgo, después cuántas.</p>
+            <SimuladorCobertura />
           </div>
-          <SimuladorCobertura />
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Lo que se entrega */}
       <section className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-labelledby="entregas-titulo">
@@ -388,20 +391,23 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Método */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="metodo-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Método</p>
-              <h2 id="metodo-titulo" className={s.titulo}>
-                Del diagnóstico <span className={s.tenue}>a la operación.</span>
-              </h2>
+      {/* En el teléfono no se pinta: «Qué sigue» de Contacto cuenta lo mismo. */}
+      <div className={s.sinTelefono}>
+        {/* Método */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="metodo-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Método</p>
+                <h2 id="metodo-titulo" className={s.titulo}>
+                  Del diagnóstico <span className={s.tenue}>a la operación.</span>
+                </h2>
+              </div>
             </div>
+            <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
           </div>
-          <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Cómo se contrata */}
       <section className={s.seccion} aria-labelledby="modalidades-titulo">
@@ -454,34 +460,37 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Guías del blog */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="guias-servicios">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Guías</p>
-              <h2 id="guias-servicios" className={s.titulo}>
-                Antes de cotizar, <span className={s.tenue}>lo que conviene saber.</span>
-              </h2>
+      {/* En el teléfono no se pinta: viven en el Blog. */}
+      <div className={s.sinTelefono}>
+        {/* Guías del blog */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="guias-servicios">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Guías</p>
+                <h2 id="guias-servicios" className={s.titulo}>
+                  Antes de cotizar, <span className={s.tenue}>lo que conviene saber.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>
+                <Link href="/blog" className={s.enlace}>
+                  Todas las guías
+                  <Flecha />
+                </Link>
+              </p>
             </div>
-            <p className={s.lead}>
-              <Link href="/blog" className={s.enlace}>
-                Todas las guías
-                <Flecha />
-              </Link>
-            </p>
+            <TarjetasRuta
+              ir="Leer la guía"
+              rutas={GUIAS.filter((g) => g.slug !== "que-debe-incluir-memoria-tecnica").map((g) => ({
+                href: `/blog/${g.slug}`,
+                etiqueta: `${g.tema} · ${g.lectura} min`,
+                titulo: g.titulo,
+                imagen: g.foto,
+              }))}
+            />
           </div>
-          <TarjetasRuta
-            ir="Leer la guía"
-            rutas={GUIAS.filter((g) => g.slug !== "que-debe-incluir-memoria-tecnica").map((g) => ({
-              href: `/blog/${g.slug}`,
-              etiqueta: `${g.tema} · ${g.lectura} min`,
-              titulo: g.titulo,
-              imagen: g.foto,
-            }))}
-          />
-        </div>
-      </section>
+        </section>
+      </div>
 
       <Cierre
         imagen="rack-nexara-led"

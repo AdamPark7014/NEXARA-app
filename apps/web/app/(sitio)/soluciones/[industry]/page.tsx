@@ -436,7 +436,10 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
         </div>
       </section>
 
-      <Directorio actual={hubPath} excluirIndustria={params.industry} titulo="Otras industrias" />
+      {/* En el teléfono no se pinta: el menú y el pie ya llevan a las demás industrias. */}
+      <div className={s.sinTelefono}>
+        <Directorio actual={hubPath} excluirIndustria={params.industry} titulo="Otras industrias" />
+      </div>
 
       <Cierre
         titulo={

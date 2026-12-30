@@ -218,36 +218,42 @@ export default async function PropuestaProyectos() {
         </section>
       ) : null}
 
-      <section id="galeria" className={`${s.seccion} ${p.ancla}`} aria-labelledby="galeria-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Galería</p>
-              <h2 id="galeria-titulo" className={s.titulo}>
-                Trabajo real, <span className={s.tenue}>sin banco de imágenes.</span>
-              </h2>
+      {/* En el teléfono no se pinta: las obras ya traen quince fotos reales. */}
+      <div className={s.sinTelefono}>
+        <section id="galeria" className={`${s.seccion} ${p.ancla}`} aria-labelledby="galeria-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Galería</p>
+                <h2 id="galeria-titulo" className={s.titulo}>
+                  Trabajo real, <span className={s.tenue}>sin banco de imágenes.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>Fotografía de instalaciones de NEXARA en operación.</p>
             </div>
-            <p className={s.lead}>Fotografía de instalaciones de NEXARA en operación.</p>
+            <div className={`${p.mosaico} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label="Galería de trabajo real">
+              {GALERIA.map((g) => (
+                <figure key={g.src} data-aparecer>
+                  <Ampliar src={g.src} pie={g.pie}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.src} srcSet={g.srcSet} sizes={g.sizes} width={g.w} height={g.h} alt={g.alt} loading="lazy" decoding="async" />
+                  </Ampliar>
+                  <figcaption>
+                    <b>{g.tema}</b>
+                    {g.pie}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
-          <div className={`${p.mosaico} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label="Galería de trabajo real">
-            {GALERIA.map((g) => (
-              <figure key={g.src} data-aparecer>
-                <Ampliar src={g.src} pie={g.pie}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={g.src} srcSet={g.srcSet} sizes={g.sizes} width={g.w} height={g.h} alt={g.alt} loading="lazy" decoding="async" />
-                </Ampliar>
-                <figcaption>
-                  <b>{g.tema}</b>
-                  {g.pie}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* Del diagnóstico al soporte, con foto de cada paso */}
-      <PasosEscena />
+      {/* En el teléfono no se pinta: «Qué sigue» de Contacto cuenta lo mismo. */}
+      <div className={s.sinTelefono}>
+        {/* Del diagnóstico al soporte, con foto de cada paso */}
+        <PasosEscena />
+      </div>
 
       <section id="cobertura" className={`${s.seccion} ${p.ancla}`} aria-labelledby="cobertura-proyectos">
         <Sincronia className={`${s.contenedor} ${s.cobertura}`}>

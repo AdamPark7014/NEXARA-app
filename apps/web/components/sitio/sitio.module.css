@@ -262,6 +262,12 @@
   padding-block: clamp(56px, 8vw, 120px);
 }
 
+@media (max-width: 734px) {
+  .seccion {
+    padding-block: 48px;
+  }
+}
+
 /* En las secciones gris niebla las tarjetas pasan a la superficie clara (y lo que va sobre ellas, a gris). */
 .seccionAlt {
   --tile: var(--tile-alt);
@@ -2385,12 +2391,10 @@
   object-fit: cover;
 }
 
-/* En el teléfono la foto es una franja: acompaña sin empujar las preguntas a otra pantalla. */
+/* En el teléfono las preguntas van primero: la foto junto al título solo alargaba la página. */
 @media (max-width: 734px) {
   .fotoLateral {
-    max-width: none;
-    margin-top: 24px;
-    aspect-ratio: 21 / 9;
+    display: none;
   }
 }
 

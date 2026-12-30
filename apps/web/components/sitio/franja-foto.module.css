@@ -47,9 +47,9 @@
   }
 }
 
-/* En el teléfono mandan las cifras: la foto de la sección alargaba Inicio y ya está en Proyectos. */
+/* En el teléfono manda el dato: la foto de acompañamiento alargaba la página y las obras ya traen las suyas. */
 @media (max-width: 734px) {
-  .par:has(.dosPorDos) .franja {
+  .franja {
     display: none;
   }
 }

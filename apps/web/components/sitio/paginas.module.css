@@ -1664,3 +1664,50 @@ span.datoIcono {
     gap: 28px;
   }
 }
+
+/* Teléfono: los datos y los principios van en renglones, con su marca a la izquierda, en vez de tarjetas altas. */
+@media (max-width: 734px) {
+  .datos {
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .dato {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+    padding: 16px;
+  }
+  .datoIcono {
+    grid-row: 1 / span 2;
+  }
+  .datoEtiqueta {
+    align-self: end;
+    margin-top: 0;
+  }
+  .datoValor {
+    align-self: start;
+    margin-top: 4px;
+  }
+  .tres {
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .tresItem {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+    padding: 20px 16px;
+  }
+  .tresNumero {
+    grid-row: 1 / span 2;
+  }
+  .tresItem .tresTitulo {
+    margin-top: 0;
+  }
+  .tresTexto {
+    grid-column: 2;
+    margin-top: 8px;
+  }
+}
