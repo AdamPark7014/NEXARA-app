@@ -766,10 +766,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # El bot commitea los PNG verificados directo en main (sin ramas ni PR) para que
-      # se reciban con `git pull`, sin descargar artefactos.
-      - name: Commit de las capturas en main
-        if: ${{ always() && steps.verificar.outputs.hay_capturas == 'true' }}
+      # Solo las de TIENDA se commitean en main (sin ramas ni PR): son pocas y son el entregable.
+      # Las de paridad ya no: engordaban el repositorio y el servidor lo baja entero al publicar. Quedan como
+      # archivo de la corrida (`ios-capturas-*`, 30 días): `scripts/perfiles/bajar-hojas.sh <corrida> [archivo]`.
+      - name: Commit de las capturas de tienda en main
+        if: ${{ always() && steps.verificar.outputs.hay_capturas == 'true' && env.MODO == 'tienda' }}
         env:
           # Con unas pantallas, o con el recorrido cortado, se agregan las que salieron y las demas se quedan.
           COMPLETAS: ${{ steps.capturar.outcome == 'success' && !inputs.pruebas }}

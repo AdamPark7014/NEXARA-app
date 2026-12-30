@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 22:05 UTC · claude-code · hilo «Buscar mejoras» · Las capturas de los robots ya no se guardan en main.** SIN DESPLEGAR (solo flujos de GitHub). Sin migraciones.
+  - Por qué: 151 commits de capturas desde el 26-12 engordaron el repositorio casi 3 GB y el servidor (90 % lleno) lo baja entero al publicar.
+  - `android-perfiles.yml` e `ios-perfiles.yml`: sin el trabajo «guardar». Las láminas quedan como archivo de la corrida (`hojas-N`, `hojas-ios-N`, 14 días) con un `destino.txt` que dice aparato y modo.
+  - `ios-screenshots.yml`: el commit a main queda solo para las de TIENDA; las de paridad quedan como `ios-capturas-*` (30 días). Google Play, sin cambios.
+  - Para leerlas: `scripts/perfiles/bajar-hojas.sh <corrida> [<corrida>…]` las deja en `build/capturas-corrida/<aparato>/` (ignorada por Git), con la forma de `docs/perfiles-capturas/<aparato>/`; con un nombre baja solo ese archivo (`… <corrida> ios-capturas-iphone-69`). Desde la nube no se pueden bajar archivos de corrida (host bloqueado): hay que hacerlo en la laptop.
+  - `docs/perfiles-capturas` y `docs/ios-paridad` se quedan como están (no se borran ni se reescribe historial), pero ya no se actualizan. Las corridas lanzadas antes de este commit todavía guardan en main.
+  - Web, API, Android, iOS: no aplica (no cambia producto, solo dónde quedan las capturas de prueba).
 - **2026-12-30 21:55 UTC · Teléfono, bloque 19 en curso (claude-code).** SIN DESPLEGAR. Sin migraciones. El 18 cerró en verde (52840658835).
   - Tema oscuro, las dos apps: la hoja queda más oscura que sus campos y tarjetas (antes al revés, se veían hundidos). iPhone: filo neutro en la hoja.
   - Botón apagado con letra más tenue, las dos apps. Sin compilar en local: lo comprueba GitHub. Sigue: capturas nuevas y calificación.

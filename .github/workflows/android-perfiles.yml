@@ -1,8 +1,8 @@
 name: Android · recorrido por perfil
 
 # La app Android REAL (debug) en un emulador, contra la API REAL de este commit, con una empresa ficticia
-# (`scripts/perfiles/sembrar.cjs`). Entra con cada perfil, abre lo que la app le ofrece y deja las láminas en
-# docs/perfiles-capturas/android. No toca producción ni usa cuentas reales: la base nace y muere en el runner, y la
+# (`scripts/perfiles/sembrar.cjs`). Entra con cada perfil, abre lo que la app le ofrece y deja las láminas como
+# archivo de la corrida (`hojas-N`; antes en docs/perfiles-capturas/android). No toca producción ni usa cuentas reales: la base nace y muere en el runner, y la
 # contraseña de prueba se genera en cada corrida.
 
 on:
@@ -206,6 +206,13 @@ jobs:
             echo; echo "Respuestas con error que recibió la app:"; grep -a '^{' "$RUNNER_TEMP/api.log" | jq -rR 'fromjson? | select(.status >= 400) | "\(.status) \(.method) \(.path) · usuario \(.user.id? // .user? // "-" | tostring | .[0:40]) · \(.message | tostring | .[0:160])"' | sort | uniq -c | sort -rn | head -60
           } > "build/hojas/avisos-$PRIMERA.txt" || true
 
+      # `bajar-hojas.sh` lee este renglón para saber a qué carpeta van (android, android-tableta, ios-fallas…).
+      - name: Anotar de qué aparato y modo son
+        if: always() && env.TOCAN != ''
+        env:
+          DESTINO: ${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo != 'recorrido' && format('android-{0}', inputs.modo) || 'android' }}
+        run: mkdir -p build/hojas && echo "$DESTINO" > build/hojas/destino.txt
+
       - uses: actions/upload-artifact@v4
         if: always() && env.TOCAN != ''
         with:
@@ -213,41 +220,6 @@ jobs:
           path: build/hojas
           retention-days: 14
 
-  guardar:
-    needs: recorrido
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      # La punta de main, no el commit de la corrida: si otra guardó sus láminas mientras tanto, aquí no choca.
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: hojas-*
-          path: ${{ runner.temp }}/nuevas
-          merge-multiple: true
-
-      - name: Guardar en main
-        env:
-          NUEVAS: ${{ runner.temp }}/nuevas
-          DESTINO: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo != 'recorrido' && format('android-{0}', inputs.modo) || 'android' }}
-        run: |
-          set -euo pipefail
-          [ -d "$NUEVAS" ] || { echo "Nada que guardar."; exit 0; }
-          mkdir -p "$DESTINO"
-          # Un perfil que hoy abre menos pantallas dejaba en la carpeta láminas de otra versión: se quita lo suyo antes de copiar.
-          for hoja in "$NUEVAS"/*-1.jpg; do
-            [ -e "$hoja" ] || continue
-            perfil=$(basename "$hoja" -1.jpg)
-            rm -rf "$DESTINO/$perfil"-[0-9]*.jpg "$DESTINO/textos/$perfil" "$DESTINO/avisos-$perfil.txt"
-          done
-          cp -R "$NUEVAS"/. "$DESTINO"/
-          git add docs/perfiles-capturas
-          git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "chore(android): recorrido por perfil [skip ci]"
-          for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
-          echo "::error::No se pudo guardar en main"; exit 1
+  # Las láminas ya NO se guardan en main: en cinco días engordaron el repositorio casi 3 GB y el servidor lo baja
+  # entero en cada publicación. Quedan como archivo de la corrida (`hojas-*`, 14 días) y se bajan con
+  # `scripts/perfiles/bajar-hojas.sh <corrida>`. Lo que ya está en docs/perfiles-capturas se queda como referencia.
