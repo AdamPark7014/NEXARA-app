@@ -276,6 +276,17 @@ enum PrestamosReglas {
         return filas.filter(prestado).sorted { (peso($0), llano($0.nombre)) < (peso($1), llano($1.nombre)) }
     }
 
+    /// «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Nil sin unidades activas. La que está en revisión no cuenta.
+    static func libres(_ filas: [FilaVehiculo]) -> (titulo: String, cuales: String?)? {
+        let activas = filas.filter { $0.estado != "INACTIVO" }
+        guard !activas.isEmpty else { return nil }
+        let libres = activas.filter { $0.estado == "DISPONIBLE" && $0.revision == nil }.map { nombre($0) }.sorted()
+        let enRevision = activas.filter { $0.revision != nil }.count
+        let titulo = libres.isEmpty ? "Ninguna libre ahora" : "\(libres.count) de \(activas.count) \(libres.count == 1 ? "libre" : "libres") ahora"
+        let partes = libres + (enRevision > 0 ? ["\(enRevision) en revisión"] : [])
+        return (titulo, partes.isEmpty ? nil : partes.joined(separator: " · "))
+    }
+
     /// Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después.
     static func asignables(_ filas: [FilaVehiculo]) -> [VehiculoPedible] {
         filas.filter { $0.estado != "INACTIVO" }.map { v in

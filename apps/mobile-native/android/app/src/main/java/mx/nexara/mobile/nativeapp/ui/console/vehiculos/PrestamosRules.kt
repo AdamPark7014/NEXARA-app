@@ -281,6 +281,17 @@ object PrestamosRules {
         return filas.filter(::prestado).sortedWith(compareBy(::peso).thenBy { llano(it.nombre) })
     }
 
+    /** «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Null sin unidades activas. La que está en revisión no cuenta. */
+    fun libres(filas: List<FilaVehiculoDto>): Pair<String, String?>? {
+        val activas = asignables(filas)
+        if (activas.isEmpty()) return null
+        val libres = activas.filter { it.disponible == true }.map(::nombreDe).sorted()
+        val titulo = if (libres.isEmpty()) "Ninguna libre ahora" else "${libres.size} de ${activas.size} ${if (libres.size == 1) "libre" else "libres"} ahora"
+        val enRevision = activas.count { it.enRevision == true }
+        val detalle = (libres + listOfNotNull(enRevision.takeIf { it > 0 }?.let { "$it en revisión" })).joinToString(" · ")
+        return titulo to detalle.takeIf { it.isNotEmpty() }
+    }
+
     /** Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después. */
     fun asignables(filas: List<FilaVehiculoDto>): List<VehiculoPedibleDto> = filas.filter { it.estado != "INACTIVO" }.map {
         VehiculoPedibleDto(

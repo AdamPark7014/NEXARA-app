@@ -142,6 +142,9 @@ class PrestamosRulesTest {
         )
         assertEquals(listOf(4L, 3L, 2L, 6L), PrestamosRules.prestados(filas).map { it.id })
         assertEquals("Pide más tiempo", PrestamosRules.estadoDeFila(filas[2]).first)
+        assertEquals("1 de 6 libre ahora" to "E · 1 en revisión", PrestamosRules.libres(filas))
+        assertEquals("Ninguna libre ahora" to null, PrestamosRules.libres(filas.filter { it.id == 2L }))
+        assertNull(PrestamosRules.libres(filas.filter { it.id == 7L }))
     }
 
     @Test

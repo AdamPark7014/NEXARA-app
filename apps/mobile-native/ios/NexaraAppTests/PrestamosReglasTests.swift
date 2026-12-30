@@ -129,6 +129,10 @@ final class PrestamosReglasTests: XCTestCase {
         ]
         XCTAssertEqual(R.prestados(filas).map(\.id), [4, 3, 2, 6])
         XCTAssertEqual(R.estado(filas[2]).texto, "Pide más tiempo")
+        XCTAssertEqual(R.libres(filas)?.titulo, "1 de 6 libre ahora")
+        XCTAssertEqual(R.libres(filas)?.cuales, "E · 1 en revisión")
+        XCTAssertEqual(R.libres([filas[1]])?.titulo, "Ninguna libre ahora")
+        XCTAssertNil(R.libres([filas[6]]))
     }
 
     func testSeAsignaCualquierUnidadActivaTambienLaQueAndaAfuera() {

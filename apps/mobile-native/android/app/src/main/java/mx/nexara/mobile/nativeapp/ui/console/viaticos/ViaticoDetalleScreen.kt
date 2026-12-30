@@ -69,7 +69,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -99,6 +101,7 @@ fun ViaticoDetalleScreen(
     val snackbar = rememberNxSnackbarHostState()
     var comprobando by remember { mutableStateOf(false) }
     var decidiendo by remember { mutableStateOf(false) }
+    var rechazando by remember { mutableStateOf(false) }
     var confirmandoPago by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf(false) }
     var regresando by remember { mutableStateOf(false) }
@@ -225,7 +228,11 @@ fun ViaticoDetalleScreen(
                         puedePagar = state.puedePagar,
                         enviando = state.enviando,
                         onComprobar = { comprobando = true },
-                        onDecidir = { decidiendo = true },
+                        porAprobar = Dinero.deApi(viatico?.montoSolicitado),
+                        onDecidir = { rechaza ->
+                            rechazando = rechaza
+                            decidiendo = true
+                        },
                         onPagar = { confirmandoPago = true },
                     )
                 }
@@ -249,6 +256,7 @@ fun ViaticoDetalleScreen(
     if (decidiendo && viatico != null) {
         HojaDecision(
             viatico = viatico,
+            rechazando = rechazando,
             enviando = state.enviando,
             error = state.accionError,
             onCerrar = {
@@ -629,16 +637,19 @@ private fun Acciones(
     puedePagar: Boolean,
     enviando: Boolean,
     onComprobar: () -> Unit,
-    onDecidir: () -> Unit,
+    /** Lo pedido, en centavos: el botón dice cuánto se aprueba. */
+    porAprobar: Long,
+    /** `true` = rechazar. */
+    onDecidir: (Boolean) -> Unit,
     onPagar: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (puedeDecidir) {
-            MoreBoton(
-                onClick = onDecidir,
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Aprobar o rechazar", fontWeight = FontWeight.SemiBold) }
+            // Los dos a la vista, como en Vehículos y Evidencias: «Aprobar o rechazar» no decía qué iba a pasar.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                NxSecondaryButton("Rechazar", onClick = { onDecidir(true) }, enabled = !enviando, contentColor = NxColors.DangerText)
+                NxPrimaryButton("Aprobar ${Dinero.pesos(porAprobar)}", onClick = { onDecidir(false) }, modifier = Modifier.weight(1f), enabled = !enviando)
+            }
         }
         if (puedeComprobar) {
             MoreBoton(
@@ -671,6 +682,8 @@ private fun Acciones(
 @Composable
 private fun HojaDecision(
     viatico: ViaticoDto,
+    /** Entró por «Rechazar»: solo pide el motivo. */
+    rechazando: Boolean,
     enviando: Boolean,
     error: String?,
     onCerrar: () -> Unit,
@@ -696,13 +709,13 @@ private fun HojaDecision(
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },
-        titulo = "Aprobar viático",
-        etiquetaAccion = "Aprobar ${Dinero.pesos(centavosRecorte?.takeIf { errorRecorte == null } ?: solicitado)}",
-        onAccion = { onAprobar(centavosRecorte, nota) },
-        accionHabilitada = !enviando && errorRecorte == null,
+        titulo = if (rechazando) "Rechazar viático" else "Aprobar viático",
+        etiquetaAccion = if (rechazando) "Rechazar" else "Aprobar ${Dinero.pesos(centavosRecorte?.takeIf { errorRecorte == null } ?: solicitado)}",
+        onAccion = { if (rechazando) onRechazar(nota) else onAprobar(centavosRecorte, nota) },
+        accionHabilitada = !enviando && if (rechazando) nota.trim().length >= DecisionesRules.MINIMO_MOTIVO else errorRecorte == null,
         accionCargando = enviando,
-        motivoDeshabilitada = errorRecorte,
-        etiquetaDestructiva = "Rechazar",
+        motivoDeshabilitada = if (rechazando) DecisionesRules.MOTIVO_CORTO else errorRecorte,
+        etiquetaDestructiva = if (rechazando) null else "Rechazar",
         // Quien recibe un «no» tiene que saber por qué, como en Aprobaciones.
         onDestructiva = {
             if (!enviando) {
@@ -727,7 +740,7 @@ private fun HojaDecision(
                 Text(tope, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
         }
-        CampoImporte(
+        if (!rechazando) CampoImporte(
             valor = recorte,
             onValorChange = { recorte = it },
             label = "Monto aprobado",
@@ -742,7 +755,7 @@ private fun HojaDecision(
                 nota = it
                 pideMotivo = false
             },
-            label = "Nota para quien lo pidió",
+            label = if (rechazando) "Por qué no" else "Nota para quien lo pidió",
             singleLine = false,
             minLines = 2,
             error = if (pideMotivo) DecisionesRules.MOTIVO_CORTO else null,

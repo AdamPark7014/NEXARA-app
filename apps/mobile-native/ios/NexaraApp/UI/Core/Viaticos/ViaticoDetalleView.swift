@@ -23,6 +23,7 @@ struct ViaticoDetalleView: View {
     @State private var mensaje: String?
     @State private var comprobando = false
     @State private var decidiendo = false
+    @State private var rechazando = false
     @State private var confirmandoPago = false
     @State private var repartiendo = false
     @State private var enviando = false
@@ -163,7 +164,7 @@ struct ViaticoDetalleView: View {
         }
         .sheet(isPresented: $decidiendo) {
             if let viatico {
-                HojaDecisionViatico(viatico: viatico) { texto in
+                HojaDecisionViatico(viatico: viatico, rechazando: rechazando) { texto in
                     decidiendo = false
                     avisar(texto)
                 }
@@ -414,8 +415,18 @@ struct ViaticoDetalleView: View {
         if viatico != nil, puedeDecidir || puedeComprobar || puedePagar {
             VStack(spacing: 10) {
                 if puedeDecidir {
-                    NxPrimaryButton("Aprobar o rechazar", enabled: !enviando) {
-                        decidiendo = true
+                    // Los dos a la vista, como en Vehículos y Evidencias: «Aprobar o rechazar» no decía qué iba a pasar.
+                    HStack(spacing: 12) {
+                        Button("Rechazar") {
+                            rechazando = true
+                            decidiendo = true
+                        }
+                        .buttonStyle(NxSecondaryButtonStyle(tint: NxColors.dangerText, fullWidth: false))
+                        .disabled(enviando)
+                        NxPrimaryButton("Aprobar \(Dinero.pesos(viatico?.solicitadoCentavos ?? 0))", enabled: !enviando) {
+                            rechazando = false
+                            decidiendo = true
+                        }
                     }
                 }
                 if puedeComprobar {
@@ -640,8 +651,12 @@ struct HojaDecisionViatico: View {
     let viatico: Viatico
     let onResuelto: (String) -> Void
 
-    init(viatico: Viatico, onResuelto: @escaping (String) -> Void) {
+    /// Entró por «Rechazar»: solo pide el motivo.
+    let rechazando: Bool
+
+    init(viatico: Viatico, rechazando: Bool = false, onResuelto: @escaping (String) -> Void) {
         self.viatico = viatico
+        self.rechazando = rechazando
         self.onResuelto = onResuelto
         _recorte = State(initialValue: HojaDecisionViatico.montoInicial(viatico))
     }
@@ -674,6 +689,10 @@ struct HojaDecisionViatico: View {
         return nil
     }
 
+    private var conMotivo: Bool {
+        nota.trimmingCharacters(in: .whitespacesAndNewlines).count >= DecisionesRules.motivoMinimo
+    }
+
     private var titulo: String {
         let nombre = (viatico.usuario?.nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return nombre.isEmpty
@@ -683,24 +702,20 @@ struct HojaDecisionViatico: View {
 
     var body: some View {
         NxSheet(
-            title: "Aprobar viático",
-            actionLabel: "Aprobar \(Dinero.pesos(errorRecorte == nil ? centavosRecorte ?? solicitado : solicitado))",
-            actionEnabled: errorRecorte == nil && !enviando,
+            title: rechazando ? "Rechazar viático" : "Aprobar viático",
+            actionLabel: rechazando ? "Rechazar" : "Aprobar \(Dinero.pesos(errorRecorte == nil ? centavosRecorte ?? solicitado : solicitado))",
+            actionEnabled: (rechazando ? conMotivo : errorRecorte == nil) && !enviando,
             actionLoading: enviando,
-            disabledReason: errorRecorte,
-            destructiveLabel: "Rechazar",
+            disabledReason: rechazando ? DecisionesRules.faltaMotivoTexto : errorRecorte,
+            destructiveLabel: rechazando ? nil : "Rechazar",
             onDestructive: {
                 // Quien recibe un «no» tiene que saber por qué, como en Aprobaciones.
-                if nota.trimmingCharacters(in: .whitespacesAndNewlines).count < DecisionesRules.motivoMinimo {
-                    pideMotivo = true
-                } else {
-                    resolver(aprobar: false)
-                }
+                if conMotivo { resolver(aprobar: false) } else { pideMotivo = true }
             },
             size: .alta,
             dismissDisabled: enviando,
             onCancel: { dismiss() },
-            onAction: { resolver(aprobar: true) }
+            onAction: { resolver(aprobar: !rechazando) }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 NxPanelShell(spacing: 4) {
@@ -725,15 +740,17 @@ struct HojaDecisionViatico: View {
                 }
 
                 VStack(alignment: .leading, spacing: NxSpacing.m) {
-                    CampoImporte(
-                        titulo: "Monto aprobado",
-                        crudo: $recorte,
-                        ayuda: "Ya trae lo que pidió. Cámbialo solo si lo recortas.",
-                        error: errorRecorte,
-                        habilitado: !enviando
-                    )
+                    if !rechazando {
+                        CampoImporte(
+                            titulo: "Monto aprobado",
+                            crudo: $recorte,
+                            ayuda: "Ya trae lo que pidió. Cámbialo solo si lo recortas.",
+                            error: errorRecorte,
+                            habilitado: !enviando
+                        )
+                    }
                     CampoDelineado(
-                        etiqueta: "Nota para quien lo pidió",
+                        etiqueta: rechazando ? "Por qué no" : "Nota para quien lo pidió",
                         texto: $nota,
                         error: pideMotivo ? DecisionesRules.faltaMotivoTexto : nil,
                         multilinea: true,

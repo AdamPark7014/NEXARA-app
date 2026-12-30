@@ -44,6 +44,10 @@ struct PrestamosDeQuienGestiona: View {
             // Aparte: es de toda la flotilla, no de lo prestado.
             if daMantenimiento {
                 NxAgrupada(titulo: "Toda la flotilla") {
+                    if let libres = Reglas.libres(filas) {
+                        NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
+                        NxAgrupadaDivisor()
+                    }
                     NxFila(
                         titulo: "Mantenimiento y papeles",
                         subtitulo: "Servicios, seguro, verificación y datos de la unidad",
