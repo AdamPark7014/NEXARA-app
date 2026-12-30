@@ -151,8 +151,8 @@ object ServiciosGestionRules {
     /** Con pocas, el buscador estorba. */
     fun conBuscador(cuantas: Int): Boolean = cuantas > 5
 
-    /** «Centro (214)». */
-    fun nombre(s: ServicioSucursalFichaDto): String = listOfNotNull(s.nombre, s.clave?.ifBlank { null }?.let { "($it)" }).joinToString(" ")
+    /** «214 · Centro», igual que en la web. */
+    fun nombre(s: ServicioSucursalFichaDto): String = listOfNotNull(s.clave?.ifBlank { null }, s.nombre).joinToString(" · ")
 
     /** Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229». */
     fun buscarSucursales(lista: List<ServicioSucursalFichaDto>, consulta: String): List<ServicioSucursalFichaDto> {

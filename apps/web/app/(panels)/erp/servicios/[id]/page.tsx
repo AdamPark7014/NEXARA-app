@@ -283,28 +283,30 @@ export default function FichaClienteServicio() {
             />
           ) : c.sucursales.length ? (
             <Card pad={false}>
+              {/* En computadora se lee como tabla; en el teléfono, cada sucursal en su bloque. */}
+              <div className={`${s.sucursal} ${s.sucursalCabeza}`} aria-hidden="true">
+                <span>Número</span>
+                <span>Nombre</span>
+                <span>Dirección</span>
+                {/* Nadie ha levantado tickets: una columna vacía no dice nada. */}
+                <span>{c.sucursales.some((su) => su.tickets) ? "Tickets" : null}</span>
+              </div>
               <ul className={s.lista}>
                 {sucursales.slice(0, topeSucursales).map((su) => (
-                  <li key={su.id} className={s.listaFila} style={{ flexDirection: "column", alignItems: "stretch" }}>
-                    <div className={s.pie}>
-                      <div style={{ minWidth: 0 }}>
-                        <div className={s.titulo}>
-                          {su.clave ? <span className={s.folio}>{su.clave} · </span> : null}
-                          {su.nombre}
-                          {!su.activa ? <> <Badge tone="neutral">Inactiva</Badge></> : null}
-                        </div>
-                        <div className={s.direccion}>
-                          {direccionDeSucursal(su) || "Sin dirección"}
-                          {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
-                          {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
-                        </div>
-                      </div>
-                      <div className={s.fila}>
-                        {su.tickets ? (
-                          <span className={s.tenue}>
-                            {su.abiertos} abiertos · {su.tickets} tickets
-                          </span>
-                        ) : null}
+                  <li key={su.id} className={s.sucursalFila}>
+                    <div className={s.sucursal}>
+                      <span className={s.folio}>{su.clave}</span>
+                      <span className={s.titulo}>
+                        {su.nombre}
+                        {!su.activa ? <> <Badge tone="neutral">Inactiva</Badge></> : null}
+                      </span>
+                      <span className={`${s.direccion} ${s.sucursalDonde}`}>
+                        {direccionDeSucursal(su) || "Sin dirección"}
+                        {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
+                        {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
+                      </span>
+                      <span className={s.sucursalTickets}>{su.tickets ? `${su.abiertos} de ${su.tickets} abiertos` : null}</span>
+                      <div className={s.sucursalAcciones}>
                         {!archivado ? (
                           <Button variant="ghost" size="sm" onClick={() => setForma(forma === `sucursal-${su.id}` ? null : `sucursal-${su.id}`)}>
                             Corregir

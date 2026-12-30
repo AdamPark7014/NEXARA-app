@@ -87,7 +87,7 @@ class ServiciosGestionRulesTest {
         assertEquals(listOf(4L), ids("iztacalco"))
         assertEquals(4, ids(" ").size)
         assertEquals(emptyList<Long>(), ids("nada"))
-        assertEquals("Jardines (229)", r.nombre(lista[2]))
+        assertEquals("229 · Jardines", r.nombre(lista[2]))
     }
 
     @Test

@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-30 14:12 UTC · claude-code · hilo «Sucursales de Venteks»: tabla de sucursales y un solo formulario de ticket.** SIN DESPLEGAR. Sin migraciones.
+  - `erp/servicios/[id]`: desde 900 px las sucursales se leen en columnas (número, nombre, dirección, tickets, acciones); en el teléfono, cada una en su bloque.
+  - `NuevoTicket`: mismo orden y mismas palabras que en las apps, y dice por qué no se puede levantar todavía. Apps: el número de la sucursal va primero, «214 · Centro».
+  - Verificado: tipos, 15 pruebas de Servicios, compilación y pantalla a 390, 820 y 1536 con datos de prueba. Apps SIN COMPILAR (lo hace la CI).
+  - Capataz, ronda rápida (390 y 1536): sucursales **6.4**, antes 2.5; ticket **0**. En ticket, los hallazgos leídos son de la página de atrás del cajón, que la herramienta cuenta como tapada; falta confirmarlo y corregir la herramienta. En sucursales quedan salto al cargar, título de 40 px y avisos de la caja fuerte. NO es 10.
 - **2026-12-30 14:14 UTC · claude-code · ficha de proyecto y RH en tableta.** SIN DESPLEGAR. Sin migraciones.
   - `erp/proyectos/[id]`: un solo aviso arriba. «Toca: cierre» ya no sale junto con «programar el trabajo»: sin trabajo programado manda ese. Un solo botón principal: el del aviso, o el del encabezado si el aviso no trae.
   - `components/base/RecordPage`: títulos largos a la misma escala que los demás; ligas del encabezado legibles en oscuro y sin encimarse al tocar. Puesto del equipo completo en teléfono.

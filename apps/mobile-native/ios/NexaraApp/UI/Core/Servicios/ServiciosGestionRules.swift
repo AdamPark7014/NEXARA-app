@@ -176,9 +176,9 @@ enum ServiciosGestionRules {
     /// Con pocas, el buscador estorba.
     static func conBuscador(_ cuantas: Int) -> Bool { cuantas > 5 }
 
-    /// «Centro (214)».
+    /// «214 · Centro», igual que en la web.
     static func nombre(_ s: ServicioSucursalFicha) -> String {
-        [s.nombre, s.clave?.nilSiVacio.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
+        [s.clave?.nilSiVacio, s.nombre].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229».

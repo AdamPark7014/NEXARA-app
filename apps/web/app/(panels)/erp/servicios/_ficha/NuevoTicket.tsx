@@ -24,7 +24,7 @@ const VACIO = { sucursalId: "", titulo: "", descripcion: "", categoria: "", prio
 
 /**
  * Levantar un ticket por el cliente (llamó o escribió). Con un solo cliente ya va elegido; el tipo y la prioridad los
- * pone el sistema si se dejan en automático.
+ * decide el sistema si nadie los elige. Mismo orden y mismas palabras que en las apps.
  */
 export default function NuevoTicket({
   clientes,
@@ -69,6 +69,8 @@ export default function NuevoTicket({
   const activas = cliente?.sucursales.filter((x) => x.activa) ?? [];
   const poner = (campo: keyof typeof VACIO) => ({ value: f[campo], onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [campo]: e.target.value })) });
 
+  const falta = !clienteId ? "Elige el cliente." : !f.titulo.trim() ? "Escribe qué pasa." : null;
+
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
     if (!token || ocupado) return;
@@ -99,10 +101,11 @@ export default function NuevoTicket({
       onCerrar={onCerrar}
       pie={
         <>
+          {falta && !ocupado ? <span className={s.falta}>{falta}</span> : null}
           <Button variant="ghost" onClick={onCerrar} disabled={ocupado}>
             Cancelar
           </Button>
-          <Button type="submit" form={forma} variant="primary" loading={ocupado} disabled={!clienteId || !f.titulo.trim()}>
+          <Button type="submit" form={forma} variant="primary" loading={ocupado} disabled={Boolean(falta)}>
             Levantar ticket
           </Button>
         </>
@@ -128,7 +131,7 @@ export default function NuevoTicket({
         ) : null}
         {clienteId && !cliente && !error ? <SkeletonRows rows={1} label="Cargando sus sucursales" /> : null}
         {activas.length ? (
-          <Field label="Sucursal">
+          <Field label="Sucursal" optional>
             <Selector {...poner("sucursalId")}>
               <option value="">Elige la sucursal</option>
               {activas.map((x) => (
@@ -141,15 +144,35 @@ export default function NuevoTicket({
           </Field>
         ) : null}
         <Field label="Qué pasa" required>
-          <Input {...poner("titulo")} placeholder="No enciende la terminal 2" maxLength={200} required />
+          <Input {...poner("titulo")} placeholder="Ej.: No enciende la terminal 2" maxLength={200} required />
         </Field>
-        <Field label="Detalle" optional>
+        <Field label="Detalles" optional>
           <Textarea rows={3} {...poner("descripcion")} maxLength={4000} />
         </Field>
+        <Field label="Tipo">
+          <Select {...poner("categoria")}>
+            <option value="">Que lo decida el sistema</option>
+            {CATEGORIAS.map((k) => (
+              <option key={k} value={k}>
+                {CATEGORIA_ETIQUETA[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Prioridad">
+          <Select {...poner("prioridad")}>
+            <option value="">Que la decida el sistema</option>
+            {PRIORIDADES.map((k) => (
+              <option key={k} value={k}>
+                {PRIORIDAD_ETIQUETA[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <AvisoDeApoyo de={[dePersonas]} style={{ marginBottom: 0 }} />
-        <Field label="Quién lo atiende" optional hint="Sin elegir, queda sin asignar">
+        <Field label="Quién lo atiende">
           <Select {...poner("atiendeId")}>
-            <option value="">Todavía no sé</option>
+            <option value="">Sin asignar</option>
             {personas.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nombre}
@@ -157,28 +180,6 @@ export default function NuevoTicket({
             ))}
           </Select>
         </Field>
-        <div className={s.dos}>
-          <Field label="Tipo" hint="Vacío: lo clasifica el sistema">
-            <Select {...poner("categoria")}>
-              <option value="">Automático</option>
-              {CATEGORIAS.map((k) => (
-                <option key={k} value={k}>
-                  {CATEGORIA_ETIQUETA[k]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Prioridad" hint="Vacío: según lo que se escribió">
-            <Select {...poner("prioridad")}>
-              <option value="">Automática</option>
-              {PRIORIDADES.map((k) => (
-                <option key={k} value={k}>
-                  {PRIORIDAD_ETIQUETA[k]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
       </form>
     </Cajon>
   );

@@ -449,10 +449,19 @@
   gap: 14px;
 }
 
-.dos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+/* Por qué todavía no se puede guardar, junto al botón apagado. */
+.falta {
+  align-self: center;
+  margin-right: auto;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-body);
+}
+
+/* En el teléfono, el motivo arriba y los dos botones juntos abajo. */
+@media (max-width: 599px) {
+  .falta {
+    flex-basis: 100%;
+  }
 }
 
 @container panel (max-width: 380px) {

@@ -122,7 +122,7 @@ private fun CampoSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: L
     val actual = sucursales.firstOrNull { it.id == elegida }
     if (!ServiciosGestionRules.conBuscador(sucursales.size)) {
         PickerField(
-            label = "Sucursal",
+            label = "Sucursal (opcional)",
             value = actual?.nombre,
             placeholder = "Sin sucursal",
             options = sucursales,
@@ -133,7 +133,7 @@ private fun CampoSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: L
     }
     var eligiendo by rememberSaveable { mutableStateOf(false) }
     CampoQueAbre(
-        etiqueta = "Sucursal",
+        etiqueta = "Sucursal (opcional)",
         mostrado = actual?.let(ServiciosGestionRules::nombre).orEmpty(),
         icono = Icons.Default.Search,
         vacio = "sin sucursal",

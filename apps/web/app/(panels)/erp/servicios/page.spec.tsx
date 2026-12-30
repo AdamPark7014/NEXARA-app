@@ -200,9 +200,12 @@ describe("Servicios y tickets", () => {
     await userEvent.click(screen.getByRole("button", { name: "Nuevo ticket" }));
     const cajon = await screen.findByRole("dialog");
     expect(await within(cajon).findByText(/folio TUS-0241/)).toBeInTheDocument();
+    // Con el botón apagado se dice por qué.
+    expect(within(cajon).getByText("Escribe qué pasa.")).toBeInTheDocument();
     await userEvent.type(within(cajon).getByLabelText(/Qué pasa/), "No enciende la terminal");
+    expect(within(cajon).queryByText("Escribe qué pasa.")).toBeNull();
     // Un cliente con cientos de tiendas: se busca por su número o su nombre.
-    await userEvent.click(within(cajon).getByLabelText("Sucursal"));
+    await userEvent.click(within(cajon).getByLabelText(/^Sucursal/));
     await userEvent.type(await screen.findByRole("combobox", { name: "Buscar en la lista" }), "214");
     await userEvent.click(await screen.findByRole("option", { name: /214 · Centro/ }));
     await userEvent.click(within(cajon).getByRole("button", { name: "Levantar ticket" }));

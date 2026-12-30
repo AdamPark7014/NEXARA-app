@@ -64,7 +64,7 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertEqual(ids("iztacalco"), [4])
         XCTAssertEqual(ids(" ").count, 4)
         XCTAssertEqual(ids("nada"), [])
-        XCTAssertEqual(R.nombre(lista[2]), "Jardines (229)")
+        XCTAssertEqual(R.nombre(lista[2]), "229 · Jardines")
     }
 
     func testBuscarIgnoraAcentosYAceptaPalabrasSueltas() {

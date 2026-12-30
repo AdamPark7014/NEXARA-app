@@ -1951,7 +1951,7 @@ final class ParityScreenshotsUITests: XCTestCase {
                 capturar("servicios-elegir-sucursal\(sufijo)")
                 buscarSucursal("1063")
                 capturar("servicios-elegir-sucursal-numero\(sufijo)")
-                if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "(1063)")).firstMatch], timeout: 5, pausa: 1.5) {
+                if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1063 · ")).firstMatch], timeout: 5, pausa: 1.5) {
                     capturar("servicios-ticket-con-sucursal\(sufijo)")
                 } else { omitir("servicios-ticket-con-sucursal: no salió la 1063") }
             } else { omitir("servicios-elegir-sucursal: no está el campo") }
@@ -1964,7 +1964,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             buscarSucursal("zzz")
             capturar("servicios-sucursales-ninguna\(sufijo)")
             buscarSucursal("1063")
-            if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "(1063)")).firstMatch], timeout: 5, pausa: 1.5) {
+            if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1063 · ")).firstMatch], timeout: 5, pausa: 1.5) {
                 app.swipeUp()
                 Thread.sleep(forTimeInterval: 1)
                 capturar("servicios-sucursal-ficha\(sufijo)")

@@ -92,12 +92,12 @@ struct ElegirSucursalDeServicio: View {
     var body: some View {
         if ServiciosGestionRules.conBuscador(sucursales.count) {
             CampoQueAbre(
-                etiqueta: "Sucursal", mostrado: actual.map(ServiciosGestionRules.nombre) ?? "", icono: "magnifyingglass", vacio: "Sin sucursal",
+                etiqueta: "Sucursal (opcional)", mostrado: actual.map(ServiciosGestionRules.nombre) ?? "", icono: "magnifyingglass", vacio: "Sin sucursal",
                 onLimpiar: actual == nil ? nil : { elegida = nil }, onAbrir: { eligiendo = true }
             )
             .sheet(isPresented: $eligiendo) { HojaElegirSucursal(sucursales: sucursales, elegida: $elegida) }
         } else {
-            ElegirEnMenu(etiqueta: "Sucursal", valor: actual?.nombre, vacio: "Sin sucursal") {
+            ElegirEnMenu(etiqueta: "Sucursal (opcional)", valor: actual?.nombre, vacio: "Sin sucursal") {
                 if elegida != nil { Button("Sin sucursal") { elegida = nil } }
                 ForEach(sucursales) { s in Button(ServiciosGestionRules.nombre(s)) { elegida = s.id } }
             }
