@@ -691,7 +691,7 @@ export const USOS_CFDI: OpcionSat[] = [
 ];
 
 export const METODOS_PAGO: OpcionSat[] = [
-  { valor: "PUE", texto: "PUE · Pago en una sola exhibición" },
+  { valor: "PUE", texto: "PUE · En una sola exhibición" },
   { valor: "PPD", texto: "PPD · A crédito o en parcialidades" },
 ];
 

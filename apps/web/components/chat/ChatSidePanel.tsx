@@ -260,6 +260,7 @@ export function ChannelPanel({
               </button>
             </div>
           ) : null}
+          {detail?.topic && detail.topic !== detail.description ? <p className={styles.panelAcerca}>{detail.topic}</p> : null}
           {detail?.description ? <p className={styles.panelAcerca}>{detail.description}</p> : null}
         </div>
 

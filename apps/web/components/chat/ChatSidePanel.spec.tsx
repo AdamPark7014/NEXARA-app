@@ -96,6 +96,11 @@ describe("ChatSidePanel · reglas", () => {
 });
 
 describe("ChannelPanel · panel de detalles", () => {
+  it("enseña el tema del canal, que en un teléfono chico no cabe en el encabezado", () => {
+    panel({ ...general(2), topic: "Sala del cliente" });
+    expect(screen.getByText("Sala del cliente")).toBeInTheDocument();
+  });
+
   it("dice cuántas personas son y quién creó el canal, con Silenciar y Fijar", () => {
     const { props } = panel(general(13));
     expect(screen.getByRole("heading", { name: "operaciones" })).toBeInTheDocument();

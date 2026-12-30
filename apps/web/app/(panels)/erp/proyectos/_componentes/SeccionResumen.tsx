@@ -290,7 +290,7 @@ export default function SeccionResumen({
           hint={
             r.requerimientos.total
               ? r.requerimientos.pendientes
-                ? `Faltan ${r.requerimientos.pendientes} para poder entregar sin pendientes`
+                ? `${r.requerimientos.pendientes === 1 ? "Falta" : "Faltan"} ${r.requerimientos.pendientes} para poder entregar sin pendientes`
                 : "Todo listo"
               : "Captúralos en Requerimientos"
           }

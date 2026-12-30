@@ -707,7 +707,12 @@ export default function HrPage() {
   const hayPermisos = leavesLoaded && (leaves.length > 0 || Boolean(leaveStatusFilter || leaveTypeFilter));
   const resumenVacio = dashboard != null && !dashboard.pendingLeaves && !dashboard.approvedLeavesThisMonth && !dashboard.totalReviews;
 
-  const columns: Column<HrEmpleado>[] = [
+  const enTelefono = useAnchoMenorQue(768);
+  // Tableta vertical: con las siete columnas, situación y «Editar» quedaban fuera de la pantalla. El número baja junto al
+  // puesto y el contrato se ve en la ficha (el filtro de contrato sigue).
+  const enTableta = useAnchoMenorQue(1024) && !enTelefono;
+  const numeroDe = (e: HrEmpleado) => e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`;
+  const todasLasColumnas: Column<HrEmpleado>[] = [
     {
       key: "nombre", label: "Persona",
       render: (e) => (
@@ -721,12 +726,13 @@ export default function HrPage() {
             >
               {e.nombre}
             </Link>
-            {/* Puesto y correo en un renglón: con tres, cada persona medía 82 px y cabían la mitad en la pantalla. */}
+            {/* Puesto y correo en un renglón: con tres, cada persona medía 82 px y cabían la mitad en la pantalla.
+                En el teléfono la tarjeta es angosta: se parte en dos en vez de cortar el correo. */}
             <div
-              style={{ ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              style={enTelefono ? { ...muted, fontWeight: 400, overflowWrap: "anywhere" } : { ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               title={`${e.puesto || e.role?.nombre || "Sin puesto asignado"} · ${e.email}`}
             >
-              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {e.email}
+              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? numeroDe(e) : e.email}
             </div>
           </div>
         </div>
@@ -734,7 +740,7 @@ export default function HrPage() {
     },
     {
       key: "id", label: "No. empleado",
-      render: (e) => <span style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`}</span>,
+      render: (e) => <span style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{numeroDe(e)}</span>,
       width: 120,
     },
     {
@@ -792,6 +798,8 @@ export default function HrPage() {
       width: 120,
     },
   ];
+
+  const columns = enTableta ? todasLasColumnas.filter((c) => c.key !== "id" && c.key !== "tipoContrato") : todasLasColumnas;
 
   const leaveColumns: Column<LeaveRequest>[] = [
     { key: "user", label: "Persona", render: (l) => (
@@ -868,7 +876,6 @@ export default function HrPage() {
     ) },
   ];
 
-  const enTelefono = useAnchoMenorQue(768);
   if (!cfg.canAccess) return null;
 
   const initialLoading = loading && !loaded;
@@ -1044,7 +1051,8 @@ export default function HrPage() {
                 ]}
                 generadoPor={user?.nombre}
               />
-              <Button variant="ghost" size="sm" iconLeft="⬇" onClick={() => exportToExcel(filtered, [
+              {/* En el teléfono basta «Exportar Excel»: los dos no cabían y este quedaba cortado. */}
+              {enTelefono ? null : <Button variant="ghost" size="sm" iconLeft="⬇" onClick={() => exportToExcel(filtered, [
                 { key: "nombre", label: "Nombre" },
                 { key: "email", label: "Correo" },
                 { key: "puesto", label: "Puesto" },
@@ -1052,7 +1060,7 @@ export default function HrPage() {
                 { key: "estadoRRHH", label: "Situación" },
                 { key: "tipoContrato", label: "Contrato" },
                 { key: "manager", label: "Jefe", format: (v) => (v as HrEmpleado["manager"])?.nombre ?? "—" },
-              ], "plantilla")}>Exportar rápido</Button>
+              ], "plantilla")}>Exportar rápido</Button>}
               </>
             ) : undefined}
           />

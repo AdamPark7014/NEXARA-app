@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 13:14 UTC · claude-code · revisión a ojo de RH, chat y ficha de proyecto.** SIN DESPLEGAR. Sin migraciones.
+  - `components/ui/DataTable.module.scss` (todas las tablas, en teléfono): la tarjeta tiene tope de ancho. Antes un renglón que no se partía la ensanchaba y los datos y botones de la derecha quedaban fuera de la pantalla; se veía en RH.
+  - `erp/hr/page.tsx`: puesto y correo en dos renglones en teléfono; en tableta vertical (768 a 1023) el número va junto al puesto y el contrato se ve en la ficha; en teléfono solo «Exportar Excel».
+  - `components/base/RecordPage.module.css`: los pasos ya no parten palabras (la franja se desliza si no caben) y en tableta los botones bajan para no apretar el título. `piezas.module.css`: un nombre en una tarjeta de cifras usa dos renglones.
+  - `ChannelHeaderV2`: en teléfono el tema solo acompaña a la cuenta de personas si cabe entero; `ChatSidePanel` ahora enseña el tema en la info del grupo.
+  - Verificado: tipos, 3004 pruebas, compilación y pantalla a 360, 390, 820 y 1366, con un proyecto de prueba local.
+  - PENDIENTE: en RH a 820 la columna de acciones aún se sale unos 20 px; revisar que «Toca: cierre y entrega» no salga en un proyecto Planeado que ya tiene etapas con fecha (`projects/proyecto-flujo.ts`).
+  - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (son estilos de la web).
 - **2026-12-30 12:35 UTC · claude-code · panel, salas y «Caja fuerte» del cliente.** SIN DESPLEGAR. Sin migraciones.
   - `components/servicios/CajaFuerte.tsx` y `caja.module.css`: cuatro tamaños de letra (12, 13, 14, 20) en vez de diez; la tarjeta apagada ya no baja la opacidad (eso dejaba la clave en 4.20 de contraste); el interruptor ya no se deforma en el teléfono; campos con borde visible; respuesta al presionar; sin «Sin contraseñas guardadas» repetido. El aviso de ARIA salía de datos simulados: con la API real `aria-checked` siempre llega.
   - `components/base/RecordPage`: el título de las fichas usa la escala de los módulos (30 a 40 px desde 768; menos si es largo). Afecta clientes, proyectos, tickets, recibos y actividades.

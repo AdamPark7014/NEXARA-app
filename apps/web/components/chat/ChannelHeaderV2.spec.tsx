@@ -19,7 +19,12 @@ function pintar(over: Partial<React.ComponentProps<typeof ChannelHeaderV2>> = {}
 }
 
 afterEach(() => vi.unstubAllGlobals());
-const enTelefono = () => vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+const enTelefono = (ancho = 390) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: ancho <= Number(/max-width:\s*([\d.]+)px/.exec(q)?.[1] ?? 0),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 
 describe("ChannelHeaderV2", () => {
   it("en el teléfono foto, nombre y tema son un solo botón que abre la info", () => {
@@ -29,6 +34,19 @@ describe("ChannelHeaderV2", () => {
     expect(screen.queryByRole("button", { name: /Editar tema/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Clínica Prueba.*2 personas · Sala del cliente/ }));
     expect(props.onToggleInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it("en un teléfono chico el tema que no cabe entero no sale cortado: queda solo la cuenta", () => {
+    enTelefono(360);
+    pintar();
+    expect(screen.getByText("2 personas")).toBeInTheDocument();
+    expect(screen.queryByText(/Sala del cliente/)).not.toBeInTheDocument();
+  });
+
+  it("en un teléfono chico el tema corto sí acompaña a la cuenta", () => {
+    enTelefono(360);
+    pintar({ detail: { ...sala, topic: "Obra" } as Channel });
+    expect(screen.getByText("2 personas · Obra")).toBeInTheDocument();
   });
 
   it("en el teléfono el tema se cambia desde «Más»", () => {

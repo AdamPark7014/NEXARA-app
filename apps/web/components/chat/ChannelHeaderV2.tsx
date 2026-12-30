@@ -78,6 +78,7 @@ export default function ChannelHeaderV2({
 }: Props) {
   /** Teléfono: el encabezado cabe en un renglón; fijados y detalles pasan al menú «Más». */
   const movil = useAnchoMenorQue(641);
+  const chico = useAnchoMenorQue(380);
   const readOnly = Boolean(detail?.readOnly);
   const isDirect = detail?.kind === "DIRECT";
   const [editingTopic, setEditingTopic] = useState(false);
@@ -164,6 +165,9 @@ export default function ChannelHeaderV2({
   const verInfo = isDirect ? "Ver la info del contacto" : "Ver la info del grupo";
   /** Teléfono: foto, nombre y tema se tocan como uno solo. El tema se cambia desde «Más». */
   const enUnToque = movil && !editingTopic;
+  // El tema solo acompaña si cabe entero; si no, queda en la info del grupo, a un toque. Cortado con «…» no decía nada.
+  const cuentaYTema = [cuentaPersonas, tema].filter(Boolean).join(" · ");
+  const segundo = cuentaPersonas && cuentaYTema.length > (chico ? 24 : 30) ? cuentaPersonas : cuentaYTema;
   const cara = !detail ? (
     <span className={s.lugarCara} aria-hidden="true" />
   ) : isDirect ? (
@@ -206,7 +210,7 @@ export default function ChannelHeaderV2({
                   <span>{detail?.name ?? "…"}</span>
                   {marcas}
                 </span>
-                <span className={s.segundo} title={tema || undefined}>{[cuentaPersonas, tema].filter(Boolean).join(" · ") || "\u00a0"}</span>
+                <span className={s.segundo} title={tema || undefined}>{segundo || "\u00a0"}</span>
               </span>
             </button>
           </>

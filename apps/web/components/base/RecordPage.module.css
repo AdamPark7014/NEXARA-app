@@ -160,7 +160,10 @@
 
 .stepper {
   display: grid;
-  grid-template-columns: repeat(var(--steps, 6), minmax(0, 1fr));
+  /* Cada paso mide al menos su palabra más larga: «Levantamiento» no se parte. Si no caben, la franja se desliza. */
+  grid-template-columns: repeat(var(--steps, 6), minmax(min-content, 1fr));
+  overflow-x: auto;
+  scrollbar-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -233,8 +236,8 @@
   font-weight: 600;
   line-height: 1.2;
   color: var(--ui-fg);
-  /* Nada cortado con «…»: si no cabe, baja a otro renglón (capataz 19-12, tableta 820). */
-  overflow-wrap: anywhere;
+  /* Nada cortado con «…»: si no cabe, baja a otro renglón (capataz 19-12, tableta 820), entre palabras. */
+  overflow-wrap: break-word;
 }
 
 .stepM {
@@ -244,8 +247,12 @@
   overflow-wrap: break-word;
 }
 
+.stepper::-webkit-scrollbar {
+  display: none;
+}
+
 /* Tableta y laptop chica: seis pasos en una fila dejan ~70 px de texto; menos aire alrededor. */
-@media (max-width: 1280px) {
+@media (max-width: 1440px) {
   .step {
     gap: 8px;
     padding: 12px 10px;
@@ -672,6 +679,13 @@ button.slot:hover:not(:disabled) {
 /* Tablet vertical y teléfono acostado (reestructura, 12-12-2026): con la columna lateral, la principal quedaba en
    ~420 px y los pasos, las cifras y las tablas se cortaban. Abajo de 1024 px todo va en una columna. */
 @media (max-width: 1023px) {
+  /* El título no se aprieta en tres renglones junto a los botones: si no caben, los botones bajan. */
+  .heroTop {
+    flex-wrap: wrap;
+  }
+  .heroText {
+    flex-basis: 440px;
+  }
   .layout {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-s4);

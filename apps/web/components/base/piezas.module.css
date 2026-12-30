@@ -352,6 +352,13 @@
 
 /* El verde en una cifra no decía nada; el color queda para éxito, alerta y riesgo. */
 .statValueBrand { color: var(--ui-fg); }
+
+/* Un nombre («Canalización y cableado») no es una cifra: baja a dos renglones en vez de cortarse. */
+.stats > .stat .statValue[data-texto] {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
 .statValueSuccess { color: var(--ui-success-text); }
 .statValueWarning { color: var(--ui-warning-text); }
 .statValueDanger { color: var(--ui-danger-text); }

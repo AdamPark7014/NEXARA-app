@@ -530,9 +530,16 @@
       clip: rect(0 0 0 0);
     }
 
+    /* Columna con tope: con la automática, un renglón que no se parte ensanchaba la tarjeta y los datos y botones de
+       la derecha quedaban fuera de la pantalla (Recursos Humanos, 30-12-2026). */
     .table tbody {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 8px;
+    }
+
+    .table td > * {
+      min-width: 0;
     }
 
     .row {
