@@ -845,6 +845,10 @@ object CoreActivityRules {
     fun shortName(name: String?): String =
         name.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString(" ")
 
+    /** De quién es la revisión que alguien de dirección puede decidir en su lugar; `null` si es de quien mira. */
+    fun leTocaATexto(jefe: String?): String? =
+        shortName(jefe).ifBlank { null }?.let { "Le toca a $it. Si la apruebas, lo haces en su lugar." }
+
     fun initials(name: String?): String =
         name.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2)
             .joinToString("") { it.take(1) }

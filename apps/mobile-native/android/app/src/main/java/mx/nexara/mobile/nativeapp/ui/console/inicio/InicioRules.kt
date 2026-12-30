@@ -356,7 +356,7 @@ object InicioRules {
 
     /** Cómo se llama cada paso de evidencia en una frase («Faltan fotos en sitio y foto de salida»). */
     private val PASO_EN_FRASE = mapOf(
-        CoreActivityRules.STEP_ENTRY to "foto de inicio",
+        CoreActivityRules.STEP_ENTRY to "foto de entrada",
         CoreActivityRules.STEP_PHOTOS to "fotos en sitio",
         CoreActivityRules.STEP_PDF to "hoja de servicio",
         CoreActivityRules.STEP_DATA to "formulario",
@@ -370,15 +370,19 @@ object InicioRules {
         CoreActivityRules.STEP_EXIT to "terminar",
     )
 
-    private fun pasoEnFrase(paso: String, deEscritorio: Boolean): String? =
-        (if (deEscritorio) PASO_DE_ESCRITORIO[paso] else null) ?: PASO_EN_FRASE[paso]
+    private fun pasoEnFrase(paso: String, deEscritorio: Boolean, comercial: Boolean): String? = when {
+        deEscritorio -> PASO_DE_ESCRITORIO[paso]
+        // El mismo nombre que dan la cámara y el detalle: «entrada», y en las comerciales «inicio».
+        comercial && paso == CoreActivityRules.STEP_ENTRY -> "foto de inicio"
+        else -> null
+    } ?: PASO_EN_FRASE[paso]
 
     /** Los pasos de evidencia que faltan, empezando por el que está en curso; vacío si no se sabe en cuál va. */
     fun pasosQueFaltan(a: MyActivityItemDto): List<String> {
         val pasos = CoreActivityRules.evidenceStepsForKind(a.coreKind)
         val i = pasos.indexOf(a.evidenceStatus)
         if (i < 0) return emptyList()
-        return pasos.drop(i).mapNotNull { pasoEnFrase(it, a.deEscritorio == true) }
+        return pasos.drop(i).mapNotNull { pasoEnFrase(it, a.deEscritorio == true, CoreActivityRules.esComercial(a.coreKind)) }
     }
 
     /** «Falta la foto de salida.» · «Faltan fotos en sitio, formulario y foto de salida.»; null si no hay nada que decir. */

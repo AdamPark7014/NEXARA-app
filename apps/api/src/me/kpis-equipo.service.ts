@@ -9,7 +9,7 @@ import { esDireccion, tiposVisibles } from './equipo-alcance.js';
 import { estatusCerrado, estatusNoCumplida, estimadoParaKpi, minutosPlanDeHoras, tiemposReales } from './pizarra-kpi.js';
 import { minutosTrabajados } from '../activities/sessions/sesiones-trabajo.js';
 import { TeamBoardService } from './team-board.service.js';
-import { noSeMide } from '../common/platform-accounts.js';
+import { enNominaSinMedirse, noSeMide } from '../common/platform-accounts.js';
 import { cerrarSesionesVencidas, leerSesiones } from '../activities/sessions/activity-sessions.service.js';
 import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
 import { claveDeTipo, claveDeTipoNuevo, mediana, MUESTRAS_MINIMAS } from '../ai/complejidad/tiempos-tipicos.js';
@@ -264,7 +264,8 @@ export class KpisEquipoService {
     companyId: number | null,
     rango: { desde: string; hasta: string },
     soloUserId?: number | null,
-    opciones: { conDias?: boolean } = {},
+    /** `paraNomina`: suma a quien se le paga aunque no se mida (`enNominaSinMedirse`). */
+    opciones: { conDias?: boolean; paraNomina?: boolean } = {},
   ): Promise<KpisEquipoResponse> {
     const ajustes = await this.ajustes(companyId);
     return conAjustesDesempeno(ajustes, () => this.calcularEquipo(viewer, companyId, rango, soloUserId, opciones));
@@ -275,11 +276,11 @@ export class KpisEquipoService {
     companyId: number | null,
     rango: { desde: string; hasta: string },
     soloUserId?: number | null,
-    opciones: { conDias?: boolean } = {},
+    opciones: { conDias?: boolean; paraNomina?: boolean } = {},
   ): Promise<KpisEquipoResponse> {
     const { companyWide, scoped, now } = await this.teamBoard.resolveScope(viewer, companyId, true);
     // Tere (rh) y Liz (coord_admin) son externas: no se miden en KPIs/Desempeño.
-    const medibles = scoped.filter((u) => !noSeMide(u));
+    const medibles = scoped.filter((u) => !noSeMide(u) || (opciones.paraNomina === true && enNominaSinMedirse(u)));
     const gente = soloUserId ? medibles.filter((u) => u.id === soloUserId) : medibles;
     if (soloUserId && !gente.length) {
       const pedida = scoped.find((u) => u.id === soloUserId);

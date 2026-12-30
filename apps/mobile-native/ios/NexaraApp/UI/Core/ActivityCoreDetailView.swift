@@ -1111,6 +1111,7 @@ struct ActivityCoreDetailView: View {
                     label: "Aprobar",
                     systemImage: "checkmark.circle",
                     secondary: [ActivityDockSecondary(label: "Devolver", systemImage: "arrow.uturn.backward", action: revision.devolver)],
+                    nota: ActividadesTexto.leTocaA(revision.leTocaA),
                     onPrimary: revision.aprobar
                 )
             } else if tab == .evidencias && dockSesion == nil, let accion = dockEvidencias {

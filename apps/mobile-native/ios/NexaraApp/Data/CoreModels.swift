@@ -1069,6 +1069,8 @@ struct TeamEvidenceMember: Decodable, Identifiable, Hashable {
     let pasoA: [TeamEvidencePassed]?
     let progressPct: Double?
     let puedoRevisar: Bool?
+    /// Puedo decidirla, pero le toca a este jefe.
+    var leTocaA: String? = nil
     let rejectedSteps: [String]?
     let eficienciaScore: Int?
     let revisiones: [TeamEvidenceReview]?

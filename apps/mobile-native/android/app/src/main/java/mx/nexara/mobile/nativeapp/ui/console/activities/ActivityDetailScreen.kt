@@ -329,6 +329,7 @@ fun ActivityDetailScreen(
                 ActivityDock(
                     label = "Aprobar",
                     icon = NxGlyph.APPROVED.icon,
+                    hint = CoreActivityRules.leTocaATexto(revision.leTocaA),
                     onPrimary = revision.aprobar,
                     secondary = listOf(DockSecondary(label = "Devolver", icon = NxGlyph.RETURNED.icon, onClick = revision.devolver)),
                 )

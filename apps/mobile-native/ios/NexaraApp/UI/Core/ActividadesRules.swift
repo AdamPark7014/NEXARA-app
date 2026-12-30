@@ -16,6 +16,12 @@ import SwiftUI
 enum ActividadesTexto {
     static let zona = TimeZone(identifier: "America/Mexico_City") ?? .current
 
+    /// De quién es la revisión que alguien de dirección puede decidir en su lugar; `nil` si es de quien mira.
+    static func leTocaA(_ jefe: String?) -> String? {
+        let nombre = (jefe ?? "").split(whereSeparator: \.isWhitespace).prefix(2).joined(separator: " ")
+        return nombre.isEmpty ? nil : "Le toca a \(nombre). Si la apruebas, lo haces en su lugar."
+    }
+
     private static let cuandoFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "es_MX")
@@ -426,7 +432,7 @@ enum ActividadesUx {
             return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias, marcaInicio: true)
         }
         if (step != nil && step != CoreEvidence.entryPhoto) || estatus.contains("proceso") {
-            return PrimaryAction(kind: .continuar, label: etiquetaContinuar(step, deEscritorio: a.deEscritorio == true), tab: tabEvidencias)
+            return PrimaryAction(kind: .continuar, label: etiquetaContinuar(step, deEscritorio: a.deEscritorio == true, comercial: CoreEvidence.isComercial(a.coreKind)), tab: tabEvidencias)
         }
         return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias)
     }
@@ -434,25 +440,25 @@ enum ActividadesUx {
     /// Lo que dice el botón de una actividad que ya empezó, según el paso en que va. La MISMA palabra en Inicio
     /// (`InicioRules.accion`) y en la lista (antes la lista decía «Continuar evidencias» y Inicio «Tomar fotos» para
     /// el mismo botón): fotos en sitio → «Tomar fotos»; formulario o foto de salida → «Terminar actividad»; sin
-    /// foto de inicio todavía → «Tomar foto de inicio».
-    static func etiquetaContinuar(_ paso: String?, deEscritorio: Bool = false) -> String {
+    /// foto de entrada todavía → «Tomar foto de entrada» (en las comerciales, «de inicio»), como la cámara y el detalle.
+    static func etiquetaContinuar(_ paso: String?, deEscritorio: Bool = false, comercial: Bool = false) -> String {
         if paso == CoreEvidence.serviceSheetData || paso == CoreEvidence.exitPhoto { return "Terminar actividad" }
         // De escritorio la evidencia puede ser un archivo y no hay foto de inicio.
         if paso == CoreEvidence.evidencePhotos { return deEscritorio ? "Adjuntar evidencia" : "Tomar fotos" }
-        if paso == nil || paso == CoreEvidence.entryPhoto { return deEscritorio ? "Empezar" : "Tomar foto de inicio" }
+        if paso == nil || paso == CoreEvidence.entryPhoto { return deEscritorio ? "Empezar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada" }
         return "Continuar evidencia"
     }
 
     static let accionTerminar = "Terminar actividad"
 
     /// Cómo se llama cada paso de evidencia dentro de una frase.
-    private static func pasoEnFrase(_ paso: String, deEscritorio: Bool) -> String? {
+    private static func pasoEnFrase(_ paso: String, deEscritorio: Bool, comercial: Bool) -> String? {
         switch paso {
         // De escritorio no hay foto de inicio ni de salida.
         case CoreEvidence.entryPhoto where deEscritorio: return "empezar"
         case CoreEvidence.evidencePhotos where deEscritorio: return "evidencia de lo que hiciste"
         case CoreEvidence.exitPhoto where deEscritorio: return "terminar"
-        case CoreEvidence.entryPhoto: return "foto de inicio"
+        case CoreEvidence.entryPhoto: return comercial ? "foto de inicio" : "foto de entrada"
         case CoreEvidence.evidencePhotos: return "fotos en sitio"
         case CoreEvidence.serviceSheetPdf: return "hoja de servicio"
         case CoreEvidence.serviceSheetData: return "formulario"
@@ -474,7 +480,7 @@ enum ActividadesUx {
     static func pasosQueFaltan(_ a: MyActivityItem) -> [String] {
         let pasos = CoreEvidence.steps(for: a.coreKind)
         guard let paso = a.evidenceStatus, let indice = pasos.firstIndex(of: paso) else { return [] }
-        return pasos[indice...].compactMap { pasoEnFrase($0, deEscritorio: a.deEscritorio == true) }
+        return pasos[indice...].compactMap { pasoEnFrase($0, deEscritorio: a.deEscritorio == true, comercial: CoreEvidence.isComercial(a.coreKind)) }
     }
 
     /// Por qué «Terminar actividad» todavía no se puede y cuánto falta: «Faltan 3 de 4 pasos: fotos en sitio,
@@ -1346,6 +1352,14 @@ enum ActividadesKpis {
         return rechazadas == 1 ? "1 rechazada" : "\(rechazadas) rechazadas"
     }
 
+    /// Con menos de una hora de jornada el porcentaje no dice nada: «7 min de 7 min» salía como 100 % en verde.
+    static let minutosParaMedir = 60.0
+
+    static func productividad(_ pct: Double?, asistidos: Double?) -> Double? {
+        if let asistidos, asistidos < minutosParaMedir { return nil }
+        return pct
+    }
+
     /// Vacío cuando el API todavía no manda KPI: la rejilla no se pinta.
     static func tiles(_ kpis: TeamBoardKpis?) -> [Tile] {
         guard let k = kpis else { return [] }
@@ -1365,10 +1379,10 @@ enum ActividadesKpis {
             ),
             Tile(
                 etiqueta: "Productividad",
-                valor: pct(k.productividadPct?.value),
+                valor: pct(productividad(k.productividadPct?.value, asistidos: k.minutosAsistidos?.value)),
                 pie: "\(ActividadesTexto.minutosPizarra(k.minutosEnActividad?.value)) de "
                     + ActividadesTexto.minutosPizarra(k.minutosAsistidos?.value),
-                color: colorPct(k.productividadPct?.value)
+                color: colorPct(productividad(k.productividadPct?.value, asistidos: k.minutosAsistidos?.value))
             ),
             Tile(
                 etiqueta: "Cerradas",

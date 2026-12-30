@@ -267,6 +267,10 @@ class HerramientasPorRolTest {
         assertEquals(hoy.plusDays(4), HerramientasRules.diaUtil(hoy.plusDays(4).toString(), hoy))
         assertEquals(hoy, HerramientasRules.diaUtil(hoy.minusDays(2).toString(), hoy))
         assertEquals(hoy, HerramientasRules.diaUtil(null, hoy))
+        // 21:43 en México ya es el día siguiente en UTC: se propone el de México.
+        val manana = hoy.plusDays(1)
+        assertEquals(hoy, HerramientasRules.diaUtil("${manana}T03:43:00.000Z", hoy))
+        assertEquals(manana, HerramientasRules.diaUtil("${manana}T00:00:00.000Z", hoy))
     }
 
     @Test

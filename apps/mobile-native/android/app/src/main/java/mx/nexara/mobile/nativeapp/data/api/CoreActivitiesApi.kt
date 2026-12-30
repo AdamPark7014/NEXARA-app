@@ -507,6 +507,8 @@ data class TeamEvidenceMemberDto(
     val progressPct: Double? = null,
     /** Puedo aprobarla o devolverla (ya la envió y soy su superior en la cadena). */
     val puedoRevisar: Boolean? = null,
+    /** Puedo decidirla, pero le toca a este jefe. */
+    val leTocaA: String? = null,
     /** Pasos que le devolvieron y está corrigiendo. */
     val rejectedSteps: List<String>? = null,
     /** Eficiencia (1–5) de su última revisión. */

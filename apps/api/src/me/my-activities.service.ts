@@ -46,6 +46,7 @@ import {
   actividadCerradaParaRevision,
   revisionEscalada,
   revisionParaTi,
+  leTocaRevisarA,
   conRevisores,
   leerRevisores,
   cadenaConResponsable,
@@ -874,7 +875,7 @@ export class MyActivitiesService {
           }),
         )
       : undefined;
-    const { mine, soyEncargado, puedeRevisar } = reglaDeRevision({
+    const { mine, soyEncargado, puedeRevisar, encimaDe } = reglaDeRevision({
       viewerId: viewer.id,
       todo,
       esResponsable,
@@ -884,6 +885,8 @@ export class MyActivitiesService {
       rangos,
       soloLaSuya: soloLaPropia,
     });
+    // Dirección puede decidir cualquiera: se dice de qué jefe es cada una.
+    const jefeDe = todo ? await this.jefesDirectos(cadena.map((m) => m.userId), companyId) : new Map<number, { id: number; nombre: string }>();
     // A quién reemplazó quien consulta (y a quién reemplazaron esos): ve su avance para continuarlo.
     const reemplazados = new Set<number>();
     {
@@ -971,6 +974,20 @@ export class MyActivitiesService {
         progressPct: e ? evidenceProgressPct(e.status, activity.coreKind) : 0,
         /** Puedo aprobarla o devolverla (ya la envió y soy su superior en la cadena). */
         puedoRevisar: puedeRevisar(m) && e?.status === 'COMPLETED' && !entrega,
+        /** Puedo decidirla, pero le toca a otro jefe: su nombre. */
+        leTocaA:
+          todo && puedeRevisar(m) && e && esperaRevision(e) && !entrega
+            ? leTocaRevisarA({
+                revisaTodo: todo,
+                esJefeDirecto: jefeDe.get(m.userId)?.id === viewer.id,
+                esResponsable,
+                estaEncima: encimaDe(m),
+                tieneJefe: jefeDe.has(m.userId),
+                esJefeArriba: Boolean(jefesDe.get(m.userId)?.has(viewer.id)),
+                escalada: revisionEscalada(e.correctionSubmittedAt ?? e.completedAt, new Date()),
+                jefe: jefeDe.get(m.userId)?.nombre,
+              })
+            : null,
         rejectedSteps: e ? (textos(e.rejectedSteps).length ? textos(e.rejectedSteps) : e.rejectedStep ? [e.rejectedStep] : []) : [],
         eficienciaScore: e?.eficienciaScore ?? null,
         /** Salidas de zona (radio 100 m del punto de inicio), la más reciente primero. */
@@ -1426,6 +1443,21 @@ export class MyActivitiesService {
       await leerRevisores(this.prisma as never, companyId),
     );
     return cadenasDeMando(users, userIds);
+  }
+
+  /** El jefe directo de cada quien, con quien revisa en su lugar si lo hay (`conRevisores`). */
+  private async jefesDirectos(userIds: number[], companyId?: number | null): Promise<Map<number, { id: number; nombre: string }>> {
+    const usuarios = conRevisores(
+      await this.prisma.user.findMany({ where: deLaEmpresa(companyId), select: { id: true, managerId: true, nombre: true } }),
+      await leerRevisores(this.prisma as never, companyId),
+    );
+    const porId = new Map(usuarios.map((u) => [u.id, u]));
+    const r = new Map<number, { id: number; nombre: string }>();
+    for (const id of userIds) {
+      const jefe = porId.get(porId.get(id)?.managerId ?? -1);
+      if (jefe) r.set(id, { id: jefe.id, nombre: jefe.nombre });
+    }
+    return r;
   }
 
   isAreaManager(email?: string | null): boolean {

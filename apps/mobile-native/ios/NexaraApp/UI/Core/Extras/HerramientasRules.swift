@@ -777,8 +777,15 @@ enum HerramientasReglas {
 
     /// El día en que toca la actividad, o `hoy` si ya pasó o no tiene.
     static func diaUtil(_ dia: String?, hoy: Dia) -> Dia {
-        guard let d = fecha(dia), !(d < hoy) else { return hoy }
+        guard let d = diaPactado(dia), !(d < hoy) else { return hoy }
         return d
+    }
+
+    /// El día de la actividad en México (web `lib/dia-pactado.ts`): las 21:43 del 29 llegan como «30T03:43Z» y se proponía el
+    /// día siguiente. Medianoche UTC exacta es un día suelto y vale como está escrito.
+    static func diaPactado(_ valor: String?) -> Dia? {
+        guard let cuando = instante(valor) else { return fecha(valor) }
+        return cuando.timeIntervalSince1970.truncatingRemainder(dividingBy: 86_400) == 0 ? fecha(valor) : Dia.hoy(cuando)
     }
 
     /// «Ya la pidieron: 30 dic al 2 ene», para saber si se espera o se busca otra.

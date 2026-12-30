@@ -106,7 +106,7 @@ import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
 /** «Aprobar» y «Devolver» para la barra fija del detalle, cuando solo falta revisar a una persona. */
-data class RevisionEnDock(val aprobar: () -> Unit, val devolver: () -> Unit)
+data class RevisionEnDock(val aprobar: () -> Unit, val devolver: () -> Unit, val leTocaA: String? = null)
 
 private fun esperaMiRevision(m: TeamEvidenceMemberDto): Boolean = m.puedoRevisar == true && m.evidence?.status == STEP_COMPLETED &&
     m.evidence.reviewStatus != "APPROVED" && m.evidence.reviewStatus != "REJECTED"
@@ -166,6 +166,7 @@ fun TeamEvidenceSection(
                 RevisionEnDock(
                     aprobar = { revisando = m to RevisionInicial(aprobar = true) },
                     devolver = { revisando = m to RevisionInicial(aprobar = false) },
+                    leTocaA = m.leTocaA,
                 )
             },
         )
@@ -469,6 +470,7 @@ private fun TeamMemberCard(
                         fontWeight = FontWeight.SemiBold,
                         color = NxColors.Slate,
                     )
+                    CoreActivityRules.leTocaATexto(m.leTocaA)?.let { Text(it, fontSize = 13.sp, color = NxColors.Slate) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxPrimaryButton(
                             text = "Aprobar",

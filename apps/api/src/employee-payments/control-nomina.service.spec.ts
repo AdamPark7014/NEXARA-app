@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { ControlNominaService, type FilaRespuesta } from './control-nomina.service.js';
 import { diasDeLaSemana, filaControl, type EntradaDia, type EntradaFila } from './control-nomina.js';
+import { COORD_ADMIN_KPI_EMAIL, enNominaSinMedirse } from '../common/platform-accounts.js';
 import { EmployeePaymentsController } from './employee-payments.controller.js';
 
 /**
@@ -86,6 +87,33 @@ function crear(opciones: { estado?: string; previaFilas?: Array<{ userId: number
   const service = new ControlNominaService(prisma, {} as any, pagos as any, audit as any);
   return { service, prisma, pagos, audit };
 }
+
+describe('quien cobra sin checar (Lizeth)', () => {
+  const sinChecar = (cambios: Partial<EntradaDia> = {}): EntradaDia[] =>
+    diasDeLaSemana(LUNES).map((d, i) => ({
+      fecha: d.fecha, laborable: i < 5, pasado: true, oficina: 'Oficina', minutosLaborados: 0,
+      checadas: [], entrada: null, salida: null, sinChecador: true, ...(i === 1 ? cambios : {}),
+    }));
+
+  it('lleva su sueldo completo, sin faltas ni descuentos sugeridos', () => {
+    const f = fila(68, { dias: sinChecar() });
+    expect(f).toMatchObject({ sueldoPeriodo: 2800, total: 2800, faltas: 0, faltasInjustificadas: 0, descuentosSugeridos: [] });
+    expect(f.asistencia).toMatchObject({ diasEsperados: 5, diasTrabajados: 5, faltasInjustificadas: 0, minutosFaltantes: 0 });
+    expect(f.avisos).toEqual(['No registra checada: sus días se dan por trabajados y lleva su sueldo completo.']);
+  });
+
+  it('una falta puesta por RH sí se sugiere descontar, y sin sueldo capturado lo dice', () => {
+    const conFalta = fila(68, { dias: sinChecar({ manual: { lugar: 'Falta', nota: null } }) });
+    expect(conFalta.descuentosSugeridos).toHaveLength(1);
+    expect(conFalta.faltas).toBe(1);
+    expect(fila(68, { sueldoSemanal: null, dias: sinChecar() }).avisos[0]).toContain('Sin sueldo semanal capturado');
+  });
+
+  it('solo ella entra a la nómina sin medirse; Tere queda pendiente', () => {
+    expect(enNominaSinMedirse({ email: COORD_ADMIN_KPI_EMAIL })).toBe(true);
+    expect(enNominaSinMedirse({ email: 'otra@nexara.com.mx' })).toBe(false);
+  });
+});
 
 describe('ControlNominaService.cerrar', () => {
   const filas = [

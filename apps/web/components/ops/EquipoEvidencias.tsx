@@ -1207,6 +1207,7 @@ function TarjetaPersona({
           ) : (
             <>Ya envió su evidencia. Revísala y apruébala o devuélvela.</>
           )}
+          {m.leTocaA ? <> Le toca a {m.leTocaA}: si la apruebas, lo haces en su lugar.</> : null}
         </Alert>
       ) : null}
 

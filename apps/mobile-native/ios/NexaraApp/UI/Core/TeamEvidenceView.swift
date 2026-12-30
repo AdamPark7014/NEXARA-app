@@ -607,6 +607,7 @@ private struct TeamPhotoViewerRequest: Identifiable {
 struct RevisionEnDock {
     let aprobar: () -> Void
     let devolver: () -> Void
+    var leTocaA: String? = nil
 }
 
 /// Evidencias por persona: fotos, PDF, formulario, revisión e historial.
@@ -746,7 +747,8 @@ struct TeamEvidenceView: View {
         }
         onRevisionEnDock(RevisionEnDock(
             aprobar: { review = TeamEvidenceReviewRequest(member: quien, decision: "aprobar", pasos: []) },
-            devolver: { review = TeamEvidenceReviewRequest(member: quien, decision: "devolver", pasos: []) }
+            devolver: { review = TeamEvidenceReviewRequest(member: quien, decision: "devolver", pasos: []) },
+            leTocaA: quien.leTocaA
         ))
     }
 
@@ -1135,6 +1137,9 @@ private struct TeamMemberCard: View {
             : "Ya envió su evidencia: revísala, califícala y apruébala o devuélvela."
         return VStack(alignment: .leading, spacing: 8) {
             TeIconText(text: texto, icon: TeGlyph.toReview, size: 13, weight: .semibold, color: NxColors.fg)
+            if let nota = ActividadesTexto.leTocaA(member.leTocaA) {
+                Text(nota).font(NxV2Type.nota).foregroundStyle(NxColors.fg)
+            }
             HStack(spacing: 8) {
                 Button {
                     onRevisar(member, true, [])

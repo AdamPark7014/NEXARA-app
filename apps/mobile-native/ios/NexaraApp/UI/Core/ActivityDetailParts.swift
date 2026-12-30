@@ -902,6 +902,8 @@ struct ActivityDockBar: View {
     var hint: String? = nil
     var error: String? = nil
     var secondary: [ActivityDockSecondary] = []
+    /// Algo que saber antes de tocar, con el botón prendido (de quién es esta revisión).
+    var nota: String? = nil
     let onPrimary: () -> Void
 
     /// Por qué el botón está apagado (la ayuda o el error), solo mientras está apagado.
@@ -912,7 +914,13 @@ struct ActivityDockBar: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
+            if let nota {
+                Text(nota)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if secondary.isEmpty {
                 primario
             } else {

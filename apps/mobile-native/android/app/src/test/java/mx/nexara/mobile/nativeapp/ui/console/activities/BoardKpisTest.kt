@@ -70,6 +70,20 @@ class BoardKpisTest {
     }
 
     @Test
+    fun `con menos de una hora de jornada la productividad no se califica`() {
+        val recien = BoardKpis.tiles(TeamBoardKpisDto(minutosAsistidos = 7.0, minutosEnActividad = 7.0, productividadPct = 100.0))[2]
+        assertEquals("—", recien.valor)
+        assertEquals(CoreActivityRules.GRIS, recien.color)
+        assertEquals("100 %", BoardKpis.tiles(TeamBoardKpisDto(minutosAsistidos = 60.0, minutosEnActividad = 60.0, productividadPct = 100.0))[2].valor)
+    }
+
+    @Test
+    fun `a quién le toca la evidencia se dice junto al botón`() {
+        assertEquals("Le toca a Diego Santillán. Si la apruebas, lo haces en su lugar.", CoreActivityRules.leTocaATexto("Diego Santillán"))
+        assertEquals(null, CoreActivityRules.leTocaATexto(" "))
+    }
+
+    @Test
     fun `eficiencia y productividad van un dato por renglón`() {
         val tiles = BoardKpis.tiles(
             TeamBoardKpisDto(

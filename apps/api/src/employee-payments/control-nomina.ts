@@ -189,6 +189,8 @@ export type EntradaLugar = {
   checadas: ChecadaLugar[];
   /** Nombre del sitio de la oficina (`sitioOficina().nombre`). */
   oficina: string;
+  /** No registra checada (`enNominaSinMedirse`): el día laborable que ya pasó se da por trabajado, no es falta. */
+  sinChecador?: boolean;
   guardia?: boolean;
   justificada?: boolean;
   /** Permiso aprobado (`LeaveRequest`) que cubre el día. */
@@ -250,6 +252,7 @@ function lugarDelDia(e: EntradaLugar): LugarAutomatico {
   if (e.justificada) return { lugar: 'Falta justificada', motivo: 'Falta justificada por dirección' };
   if (e.antesDeIngreso) return { lugar: null, motivo: 'Antes de su ingreso' };
   if (!e.pasado) return { lugar: null, motivo: 'El día no ha terminado' };
+  if (e.sinChecador) return { lugar: 'Oficina', motivo: 'No registra checada: su día se da por trabajado' };
   if (e.actividadForanea) return { lugar: 'Foráneo', motivo: 'Sin checada, con actividad fuera de Puebla' };
   if (e.hospedaje) return { lugar: 'Foráneo', motivo: 'Sin checada, con viático de hospedaje' };
   return { lugar: 'Falta', motivo: 'Día laborable sin checada' };
@@ -264,8 +267,10 @@ export function esFalta(e: {
   pasado: boolean;
   antesDeIngreso?: boolean;
   conChecada: boolean;
+  sinChecador?: boolean;
   lugar: Lugar | null;
 }): boolean {
+  if (e.sinChecador && e.lugar !== 'Falta') return false;
   return e.laborable && e.pasado && !e.antesDeIngreso && !e.conChecada && !LUGARES_QUE_NO_SON_FALTA.has(e.lugar);
 }
 
@@ -830,7 +835,7 @@ export function diaControl(e: EntradaDia): DiaControl & {
     lugarAuto: auto.lugar,
     lugarOrigen: e.manual ? 'manual' : 'auto',
     motivoLugar: auto.motivo,
-    falta: esFalta({ laborable: e.laborable, pasado: e.pasado, antesDeIngreso: e.antesDeIngreso, conChecada, lugar }),
+    falta: esFalta({ laborable: e.laborable, pasado: e.pasado, antesDeIngreso: e.antesDeIngreso, conChecada, sinChecador: e.sinChecador, lugar }),
     laborable: e.laborable,
     nota: e.manual?.nota?.trim() || notaAuto,
     ajuste: e.manual ? { porId: e.manual.porId ?? null, por: e.manual.por ?? null, at } : null,
@@ -1014,6 +1019,11 @@ export function filaControl(e: EntradaFila): FilaControl {
       )
       .map((d) => d.fecha),
   );
+  // Quien no checa: lo mismo, sin que nadie lo corrija a mano. Una falta puesta por RH sí cuenta.
+  const sinChecador = e.dias.some((d) => d.sinChecador);
+  const dadosPorBuenos = new Set(
+    dias.filter((d, i) => e.dias[i].sinChecador && !d.festivo && d.laborable && d.evaluable && d.lugar != null && LUGARES_DE_TRABAJO.has(d.lugar)).map((d) => d.fecha),
+  );
   const paraSueldo = (d: (typeof dias)[number], i: number): DiaParaSueldo => ({
     fecha: d.fecha,
     lugar: d.lugar,
@@ -1022,7 +1032,7 @@ export function filaControl(e: EntradaFila): FilaControl {
     esperado: e.dias[i].esperadoMin ?? null,
     extra: e.dias[i].extraMin,
     permiso: e.dias[i].permisoMin,
-    reconocido: reconocidos.has(d.fecha),
+    reconocido: reconocidos.has(d.fecha) || dadosPorBuenos.has(d.fecha),
   });
   const periodo = sueldoDelPeriodo({
     sueldoSemanal: sueldo,
@@ -1091,14 +1101,16 @@ export function filaControl(e: EntradaFila): FilaControl {
   }
   const sinSalida = dias.filter((d) => d.sinSalida).length;
   if (sinSalida) avisos.push(`${sinSalida} día(s) sin salida registrada: sus horas quedan en 0.00.`);
-  if (reconocidos.size) {
+  if (sinChecador) {
+    avisos.push('No registra checada: sus días se dan por trabajados y lleva su sueldo completo.');
+  } else if (reconocidos.size) {
     avisos.push(
       reconocidos.size === 1
         ? '1 día sin registro corregido a mano: cuenta con su jornada completa.'
         : `${reconocidos.size} días sin registro corregidos a mano: cuentan con su jornada completa.`,
     );
   }
-  if (sueldo != null && dias.every((d) => !d.horas)) {
+  if (sueldo != null && !sinChecador && dias.every((d) => !d.horas)) {
     avisos.push('Sin checadas en toda la semana: el total lleva su sueldo completo, revísalo antes de pagar.');
   }
   for (const f of festivosTrabajados) {
@@ -1149,7 +1161,7 @@ export function filaControl(e: EntradaFila): FilaControl {
     notaFila,
     notaFilaOrigen: manual ? 'manual' : 'auto',
     avisos,
-    asistencia: asistenciaDe(e, dias, periodo, reconocidos),
+    asistencia: asistenciaDe(e, dias, periodo, new Set([...reconocidos, ...dadosPorBuenos])),
   };
 }
 

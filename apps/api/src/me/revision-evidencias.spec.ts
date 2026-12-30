@@ -12,6 +12,7 @@ import {
   msHabiles,
   revisionEscalada,
   revisionParaTi,
+  leTocaRevisarA,
 } from './revision-evidencias';
 
 // Organigrama de prueba: Christian (1) ← José Antonio (39) ← Roberto (40); David (8) ← Israel (16).
@@ -190,6 +191,9 @@ describe('a quién le toca revisar (Adam, 01-11: Christian ve todo sin tener que
 
   it('dirección: lo de otro jefe no le toca, hasta que pasa de 24 h', () => {
     expect(revisionParaTi(base)).toBe(false);
+    // El detalle dice de quién es; si es de quien mira, nada.
+    expect(leTocaRevisarA({ ...base, jefe: 'Diego Santillán' })).toBe('Diego Santillán');
+    expect(leTocaRevisarA({ ...base, esJefeDirecto: true, jefe: 'Diego Santillán' })).toBeNull();
     expect(revisionParaTi({ ...base, escalada: true })).toBe(true);
   });
 

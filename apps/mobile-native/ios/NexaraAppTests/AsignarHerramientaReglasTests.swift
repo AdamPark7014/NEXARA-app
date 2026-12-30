@@ -43,6 +43,9 @@ final class AsignarHerramientaReglasTests: XCTestCase {
         XCTAssertEqual(R.diaUtil(hoy.sumando(dias: 4).iso, hoy: hoy).iso, "2026-11-08")
         XCTAssertEqual(R.diaUtil(hoy.sumando(dias: -2).iso, hoy: hoy).iso, "2026-11-04")
         XCTAssertEqual(R.diaUtil(nil, hoy: hoy).iso, "2026-11-04")
+        // 21:43 en México ya es el día siguiente en UTC: se propone el de México.
+        XCTAssertEqual(R.diaUtil("2026-11-05T03:43:00.000Z", hoy: hoy).iso, "2026-11-04")
+        XCTAssertEqual(R.diaUtil("2026-11-05T00:00:00.000Z", hoy: hoy).iso, "2026-11-05")
     }
 
     func testProponeLaQueSugiereElServidorYSinEllaLaUnicaQueCorre() throws {

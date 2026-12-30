@@ -149,6 +149,14 @@ export function revisionParaTi(p: {
 }
 
 /**
+ * El nombre del jefe a quien le toca esa revisión cuando quien mira puede decidirla pero no es suya (`revisionParaTi`).
+ * `null` si es de quien mira. La lista ya decía «La aprueba …» y el detalle ofrecía «Aprobar» sin repetirlo.
+ */
+export function leTocaRevisarA(p: Parameters<typeof revisionParaTi>[0] & { jefe: string | null | undefined }): string | null {
+  return revisionParaTi(p) ? null : p.jefe?.trim() || null;
+}
+
+/**
  * Quien revisa la evidencia de alguien en lugar de su jefe, sin moverlo de organigrama. Solo cambia la
  * revisión: vacaciones, gastos y lo demás siguen con su jefe. Después del plazo sube al jefe de quien revisa.
  */

@@ -640,6 +640,8 @@ internal fun InicioDeEscritorio(
     onModulo: (ModulosRules.Modulo) -> Unit,
     /** «9 / 9 con entrada» lleva a la gente, no a la jornada propia. */
     onEquipo: () -> Unit = { onPestana(ConsoleRoutes.Attendance) },
+    /** Abre la evidencia de una actividad: con una sola por revisar, el aviso va directo a ella. */
+    onEvidencia: ((Long) -> Unit)? = null,
     /** Cifras ya armadas (capturas); sin ellas se piden a la API. */
     datosFijos: DatosDeInicio? = null,
     /** Con tu día al lado ([InicioConTuDia]) no se repiten aquí «Resumen», lo que decides, lo tuyo ni tu entrada. */
@@ -682,7 +684,7 @@ internal fun InicioDeEscritorio(
             add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->
-            add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = aprobaciones?.let { m -> { onModulo(m) } } ?: if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
+            add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = datos.evidenciaUnica?.let { id -> onEvidencia?.let { abrir -> { abrir(id) } } } ?: aprobaciones?.let { m -> { onModulo(m) } } ?: if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
         }
     }
     InicioDeCuadros(
@@ -712,6 +714,8 @@ internal data class DatosDeInicio(
     val decidir: Int? = null,
     /** Las evidencias que esta persona puede revisar (no las suyas ni las de otros jefes). */
     val porRevisar: Int? = null,
+    /** La actividad de esa evidencia cuando solo es una. */
+    val evidenciaUnica: Long? = null,
     /** Ya contestó todo, bien o mal. */
     val leidas: Boolean = false,
 )
@@ -784,7 +788,8 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val mias = runCatching { CoreActivitiesRepository(app).revisionesPendientes() }.getOrNull()
-                datos = datos.copy(porRevisar = mias?.count { it.paraTi != false })
+                val tocan = mias?.filter { it.paraTi != false }
+                datos = datos.copy(porRevisar = tocan?.size, evidenciaUnica = tocan?.singleOrNull()?.activityId)
             }
             if (conDecidir) launch {
                 // Primero se lee y luego se copia: con todo en una línea se copiaba lo de antes de esperar y borraba las cifras que ya habían llegado.
@@ -795,7 +800,7 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
         // Sin áreas todavía (los permisos no han llegado) no se ha leído nada: el esqueleto sigue.
         datos = datos.copy(leidas = cuadros.isNotEmpty())
         // Lo que está por decidir y por revisar no se guarda: cambia con cada toque y viejo engaña.
-        ultimasCifras = quien to datos.copy(decidir = null, porRevisar = null)
+        ultimasCifras = quien to datos.copy(decidir = null, porRevisar = null, evidenciaUnica = null)
     }
     return datos
 }

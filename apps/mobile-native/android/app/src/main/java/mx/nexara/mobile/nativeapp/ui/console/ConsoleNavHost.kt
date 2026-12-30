@@ -1293,6 +1293,7 @@ fun ConsoleNavHost(
                             attendanceTab = "equipo"
                             selectTab(ConsoleRoutes.Attendance)
                         },
+                        onEvidencia = { id -> openActivity(id, "evidencias") },
                         onModulo = { modulo ->
                             val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                             navController.navigate(ruta) { launchSingleTop = true }

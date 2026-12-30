@@ -124,6 +124,11 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(ActividadesTexto.hace(170), "hace 2 h 50 min")
         XCTAssertEqual(ActividadesTexto.hace(0), "hace un momento")
         XCTAssertEqual(ActividadesKpis.pct(75), NxFormat.percent(75))
+        // Con menos de una hora de jornada no se califica.
+        XCTAssertNil(ActividadesKpis.productividad(100, asistidos: 7))
+        XCTAssertEqual(ActividadesKpis.productividad(100, asistidos: 60), 100)
+        XCTAssertEqual(ActividadesTexto.leTocaA("Diego Santillán"), "Le toca a Diego Santillán. Si la apruebas, lo haces en su lugar.")
+        XCTAssertNil(ActividadesTexto.leTocaA(" "))
     }
 
     // MARK: Cifras de «Mis actividades»
@@ -176,8 +181,9 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(ActividadesUx.etiquetaContinuar("EVIDENCE_PHOTOS"), "Tomar fotos")
         XCTAssertEqual(ActividadesUx.etiquetaContinuar("SERVICE_SHEET_DATA"), "Terminar actividad")
         XCTAssertEqual(ActividadesUx.etiquetaContinuar("EXIT_PHOTO"), "Terminar actividad")
-        XCTAssertEqual(ActividadesUx.etiquetaContinuar("ENTRY_PHOTO"), "Tomar foto de inicio")
-        XCTAssertEqual(ActividadesUx.etiquetaContinuar(nil), "Tomar foto de inicio")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("ENTRY_PHOTO"), "Tomar foto de entrada")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("ENTRY_PHOTO", comercial: true), "Tomar foto de inicio")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar(nil), "Tomar foto de entrada")
         XCTAssertEqual(ActividadesUx.etiquetaContinuar("SERVICE_SHEET_PDF"), "Continuar evidencia")
 
         // La lista (`primaryAction`) y Inicio (`InicioRules.accion`) usan la misma palabra para el mismo paso.

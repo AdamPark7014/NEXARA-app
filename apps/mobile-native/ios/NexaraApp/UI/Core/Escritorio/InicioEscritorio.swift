@@ -513,7 +513,7 @@ struct InicioEscritorioView<Resumen: View>: View {
                 chip("asistencia", "\(a.presentes) / \(a.total)", "con entrada", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
             }
             if modelo.evidenciasPorRevisar > 0 {
-                chip("revisar", "\(modelo.evidenciasPorRevisar)", modelo.evidenciasPorRevisar == 1 ? "evidencia por revisar" : "evidencias por revisar", icono: "eye", abrir: onOpenAprobaciones ?? (tieneActividades ? onActividades : nil))
+                chip("revisar", "\(modelo.evidenciasPorRevisar)", modelo.evidenciasPorRevisar == 1 ? "evidencia por revisar" : "evidencias por revisar", icono: "eye", abrir: modelo.evidenciaUnica.map { id in { onOpenActivity(id) } } ?? onOpenAprobaciones ?? (tieneActividades ? onActividades : nil))
             }
         }
         .fixedSize()

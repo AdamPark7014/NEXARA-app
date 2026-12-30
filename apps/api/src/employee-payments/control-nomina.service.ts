@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+import { enNominaSinMedirse, isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -960,7 +960,7 @@ export class ControlNominaService {
     const viewerKpi = esContadoraNomina(viewer)
       ? { ...viewer, roleKey: 'rh' as const }
       : viewer;
-    const datos = await this.kpis.getEquipo(viewerKpi, tenantId, { desde: inicio, hasta: fin }, soloUserId, { conDias: true });
+    const datos = await this.kpis.getEquipo(viewerKpi, tenantId, { desde: inicio, hasta: fin }, soloUserId, { conDias: true, paraNomina: true });
 
     const alcanceRaw = await this.prisma.systemSetting.findFirst({
       where: { key: SETTING_KEY_NOMINA_ALCANCE, companyId: tenantId },
@@ -1240,7 +1240,9 @@ export class ControlNominaService {
       const u = usuarioPor.get(id);
       // Día de calendario: se lee tal cual, sin pasarlo por la hora de México (caía un día antes).
       const ingreso = u?.fechaIngreso ? workDateKeyOf(u.fechaIngreso) : null;
-      const diasKpi = new Map((p.dias ?? []).map((d) => [d.fecha, d]));
+      // Quien cobra sin checar: sus días se dan por trabajados y no se le miden horas, retardos ni extra.
+      const sinChecador = enNominaSinMedirse(u);
+      const diasKpi = new Map(sinChecador ? [] : (p.dias ?? []).map((d) => [d.fecha, d] as const));
       const entradas: EntradaDia[] = dias.map((fecha) => {
         const k = clave(id, fecha);
         const kpi = diasKpi.get(fecha);
@@ -1257,7 +1259,8 @@ export class ControlNominaService {
           festivo: festivo && como ? { nombre: festivo.nombre, trabaja: como.trabaja, pagoDoble: como.pagoDoble } : null,
           pasado: fecha < hoy,
           antesDeIngreso: ingreso != null && fecha < ingreso,
-          checadas: checadasPor.get(k) ?? [],
+          checadas: sinChecador ? [] : (checadasPor.get(k) ?? []),
+          sinChecador,
           oficina,
           guardia: guardiaEn.has(k),
           justificada: justificadaEn.has(k),
@@ -1309,9 +1312,9 @@ export class ControlNominaService {
         sueldoSemanal: u?.perfil?.sueldoSemanal != null ? Number(u.perfil.sueldoSemanal) : null,
         dias: entradas,
         viaticos: viaticosPor.get(id) ?? [],
-        extrasMinutosAprobados: p.totales.minutosExtraAprobados,
-        extrasMinutosPendientes: p.totales.minutosExtraPendientes,
-        extrasDiasPendientes: p.totales.diasExtraPendientes,
+        extrasMinutosAprobados: sinChecador ? 0 : p.totales.minutosExtraAprobados,
+        extrasMinutosPendientes: sinChecador ? 0 : p.totales.minutosExtraPendientes,
+        extrasDiasPendientes: sinChecador ? 0 : p.totales.diasExtraPendientes,
         descuentos: descuentosPor.get(id) ?? [],
         notaManual: notaPor.has(id) ? notaPor.get(id) : null,
       });

@@ -623,7 +623,18 @@ object HerramientasRules {
     }
 
     /** El día en que toca la actividad, o [hoy] si ya pasó o no tiene. */
-    fun diaUtil(dia: String?, hoy: LocalDate): LocalDate = fecha(dia)?.takeIf { !it.isBefore(hoy) } ?: hoy
+    fun diaUtil(dia: String?, hoy: LocalDate): LocalDate = diaPactado(dia)?.takeIf { !it.isBefore(hoy) } ?: hoy
+
+    /**
+     * El día de la actividad en México (web `lib/dia-pactado.ts`): las 21:43 del 29 llegan como «30T03:43Z» y se proponía el
+     * día siguiente. Medianoche UTC exacta es un día suelto y vale como está escrito.
+     */
+    fun diaPactado(valor: String?): LocalDate? {
+        val texto = valor?.trim().orEmpty()
+        val instante = runCatching { java.time.OffsetDateTime.parse(texto).toInstant() }.getOrNull() ?: return fecha(texto)
+        val utc = instante.atZone(java.time.ZoneOffset.UTC)
+        return if (utc.toLocalTime() == java.time.LocalTime.MIDNIGHT) utc.toLocalDate() else instante.atZone(ZONA).toLocalDate()
+    }
 
     /** «Ya la pidieron: 30 dic al 2 ene», para saber si se espera o se busca otra. */
     fun yaPedida(pieza: KitPiezaDto): String =

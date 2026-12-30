@@ -102,6 +102,14 @@ export function noSeMide(user: {
 }
 
 /**
+ * A quien se le paga por nómina aunque no se mida ni cheque (Adam, 29-12-2026: «A Lizeth sí se le paga ahí»).
+ * Tere queda fuera hasta que él lo diga («Tere no se, luego te digo»).
+ */
+export function enNominaSinMedirse(user: { email?: string | null } | null | undefined): boolean {
+  return normalizePlatformEmail(user?.email) === COORD_ADMIN_KPI_EMAIL;
+}
+
+/**
  * Quién no registra checada ni comidas: dirección/plataforma y las externas (Tere y Liz).
  */
 export function sinChecador(user: {

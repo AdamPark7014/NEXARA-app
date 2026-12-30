@@ -408,7 +408,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
             "evidenceStatus": "ENTRY_PHOTO", "inicioRealAt": "2026-12-04T15:00:00.000Z", "aceptacion": "ACEPTADA",
         ])
         let acciones = Reglas.acciones(a)
-        XCTAssertEqual(acciones.principal.titulo, "Tomar foto de inicio")
+        XCTAssertEqual(acciones.principal.titulo, "Tomar foto de entrada")
         XCTAssertTrue(acciones.pausar)
         XCTAssertNil(acciones.cierre, "todavía no hay nada que terminar")
     }

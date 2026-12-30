@@ -62,6 +62,8 @@ final class ModulosModelo: ObservableObject {
     @Published private(set) var porDecidir: Int?
     @Published private(set) var asistencia: InicioEscritorioRules.Asistencia?
     @Published private(set) var evidenciasPorRevisar = 0
+    /// La actividad de esa evidencia cuando solo es una: el aviso va directo a ella.
+    @Published private(set) var evidenciaUnica: Int?
     @Published private(set) var buscando = false
     @Published private(set) var remotos: [ModulosRules.Resultado] = []
 
@@ -146,7 +148,11 @@ final class ModulosModelo: ObservableObject {
         if let r, vertientes.contains(.comercial) { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
         cifrasLeidas = true
-        if let mias { evidenciasPorRevisar = mias.filter { $0.paraTi != false }.count }
+        if let mias {
+            let tocan = mias.filter { $0.paraTi != false }
+            evidenciasPorRevisar = tocan.count
+            evidenciaUnica = tocan.count == 1 ? tocan.first?.activityId : nil
+        }
     }
 
     /// Las entradas de hoy del equipo, con la misma lectura que Asistencia (sin contarse uno mismo): contadas del tablero no cuadraban.

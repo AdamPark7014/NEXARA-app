@@ -37,6 +37,11 @@ object BoardKpis {
         return "${hechas ?: 0}/${total ?: 0}"
     }
 
+    /** Con menos de una hora de jornada el porcentaje no dice nada: «7 min de 7 min» salía como 100 % en verde. */
+    const val MINUTOS_PARA_MEDIR = 60.0
+
+    fun productividad(pct: Double?, asistidos: Double?): Double? = pct?.takeIf { asistidos == null || asistidos >= MINUTOS_PARA_MEDIR }
+
     /** `null` cuando el API todavía no manda KPI: la tira no se pinta. */
     fun tiles(kpis: TeamBoardKpisDto?): List<Tile> {
         if (kpis == null) return emptyList()
@@ -56,10 +61,10 @@ object BoardKpis {
             ),
             Tile(
                 etiqueta = "Productividad",
-                valor = pct(kpis.productividadPct),
+                valor = pct(productividad(kpis.productividadPct, kpis.minutosAsistidos)),
                 pie = "${CoreActivityRules.formatBoardMinutes(kpis.minutosEnActividad)}\n" +
                     "de ${CoreActivityRules.formatBoardMinutes(kpis.minutosAsistidos)}",
-                color = colorPct(kpis.productividadPct),
+                color = colorPct(productividad(kpis.productividadPct, kpis.minutosAsistidos)),
             ),
             Tile(
                 etiqueta = "Cerradas",

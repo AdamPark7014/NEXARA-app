@@ -206,6 +206,8 @@ export type TeamEvidenceMember = {
   progressPct: number;
   /** Puedo aprobarla o devolverla (ya la envió y soy su superior en la cadena). */
   puedoRevisar: boolean;
+  /** Puedo decidirla, pero le toca a este jefe. */
+  leTocaA?: string | null;
   /** Pasos que le devolvieron y está corrigiendo. */
   rejectedSteps: string[];
   /** Eficiencia (1–5) de su última revisión. */
