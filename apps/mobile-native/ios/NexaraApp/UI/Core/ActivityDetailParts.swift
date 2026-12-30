@@ -506,6 +506,7 @@ struct ActivityPlaceCard: View {
     let mapsURL: URL?
     let contacto: ContactoDatos
     var nombreDelContacto: String? = nil
+    var nombreDelCliente: String? = nil
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -531,7 +532,7 @@ struct ActivityPlaceCard: View {
                         .foregroundStyle(NxColors.fg2)
                         .accessibilityLabel("Contacto en sitio")
                         .accessibilityAddTraits(.isHeader)
-                    if let quien = ContactoRules.enSitio(nombre: nombreDelContacto, conTelefono: !(contacto.telefono ?? "").isEmpty) {
+                    if let quien = ContactoRules.enSitio(nombre: nombreDelContacto, conTelefono: !(contacto.telefono ?? "").isEmpty, cliente: nombreDelCliente) {
                         Text(quien)
                             .font(NxV2Type.cuerpo)
                             .foregroundStyle(NxColors.fg)

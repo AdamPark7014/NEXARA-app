@@ -666,7 +666,8 @@ struct ActivityCoreDetailView: View {
                                 destino: destinoActividad,
                                 mapsURL: lugarMapa,
                                 contacto: contactoCliente,
-                                nombreDelContacto: ActividadesTexto.limpio(nested("client", "contactName"))
+                                nombreDelContacto: ActividadesTexto.limpio(nested("client", "contactName")),
+                                nombreDelCliente: ActividadesTexto.limpio(nested("client", "name"))
                             )
                         }
                     }

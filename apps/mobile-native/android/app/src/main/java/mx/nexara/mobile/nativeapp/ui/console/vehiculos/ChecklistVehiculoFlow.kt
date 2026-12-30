@@ -172,6 +172,8 @@ fun ChecklistVehiculoFlow(
             .takeIf { it.isNotEmpty() }
             ?.let { "Faltan fotos: ${it.joinToString(", ")}" }
 
+    val sinFoto = ChecklistVehiculoRules.SLOTS_FOTOS.count { fotos[it.id] == null }
+
     fun avanzar() {
         aviso = when (paso) {
             Paso.FOTOS -> faltaEn(ChecklistVehiculoRules.SLOTS_FOTOS)
@@ -333,6 +335,8 @@ fun ChecklistVehiculoFlow(
                     when {
                         enviando -> "Enviando…"
                         paso == Paso.CONFIRMAR -> "Enviar"
+                        // Cuántas faltan, antes de tocar: el aviso de abajo dice cuáles.
+                        paso == Paso.FOTOS && sinFoto > 0 -> if (sinFoto == 1) "Falta 1 foto" else "Faltan $sinFoto fotos"
                         else -> "Siguiente"
                     },
                     fontWeight = FontWeight.SemiBold,

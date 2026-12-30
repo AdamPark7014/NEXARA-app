@@ -284,7 +284,7 @@ fun ActivityPlaceCard(
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
                     color = c.fg2,
                 )
-                contactoEnSitio(detail.client?.contactName, conTelefono = telefono != null)?.let {
+                contactoEnSitio(detail.client?.contactName, conTelefono = telefono != null, cliente = detail.client?.name)?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones(telefono = telefono, correo = correo, direccion = null)
@@ -294,8 +294,9 @@ fun ActivityPlaceCard(
 }
 
 /** A quién buscar al llegar: «Laura Ríos», «Laura Ríos · sin teléfono registrado» o «Sin teléfono registrado». Null si el teléfono va sin nombre. */
-internal fun contactoEnSitio(nombre: String?, conTelefono: Boolean): String? {
-    val quien = nombre?.trim()?.takeIf { it.isNotEmpty() }
+internal fun contactoEnSitio(nombre: String?, conTelefono: Boolean, cliente: String? = null): String? {
+    // El nombre del cliente ya está arriba: repetirlo no dice a quién buscar.
+    val quien = nombre?.trim()?.takeIf { it.isNotEmpty() && !it.equals(cliente?.trim(), ignoreCase = true) }
     return when {
         conTelefono -> quien
         quien != null -> "$quien · sin teléfono registrado"

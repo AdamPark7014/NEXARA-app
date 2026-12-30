@@ -52,8 +52,11 @@ enum ContactoRules {
 
     /// A quién buscar al llegar: «Laura Ríos», «Laura Ríos · sin teléfono registrado» o «Sin teléfono registrado». Nil si el
     /// teléfono va sin nombre.
-    static func enSitio(nombre: String?, conTelefono: Bool) -> String? {
-        let quien = (nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    static func enSitio(nombre: String?, conTelefono: Bool, cliente: String? = nil) -> String? {
+        var quien = (nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let deQuien = (cliente ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        // El nombre del cliente ya está arriba: repetirlo no dice a quién buscar.
+        if quien.lowercased() == deQuien.lowercased() { quien = "" }
         if conTelefono { return quien.isEmpty ? nil : quien }
         return quien.isEmpty ? "Sin teléfono registrado" : "\(quien) · sin teléfono registrado"
     }
