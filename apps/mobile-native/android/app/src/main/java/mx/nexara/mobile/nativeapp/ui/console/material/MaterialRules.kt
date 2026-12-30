@@ -222,6 +222,15 @@ object MaterialRules {
 
     fun persona(x: SolicitudMaterialDto): String = x.usuario?.nombre?.trim()?.ifEmpty { null } ?: "Sin persona registrada"
 
+    /** Lo que espera respuesta, para decirlo al abrir Almacén: «2 pedidos de material por aprobar» y de quién. */
+    fun porAprobar(filas: List<SolicitudMaterialDto>, miId: Long?): Pair<String, String>? {
+        // Nadie aprueba lo suyo.
+        val suyos = filas.filter { Estatus.de(it) == Estatus.PENDIENTE && !esMio(it, miId) }
+        if (suyos.isEmpty()) return null
+        val titulo = if (suyos.size == 1) "Un pedido de material por aprobar" else "${suyos.size} pedidos de material por aprobar"
+        return titulo to suyos.map(::persona).distinct().joinToString(", ")
+    }
+
     fun trabajo(x: SolicitudMaterialDto): String =
         x.actividad?.titulo?.trim()?.ifEmpty { null } ?: x.para?.trim()?.ifEmpty { null } ?: "Material"
 

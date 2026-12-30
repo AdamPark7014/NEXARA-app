@@ -67,9 +67,9 @@ export function cuentaDePeriodo(e: {
     {
       concepto: 'Sueldo del periodo',
       detalle: [
-        dias(diasDelRango(e.desde, e.hasta).length),
+        // «7 días · … · 5 días por adelantado» parecían doce: los adelantados son parte de los siete.
+        [dias(diasDelRango(e.desde, e.hasta).length), adelantados ? `${adelantados} por adelantado` : null].filter(Boolean).join(', '),
         asistencia && asistencia.minutosEsperados > 0 ? `${horasTexto(asistencia.minutosTrabajados)} de ${horasTexto(asistencia.minutosEsperados)} esperadas` : null,
-        adelantados ? `${dias(adelantados)} por adelantado` : null,
       ]
         .filter(Boolean)
         .join(' · '),

@@ -35,6 +35,15 @@ class PasosViaticosRulesTest {
     }
 
     @Test
+    fun cadaPasoTieneUnSoloColor() {
+        val cerrado = mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Danger
+        assertEquals(mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning, PasosViaticosRules.tono(v(), cerrado))
+        assertEquals(mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning, PasosViaticosRules.tono(v(estatus = "Pagado"), cerrado))
+        assertEquals(mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Info, PasosViaticosRules.tono(v(estatus = "Aprobado"), cerrado))
+        assertEquals(cerrado, PasosViaticosRules.tono(v(estatus = "Rechazado"), cerrado))
+    }
+
+    @Test
     fun quienAtiendeAbreEnSolicitudes() {
         val porDepositar = listOf(v(estatus = "Aprobado"))
         val propio = listOf(v(id = 5, estatus = "Rechazado"))

@@ -76,6 +76,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 import kotlin.math.abs
 
@@ -459,7 +460,7 @@ private fun Encabezado(viatico: ViaticoDto) {
             Text(
                 PasosViaticosRules.enQueVa(viatico),
                 style = MaterialTheme.typography.labelLarge,
-                color = NxColors.BrandDark,
+                color = PasosViaticosRules.tono(viatico, cerrado = tonoEstatus(viatico.estatus)).fg(),
             )
             ChipsDeViatico(viatico)
             // De qué es, cada cosa a un toque de su ficha.

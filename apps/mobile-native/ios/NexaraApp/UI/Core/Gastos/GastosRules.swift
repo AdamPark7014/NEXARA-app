@@ -364,10 +364,17 @@ enum GastosRules {
         noVacio(gasto.categoria) ?? "Sin categoría"
     }
 
+    /// «Papelería» de categoría bajo un gasto que ya se llama «Papelería» no dice nada nuevo.
+    static func categoriaSiAporta(_ gasto: Gasto) -> String? {
+        let categoria = categoriaTexto(gasto)
+        let concepto = conceptoTexto(gasto).trimmingCharacters(in: .whitespacesAndNewlines)
+        return categoria.caseInsensitiveCompare(concepto) == .orderedSame ? nil : categoria
+    }
+
     /// Categoría, quién y si se repite cada mes, en una línea de 11,5.
     static func contextoTexto(_ gasto: Gasto) -> String {
         [
-            categoriaTexto(gasto),
+            categoriaSiAporta(gasto),
             solicitanteTexto(gasto),
             gasto.esRecurrente == true ? "Recurrente" : nil,
         ]

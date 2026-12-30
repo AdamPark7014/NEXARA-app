@@ -390,6 +390,8 @@ class GastosRulesTest {
             "Sin categoría",
             GastosRules.contextoTexto(gasto(categoria = null, usuario = null)),
         )
+        // Un gasto llamado como su categoría no la repite.
+        assertNull(GastosRules.categoriaSiAporta(gasto(categoria = GastosRules.conceptoTexto(gasto()))))
     }
 
     @Test

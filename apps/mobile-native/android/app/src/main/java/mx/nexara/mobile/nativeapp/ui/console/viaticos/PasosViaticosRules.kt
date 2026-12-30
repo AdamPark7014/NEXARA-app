@@ -115,6 +115,13 @@ object PasosViaticosRules {
     /** «Por comprobar»: en qué va un viático. Sin «Paso 3 de 5», que no casaba con los pasos dibujados en su detalle. */
     fun enQueVa(v: ViaticoDto): String = de(v).first().let { if (it == Paso.CERRADO) "Cerrado" else it.titulo }
 
+    /** Un color por paso, el mismo en la lista y en el detalle: «Por comprobar» salía ámbar en una y verde en el otro. */
+    fun tono(v: ViaticoDto, cerrado: mx.nexara.mobile.nativeapp.ui.enterprise.NxTone): mx.nexara.mobile.nativeapp.ui.enterprise.NxTone = when (de(v).first()) {
+        Paso.AUTORIZAR, Paso.COMPROBAR, Paso.REVISAR -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning
+        Paso.DEPOSITAR -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Info
+        Paso.CERRADO -> cerrado
+    }
+
     /** A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, el proyecto o la actividad. */
     fun cargo(v: ViaticoDto): String =
         listOf(v.cargo?.nombre, v.project?.name, v.actividad?.anNumber).firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } } ?: "Operativo"

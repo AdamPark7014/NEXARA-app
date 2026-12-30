@@ -321,7 +321,7 @@ struct HojaDeGasto: View {
     private static func datos(_ gasto: Gasto) -> [(etiqueta: String, valor: String)] {
         let candidatos: [(String, String?)] = [
             ("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?? gasto.fechaSolicitud)),
-            ("Categoría", GastosRules.categoriaTexto(gasto)),
+            ("Categoría", GastosRules.categoriaSiAporta(gasto)),
             ("De quién", GastosRules.solicitanteTexto(gasto)),
             ("Se repite cada mes", gasto.esRecurrente == true ? "Sí" : nil),
             (GastosRules.etiquetaDeFolio(gasto), gasto.contabilidadRef),

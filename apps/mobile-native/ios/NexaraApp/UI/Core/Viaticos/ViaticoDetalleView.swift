@@ -259,7 +259,7 @@ struct ViaticoDetalleView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Text(PasosViaticosRules.enQueVa(viatico))
                     .font(NxType.labelLarge)
-                    .foregroundStyle(NxColors.brandText)
+                    .foregroundStyle(PasosViaticosRules.tono(viatico, cerrado: viatico.tonoEstatus).fg)
                 ChipsDeViatico(viatico: viatico)
                 // De qué es, a un toque de su ficha.
                 if let actividad = viatico.actividad {

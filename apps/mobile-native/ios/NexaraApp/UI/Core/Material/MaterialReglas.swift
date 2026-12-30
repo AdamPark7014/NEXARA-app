@@ -281,6 +281,16 @@ enum MaterialReglas {
 
     static func persona(_ x: SolicitudMaterial) -> String { x.usuario?.nombre?.nilSiVacio ?? "Sin persona registrada" }
 
+    /// Lo que espera respuesta, para decirlo al abrir Almacén: «2 pedidos de material por aprobar» y de quién.
+    static func porAprobar(_ filas: [SolicitudMaterial], miId: Int?) -> (titulo: String, quienes: String)? {
+        let suyos = filas.filter { $0.estatus == "PENDIENTE" && !esMio($0, miId: miId) } // Nadie aprueba lo suyo.
+        guard !suyos.isEmpty else { return nil }
+        var nombres: [String] = []
+        for x in suyos where !nombres.contains(persona(x)) { nombres.append(persona(x)) }
+        let titulo = suyos.count == 1 ? "Un pedido de material por aprobar" : "\(suyos.count) pedidos de material por aprobar"
+        return (titulo, nombres.joined(separator: ", "))
+    }
+
     static func trabajo(_ x: SolicitudMaterial) -> String {
         x.actividad?.titulo?.nilSiVacio ?? x.para?.nilSiVacio ?? "Material"
     }

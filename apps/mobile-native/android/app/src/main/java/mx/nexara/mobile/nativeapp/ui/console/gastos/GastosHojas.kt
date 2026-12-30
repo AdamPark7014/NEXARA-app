@@ -203,7 +203,7 @@ internal fun HojaDeGasto(
         // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
         if (!rechaza) Column(Modifier.fillMaxWidth()) {
             DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
-            DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
+            DatoDeGasto("Categoría", GastosRules.categoriaSiAporta(gasto))
             DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
             gasto.actividad?.takeUnless { GastosRules.esInterna(it.anNumber) }?.let { a ->
                 val nombre = listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ")

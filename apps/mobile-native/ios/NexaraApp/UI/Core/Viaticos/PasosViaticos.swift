@@ -148,6 +148,15 @@ enum PasosViaticosRules {
         return paso == .cerrado ? "Cerrado" : paso.titulo
     }
 
+    /// Un color por paso, el mismo en la lista y en el detalle: «Por comprobar» salía ámbar en una y verde en el otro.
+    static func tono(_ v: Viatico, cerrado: NxTone) -> NxTone {
+        switch de(v).first ?? .autorizar {
+        case .autorizar, .comprobar, .revisar: return .warning
+        case .depositar: return .info
+        case .cerrado: return cerrado
+        }
+    }
+
     /// A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, la actividad.
     static func cargo(_ v: Viatico) -> String {
         for nombre in [v.cargo?.nombre, v.actividad?.anNumber] {

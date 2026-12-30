@@ -17,6 +17,16 @@
   - Verificado: tipos y todas las pruebas de la web sobre lo último de main; en pantalla a 360, 390, 820 y 1366. SIN VER en pantalla: dos retoques de última hora (número de empleado sin partirse en tableta; papel del responsable sin punto en teléfono).
   - Capataz, seis pantallas en 11 tamaños: **8.3**, sin bloqueos (`nexara-erp\2026-12-30_0744`), medido antes de integrar lo de sucursales y esos retoques. Falta: 14 controles en la primera pantalla de la ficha en teléfono (tope 12); filas de 46 a 82 px; títulos de 30 a 40 px (maquetas aprobadas el 24-12). El segundo botón principal de servicios@1366 es error de la herramienta. NO es 10.
   - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (pantallas de la web).
+- **2026-12-30 14:40 UTC · claude-code · Dieciseisava tanda del teléfono.** SIN DESPLEGAR. Sin migraciones.
+  - Cronología del proyecto: una actividad por renglón (lo pendiente primero, 3 a la vista) y cada una abre su detalle.
+  - Tableta: quien no tiene los cuadros grandes ve su día a lo ancho; las hojas acopladas usan todo el panel (tope 860).
+  - Vehículos de dirección: el mes va junto a las cifras que mueve. Supervisión tiene su ícono; una prueba impide que dos módulos compartan dibujo.
+  - Terminar jornada: la hoja dice a qué hora entraste y cuánto llevas; el botón dice «Tomar foto» (antes «Cerrar jornada», un tercer nombre).
+  - Almacén: arriba sale cuántos pedidos de material esperan aprobación y de quién (sin los propios); se lee al abrir.
+  - Viáticos: un color por paso, igual en lista y detalle (`PasosViaticosRules.tono`). Gastos: la categoría no repite el concepto. Nómina: «7 días, 5 por adelantado» (`periodo-reglas.ts`).
+  - Cotización en Android: no repite el cliente ni llama emitido a un borrador. Ventas vacío ofrece «Nuevo prospecto».
+  - Revisado y NO es defecto: Viáticos abre en Reporte para quien no pide ni recibe solicitudes (contabilidad).
+  - Plataformas: Web no aplica (son pantallas de las apps) · API hecho (texto de nómina) · Android e iOS hechos; ver el commit para saber si la CI ya los compiló.
 - **2026-12-30 14:45 UTC · claude-code · hilo «Sucursales de Venteks»: elegir sucursal, segunda pasada.** SIN DESPLEGAR. Sin migraciones.
   - `components/base/Selector` y `Flotante` (los usan 11 archivos: personal, medidas, cargos, multas, usuarios, filtros, ticket): en teléfono, la lista con buscador ocupa toda la pantalla con «Cerrar»; el `title` de una opción sale debajo de su nombre y también se busca. El ticket enseña así la dirección.
   - Android: la hoja «¿Qué sucursal?» ya no cambia de alto al buscar y abre con el teclado; Tipo y Prioridad dicen qué pasa si no eliges. iOS: abre con el teclado.
@@ -40,7 +50,7 @@
   - Verificado: tipos, 106 pruebas, compilación y pantalla a 390, 820 y 1366. SIN VER: la ficha de proyecto (la base de prueba no tiene).
   - Capataz, 11 tamaños, claro y oscuro: Usuarios, RH, Por facturar y ficha de servicio **9.1** (`C:\dev\datos\capataz\nexara-panel-sin-chat-erp\2026-12-30_0617`); con Chat **6.9**, antes 2.1 (`nexara-erp\2026-12-30_0555`), topado por un texto cortado del chat a 360 px. El grave que queda es de la herramienta: recuerda como principal un botón que ya cambió. Menores: títulos de 30 a 40 px (maquetas aprobadas el 24-12) y filas de 46 a 82 px. Falta la revisión a ojo completa: NO es 10.
   - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (son estilos de la web).
-- **2026-12-30 (13:10 UTC) · Quinceava tanda del teléfono, EN LOCAL (sin compilar las apps, sin desplegar, sin migraciones).** Notas de la catorceava: iPhone 8.0, iPad 7.7, Android 7.7, tableta Android 7.4. Corrige los siete graves y parte de los medianos.
+- **2026-12-30 (13:10 UTC) · Quinceava tanda del teléfono, EN MAIN (CI verde 52762433302: Android, iPhone y tipos; sin desplegar, sin migraciones).** Notas de la catorceava: iPhone 8.0, iPad 7.7, Android 7.7, tableta Android 7.4. Corrige los siete graves y parte de los medianos.
   - Facturación: dice qué dato falta para timbrar; un borrador no se cobra. Nómina: faltas por decidir y festivos a la vista; el tiempo extra se dice en horas y minutos.
   - «Pedir material» abre el formulario de Herramientas › Material. iPad: el equipo ya no sale vacío mientras carga. «va tarde» de Operativo cuenta solo lo interno (web y apps). Vehículos: libres sin contar los ya pedidos.
   - Hora de entrega: el formulario manda la fecha máxima igual al inicio si nadie puso hora; Inicio (apps y web) ya no la da por hora de entrega.

@@ -20,6 +20,17 @@ class MaterialRulesTest {
         SolicitudMaterialDto(id = 5, estatus = estatus, usuario = MaterialPersonaDto(id = 7, nombre = "Marco"), items = items.toList())
 
     @Test
+    fun almacenDiceLoQueEsperaRespuesta() {
+        val uno = SolicitudMaterialDto(id = 1, estatus = "PENDIENTE", usuario = MaterialPersonaDto(id = 7, nombre = "Marco"))
+        val entregado = SolicitudMaterialDto(id = 2, estatus = "ENTREGADO", usuario = MaterialPersonaDto(id = 8, nombre = "Ana"))
+        assertEquals("Un pedido de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, entregado), miId = 1))
+        assertEquals("2 pedidos de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, uno), miId = 1))
+        assertEquals(null, MaterialRules.porAprobar(listOf(entregado), miId = 1))
+        // Nadie aprueba lo suyo.
+        assertEquals(null, MaterialRules.porAprobar(listOf(uno), miId = 7))
+    }
+
+    @Test
     fun `cada quien ve solo el paso que le toca`() {
         fun a(estatus: String, yo: Long, opera: Boolean) = MaterialRules.acciones(solicitud(estatus), yo, opera)
         assertEquals(listOf(Accion.APROBAR, Accion.RECHAZAR), a("PENDIENTE", 1, true))

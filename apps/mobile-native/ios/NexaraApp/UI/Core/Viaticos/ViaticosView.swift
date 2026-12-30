@@ -503,7 +503,7 @@ private struct TarjetaViatico: View {
                     if !lineaDeEstado.isEmpty {
                         Text(lineaDeEstado)
                             .font(NxFont.fijo(size: 12, weight: .semibold))
-                            .foregroundStyle(estado.tono.fg)
+                            .foregroundStyle(PasosViaticosRules.tono(viatico, cerrado: estado.tono).fg)
                             .lineLimit(2)
                     }
                     if let desglose {

@@ -33,6 +33,14 @@ final class MaterialReglasTests: XCTestCase {
         for cerrado in ["CERRADO", "RECHAZADO", "CANCELADO", "ALGO_NUEVO"] { XCTAssertEqual(a(cerrado, 7, true), []) }
     }
 
+    func testAlmacenDiceLoQueEsperaRespuesta() {
+        let espera = M.porAprobar([solicitud("PENDIENTE"), solicitud("ENTREGADO")], miId: 1)
+        XCTAssertEqual(espera?.titulo, "Un pedido de material por aprobar")
+        XCTAssertEqual(espera?.quienes, "Marco")
+        XCTAssertNil(M.porAprobar([solicitud("ENTREGADO")], miId: 1))
+        XCTAssertNil(M.porAprobar([solicitud("PENDIENTE")], miId: 7))
+    }
+
     func testSoloLosMetrosLlevanFraccion() {
         XCTAssertEqual(M.cantidad("12,5", unidad: "m"), 12.5)
         XCTAssertNil(M.cantidad("12.5", unidad: "pz"))

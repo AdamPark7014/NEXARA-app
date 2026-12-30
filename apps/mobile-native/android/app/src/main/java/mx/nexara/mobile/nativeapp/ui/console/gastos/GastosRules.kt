@@ -435,6 +435,10 @@ object GastosRules {
     fun categoriaTexto(row: GastoDto): String =
         row.categoria?.trim()?.ifEmpty { null } ?: "Sin categoría"
 
+    /** «Papelería» de categoría bajo un gasto que ya se llama «Papelería» no dice nada nuevo. */
+    fun categoriaSiAporta(row: GastoDto): String? =
+        categoriaTexto(row).takeUnless { it.equals(conceptoTexto(row).trim(), ignoreCase = true) }
+
     /**
      * El contexto secundario de la fila, en una línea de 11 px bajo el concepto
      * (regla 2: no se abren columnas nuevas que ensanchen la tabla).
@@ -444,7 +448,7 @@ object GastosRules {
      * archivo y el otro es una alarma; mezclarlos los volvería invisibles.
      */
     fun contextoTexto(row: GastoDto): String = listOfNotNull(
-        categoriaTexto(row),
+        categoriaSiAporta(row),
         solicitanteTexto(row),
         if (row.esRecurrente == true) "Recurrente" else null,
     ).joinToString(" · ")

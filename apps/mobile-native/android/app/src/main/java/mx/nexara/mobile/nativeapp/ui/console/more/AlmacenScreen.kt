@@ -183,6 +183,22 @@ fun AlmacenScreen(
         )
     }
 
+    // Un pedido de material esperaba respuesta y aquí no se notaba. Sin permiso o sin señal, el renglón no sale.
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    var materialPorAprobar by remember { mutableStateOf<Pair<String, String>?>(null) }
+    LaunchedEffect(state.datos) {
+        if (onMaterial == null || !AlmacenRules.muestraEscaner(vm.perfil)) return@LaunchedEffect
+        materialPorAprobar = try {
+            mx.nexara.mobile.nativeapp.ui.console.material.MaterialRules.porAprobar(
+                mx.nexara.mobile.nativeapp.data.material.MaterialRepository(contexto.applicationContext).deTodos(soloAbiertas = true),
+                miId = mx.nexara.mobile.nativeapp.data.AuthRepository(contexto.applicationContext).loadSession()?.id,
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            materialPorAprobar
+        }
+    }
     LaunchedEffect(Unit) {
         vm.arrancar()
         comprasVm.cargar()
@@ -305,6 +321,11 @@ fun AlmacenScreen(
                 }
             }
 
+            materialPorAprobar?.takeIf { opera && onMaterial != null && vista != AlmacenRules.Vista.MOVIMIENTOS }?.let { (titulo, quienes) ->
+                item(key = "material-por-aprobar") {
+                    NxGrupo { NxFila(principal = titulo, secundario = quienes, onClick = onMaterial) }
+                }
+            }
             // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un renglón que se abre aquí mismo.
             if (opera && vista != AlmacenRules.Vista.MOVIMIENTOS) {
                 item(key = "acciones") {

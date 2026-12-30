@@ -576,7 +576,7 @@ internal fun TarjetaViatico(
             )
             // Con el botón a la vista, «Te toca a ti» o «falta comprobar» sobra.
             val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { accion != null || (enQueVa != null && it in PasosViaticosRules.YA_LO_DICE_EL_PASO) }).joinToString(" · ")
-            if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tonoEstado.fg(), maxLines = 2)
+            if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PasosViaticosRules.tono(viatico, cerrado = tonoEstado).fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { Text(it, fontSize = 12.sp, color = c.fg2) }
         }

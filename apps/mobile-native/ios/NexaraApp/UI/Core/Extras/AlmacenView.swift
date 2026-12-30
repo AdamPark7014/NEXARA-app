@@ -50,6 +50,13 @@ struct AlmacenView: View {
     @State private var borrando = false
 
     @State private var masAbierto = false
+    /// Un pedido de material esperaba respuesta y aquí no se notaba. Sin permiso o sin señal, el renglón no sale.
+    @State private var materialAbierto: [SolicitudMaterial] = []
+
+    private func cargarMaterial() async {
+        guard opera, let filas = try? await MaterialRepository.shared.deTodos(soloAbiertas: true) else { return }
+        materialAbierto = filas
+    }
 
     private var perfil: AlmacenReglas.Perfil { AlmacenReglas.perfil(de: session.currentUser) }
     private var opera: Bool { AlmacenReglas.muestraEscaner(perfil) }
@@ -138,6 +145,11 @@ struct AlmacenView: View {
 
                     // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un
                     // renglón que se abre aquí mismo.
+                    if opera, vista != .movimientos, let espera = MaterialReglas.porAprobar(materialAbierto, miId: session.currentUser.flatMap { Int($0.id) }) {
+                        NxFormGroup {
+                            NxFila(titulo: espera.titulo, subtitulo: espera.quienes, chevron: true, onClick: { verMaterial = true })
+                        }
+                    }
                     if opera, vista != .movimientos { acciones }
 
                     if porRecibir.visible {
@@ -209,6 +221,8 @@ struct AlmacenView: View {
         .task { await conteo.cargar() }
         .task { await porRecibir.cargar() }
         .task { await ordenes.cargar() }
+        // Al abrir y al volver de Material: lo que se acaba de aprobar ya no espera.
+        .task(id: verMaterial) { if !verMaterial { await cargarMaterial() } }
         .sheet(item: $porPedir) { pedido in
             HojaPedirCompra(modelo: compras, inicial: pedido.formulario) {
                 porPedir = nil
