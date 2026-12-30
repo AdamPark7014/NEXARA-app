@@ -102,11 +102,28 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun laContadoraYElArquitectoNoTraenLosAccesosDeVentas() {
+        val conta = listOf(CoreExtraModule.VIATICOS, CoreExtraModule.GASTOS, CoreExtraModule.FACTURAS, CoreExtraModule.COTIZACIONES, CoreExtraModule.VEHICULOS)
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.FACTURAR, InicioV2Rules.Acceso.DEPOSITAR_VIATICOS, InicioV2Rules.Acceso.REGISTRAR_GASTO, InicioV2Rules.Acceso.REGISTRAR_VIATICO),
+            InicioV2Rules.accesosEfectivos(null, conta, puesto = InicioV2Rules.Puesto.CONTADORA),
+        )
+        assertEquals(InicioV2Rules.Acceso.COTIZAR, InicioV2Rules.accesosEfectivos(null, conta).first())
+        val obra = listOf(CoreExtraModule.COTIZACIONES, CoreExtraModule.VIATICOS, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS)
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.PEDIR_HERRAMIENTA, InicioV2Rules.Acceso.REGISTRAR_VIATICO, InicioV2Rules.Acceso.SACAR_VEHICULO, InicioV2Rules.Acceso.CARGAR_GASOLINA),
+            InicioV2Rules.accesosEfectivos(null, obra, puesto = InicioV2Rules.Puesto.OBRA),
+        )
+        // Cotizar no se le quita: sigue en «Editar».
+        assertTrue(InicioV2Rules.Acceso.COTIZAR in InicioV2Rules.accesosDisponibles(obra, puesto = InicioV2Rules.Puesto.OBRA))
+    }
+
+    @Test
     fun aQuienAtiendeViaticosYVehiculosLeSalePrimeroLoQueAtiende() {
         val liz = listOf(CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS)
         assertEquals(
             listOf(InicioV2Rules.Acceso.DEPOSITAR_VIATICOS, InicioV2Rules.Acceso.VER_VEHICULOS, InicioV2Rules.Acceso.PEDIR_MATERIAL, InicioV2Rules.Acceso.REGISTRAR_VIATICO),
-            InicioV2Rules.accesosEfectivos(null, liz, gestora = true),
+            InicioV2Rules.accesosEfectivos(null, liz, puesto = InicioV2Rules.Puesto.GESTORA),
         )
         assertTrue(InicioV2Rules.accesosDisponibles(liz).none { it == InicioV2Rules.Acceso.DEPOSITAR_VIATICOS || it == InicioV2Rules.Acceso.VER_VEHICULOS })
         // Recursos Humanos: la nómina y su gente antes que pedir una herramienta.

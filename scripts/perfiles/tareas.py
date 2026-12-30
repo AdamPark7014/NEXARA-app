@@ -68,8 +68,8 @@ TAREAS = {
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), *FOTO(r"^Tomar foto de entrada$"), ("ve", r"^Tomar foto · 0 de 2$"), *FOTO(r"^Tomar foto · 0 de 2$"),
-            # La cámara sigue abierta hasta completar las dos.
-            *FOTO(None), ("toca", r"^Siguiente paso"), ("ve", r"^Qué se configuró")]),
+            # La cámara sigue abierta hasta completar las dos; con la última la app avanza sola (`tomarEnRafaga`), sin tocar «Siguiente paso».
+            *FOTO(None), ("si", r"^Siguiente paso"), ("ve", r"^Qué se configuró")]),
         ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("escribe", r"^Qué se configuró", "Grabador listo con ocho canales"),
             *FOTO(r"^Tomar foto de salida$"), ("ve", r"enviadas? a revisión"), ("no", r"^En curso$")]),
         ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^(Cerrar jornada|Salir sin terminarla)$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),

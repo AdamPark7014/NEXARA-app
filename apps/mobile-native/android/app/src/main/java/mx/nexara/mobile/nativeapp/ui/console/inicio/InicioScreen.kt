@@ -509,7 +509,7 @@ fun InicioScreen(
                 }
                 if (!state.isLoading) {
                     // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial, puedeFacturar = puedeFacturar, gestora = mx.nexara.mobile.nativeapp.ui.console.PorRol.gestionaViaticosYVehiculos(user)) }
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial, puedeFacturar = puedeFacturar, puesto = mx.nexara.mobile.nativeapp.ui.console.PorRol.puestoDeAccesos(user)) }
                     // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio). Sin lugar todavía, va después de «Tu día».
                     if (conLugar == true) item(key = "tu-lugar") { tuLugar() }
                     if (destinoAhora != null && actual != null) {

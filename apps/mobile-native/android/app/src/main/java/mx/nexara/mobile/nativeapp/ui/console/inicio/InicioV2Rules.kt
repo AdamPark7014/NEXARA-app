@@ -268,6 +268,19 @@ object InicioV2Rules {
         Acceso.VER_PERSONAL, Acceso.PEDIR_HERRAMIENTA, Acceso.PEDIR_MATERIAL, Acceso.SACAR_VEHICULO, Acceso.CARGAR_GASOLINA,
     )
 
+    /** Según a qué viene cada quien: con los módulos solos, la contadora y ventas traían los mismos cuatro. */
+    enum class Puesto { POR_MODULOS, GESTORA, CONTADORA, OBRA }
+
+    /** La contadora factura, deposita y registra; cotizar es de ventas. */
+    private val ORDEN_CONTADORA = listOf(Acceso.FACTURAR, Acceso.DEPOSITAR_VIATICOS, Acceso.REGISTRAR_GASTO, Acceso.REVISAR_NOMINA) +
+        ORDEN_OFICINA.filter { it !in listOf(Acceso.FACTURAR, Acceso.REGISTRAR_GASTO, Acceso.REVISAR_NOMINA, Acceso.COTIZAR) } + Acceso.COTIZAR
+
+    /** El arquitecto de obra: lo que se pide para trabajar en sitio, y cotizar al final. */
+    private val ORDEN_OBRA = listOf(
+        Acceso.PEDIR_MATERIAL, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.SACAR_VEHICULO, Acceso.CARGAR_GASOLINA,
+        Acceso.REGISTRAR_GASTO, Acceso.COTIZAR, Acceso.FACTURAR, Acceso.REVISAR_NOMINA, Acceso.VER_PERSONAL,
+    )
+
     /** Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí. */
     private val ORDEN_GESTORA = listOf(Acceso.DEPOSITAR_VIATICOS, Acceso.VER_VEHICULOS, Acceso.PEDIR_MATERIAL) +
         ORDEN_OFICINA.filter { it != Acceso.PEDIR_MATERIAL }
@@ -277,21 +290,28 @@ object InicioV2Rules {
     /**
      * Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
      * ([puedePedirMaterial]) y «Facturar», que su puesto facture ([puedeFacturar]): ver el módulo no es poder hacerlo.
-     * [gestora] es quien lleva viáticos y vehículos: solo a ella le salen los de atender a los demás.
+     * [puesto]: los de atender a los demás solo le salen a quien lleva viáticos y vehículos; a la contadora, los viáticos.
      * El orden es el del trabajo de cada quien: campo primero lo de la obra; oficina, lo de oficina.
      */
     fun accesosDisponibles(
         extras: List<CoreExtraModule>,
         puedePedirMaterial: Boolean = true,
         puedeFacturar: Boolean = true,
-        gestora: Boolean = false,
+        puesto: Puesto = Puesto.POR_MODULOS,
     ): List<Acceso> {
         val oficina = Acceso.entries.any { it.modulo in extras && it in listOf(Acceso.COTIZAR, Acceso.FACTURAR, Acceso.REVISAR_NOMINA) }
-        return (if (gestora) ORDEN_GESTORA else if (oficina) ORDEN_OFICINA else Acceso.entries.toList()).filter {
+        val orden = when (puesto) {
+            Puesto.GESTORA -> ORDEN_GESTORA
+            Puesto.CONTADORA -> ORDEN_CONTADORA
+            Puesto.OBRA -> ORDEN_OBRA
+            Puesto.POR_MODULOS -> if (oficina) ORDEN_OFICINA else Acceso.entries.toList()
+        }
+        return orden.filter {
             it.modulo in extras && when (it) {
                 Acceso.PEDIR_MATERIAL -> puedePedirMaterial
                 Acceso.FACTURAR -> puedeFacturar
-                Acceso.DEPOSITAR_VIATICOS, Acceso.VER_VEHICULOS -> gestora
+                Acceso.DEPOSITAR_VIATICOS -> puesto == Puesto.GESTORA || puesto == Puesto.CONTADORA
+                Acceso.VER_VEHICULOS -> puesto == Puesto.GESTORA
                 else -> true
             }
         }
@@ -303,9 +323,9 @@ object InicioV2Rules {
         extras: List<CoreExtraModule>,
         puedePedirMaterial: Boolean = true,
         puedeFacturar: Boolean = true,
-        gestora: Boolean = false,
+        puesto: Puesto = Puesto.POR_MODULOS,
     ): List<Acceso> {
-        val disp = accesosDisponibles(extras, puedePedirMaterial, puedeFacturar, gestora)
+        val disp = accesosDisponibles(extras, puedePedirMaterial, puedeFacturar, puesto)
         val base = guardados?.mapNotNull { c -> disp.firstOrNull { it.clave == c } } ?: disp
         return base.distinct().take(MAX_ACCESOS)
     }

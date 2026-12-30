@@ -602,12 +602,11 @@ struct InicioAccesosRapidos: View {
 
     private var disponibles: [InicioTecnicoV2Rules.Acceso] {
         InicioTecnicoV2Rules.accesosDisponibles(
-            extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar, gestora: gestora
+            extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar, puesto: puesto
         )
     }
 
-    /// Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa).
-    private var gestora: Bool { SessionStore.shared.currentUser?.roleKey == "coord_admin" }
+    private var puesto: InicioTecnicoV2Rules.Puesto { InicioTecnicoV2Rules.puesto(SessionStore.shared.currentUser) }
 
     private var puedeFacturar: Bool { FacturasReglas.puedeFacturar(SessionStore.shared.currentUser) }
 
@@ -617,7 +616,7 @@ struct InicioAccesosRapidos: View {
             extras: extras,
             puedePedirMaterial: compras.puedePedir,
             puedeFacturar: puedeFacturar,
-            gestora: gestora
+            puesto: puesto
         )
     }
 

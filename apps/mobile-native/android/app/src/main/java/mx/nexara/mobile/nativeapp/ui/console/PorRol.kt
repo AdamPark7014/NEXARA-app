@@ -1,8 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.access.OrgEmails
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.console.more.ObraRules
 
 /**
@@ -98,6 +100,15 @@ object PorRol {
 
     /** Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa). */
     fun gestionaViaticosYVehiculos(user: SessionUser?): Boolean = user != null && rol(user) == RoleKeys.COORD_ADMIN
+
+    /** A qué viene cada quien, para ordenar sus accesos rápidos. La contadora se reconoce por su cuenta: su rol es el mismo de ventas. */
+    fun puestoDeAccesos(user: SessionUser?): InicioV2Rules.Puesto = when {
+        user == null || user.isSuperAdmin -> InicioV2Rules.Puesto.POR_MODULOS
+        gestionaViaticosYVehiculos(user) -> InicioV2Rules.Puesto.GESTORA
+        rol(user) == RoleKeys.CONTABILIDAD || OrgEmails.norm(user.email) == OrgEmails.PAULINA -> InicioV2Rules.Puesto.CONTADORA
+        rol(user) == RoleKeys.ARQUITECTO -> InicioV2Rules.Puesto.OBRA
+        else -> InicioV2Rules.Puesto.POR_MODULOS
+    }
 
     /** Emite y cobra facturas: los mismos puestos que la web (Adam, 24-12-2026: todo administrativo; Tere y Liz no). */
     fun puedeFacturar(user: SessionUser?): Boolean = user != null && (user.isSuperAdmin || rol(user) in FACTURAN)

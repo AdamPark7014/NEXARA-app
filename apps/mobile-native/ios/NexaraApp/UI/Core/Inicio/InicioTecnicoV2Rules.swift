@@ -97,26 +97,59 @@ enum InicioTecnicoV2Rules {
         .verPersonal, .pedirHerramienta, .pedirMaterial, .sacarVehiculo, .cargarGasolina,
     ]
 
+    /// Según a qué viene cada quien: con los módulos solos, la contadora y ventas traían los mismos cuatro.
+    enum Puesto { case porModulos, gestora, contadora, obra }
+
+    /// La contadora factura, deposita y registra; cotizar es de ventas.
+    private static let ordenContadora: [Acceso] = [
+        .facturar, .depositarViaticos, .registrarGasto, .revisarNomina, .registrarViatico,
+        .verPersonal, .pedirHerramienta, .pedirMaterial, .sacarVehiculo, .cargarGasolina, .cotizar,
+    ]
+
+    /// El arquitecto de obra: lo que se pide para trabajar en sitio, y cotizar al final.
+    private static let ordenObra: [Acceso] = [
+        .pedirMaterial, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina,
+        .registrarGasto, .cotizar, .facturar, .revisarNomina, .verPersonal,
+    ]
+
+    /// A qué viene quien entró. La contadora se reconoce por su cuenta: su rol es el mismo de ventas.
+    static func puesto(_ user: SessionUser?) -> Puesto {
+        guard let user, !user.isSuperAdmin else { return .porModulos }
+        let rol = (user.roleKey ?? "").lowercased()
+        let correo = user.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if rol == RolePanelMatrix.coordAdmin { return .gestora }
+        if rol == RolePanelMatrix.contabilidad || correo == CoreOrg.paulinaEmail { return .contadora }
+        return rol == RolePanelMatrix.arquitecto ? .obra : .porModulos
+    }
+
     /// Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí.
     private static let ordenGestora: [Acceso] = [.depositarViaticos, .verVehiculos, .pedirMaterial] + ordenOficina.filter { $0 != .pedirMaterial }
 
     /// Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
     /// y «Facturar», que su puesto facture: ver el módulo no es poder hacerlo.
-    /// `gestora` es quien lleva viáticos y vehículos: solo a ella le salen los de atender a los demás.
+    /// `puesto`: los de atender a los demás solo le salen a quien lleva viáticos y vehículos; a la contadora, los viáticos.
     /// El orden es el del trabajo de cada quien: campo primero lo de la obra; oficina, lo de oficina.
     static func accesosDisponibles(
         extras: [CoreExtraModule],
         puedePedirMaterial: Bool = true,
         puedeFacturar: Bool = true,
-        gestora: Bool = false
+        puesto: Puesto = .porModulos
     ) -> [Acceso] {
         let oficina = [Acceso.cotizar, .facturar, .revisarNomina].contains { extras.contains($0.modulo) }
-        return (gestora ? ordenGestora : oficina ? ordenOficina : Acceso.allCases).filter { acceso in
+        let orden: [Acceso]
+        switch puesto {
+        case .gestora: orden = ordenGestora
+        case .contadora: orden = ordenContadora
+        case .obra: orden = ordenObra
+        case .porModulos: orden = oficina ? ordenOficina : Acceso.allCases
+        }
+        return orden.filter { acceso in
             guard extras.contains(acceso.modulo) else { return false }
             switch acceso {
             case .pedirMaterial: return puedePedirMaterial
             case .facturar: return puedeFacturar
-            case .depositarViaticos, .verVehiculos: return gestora
+            case .depositarViaticos: return puesto == .gestora || puesto == .contadora
+            case .verVehiculos: return puesto == .gestora
             default: return true
             }
         }
@@ -129,10 +162,10 @@ enum InicioTecnicoV2Rules {
         extras: [CoreExtraModule],
         puedePedirMaterial: Bool = true,
         puedeFacturar: Bool = true,
-        gestora: Bool = false
+        puesto: Puesto = .porModulos
     ) -> [Acceso] {
         let disponibles = accesosDisponibles(
-            extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar, gestora: gestora
+            extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar, puesto: puesto
         )
         var base: [Acceso] = disponibles
         if let guardados {

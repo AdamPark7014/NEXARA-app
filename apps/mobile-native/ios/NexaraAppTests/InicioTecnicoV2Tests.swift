@@ -96,10 +96,26 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertFalse(Reglas.accesosDisponibles(extras: conta, puedeFacturar: false).contains(.facturar))
     }
 
+    func testLaContadoraYElArquitectoNoTraenLosAccesosDeVentas() {
+        let conta: [CoreExtraModule] = [.viaticos, .gastos, .facturas, .cotizaciones, .vehiculos]
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: conta, puesto: .contadora),
+            [.facturar, .depositarViaticos, .registrarGasto, .registrarViatico]
+        )
+        XCTAssertEqual(Reglas.accesosEfectivos(guardados: nil, extras: conta).first, .cotizar)
+        let obra: [CoreExtraModule] = [.cotizaciones, .viaticos, .herramientas, .vehiculos]
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: obra, puesto: .obra),
+            [.pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina]
+        )
+        // Cotizar no se le quita: sigue en «Editar».
+        XCTAssertTrue(Reglas.accesosDisponibles(extras: obra, puesto: .obra).contains(.cotizar))
+    }
+
     func testAQuienAtiendeViaticosYVehiculosLeSalePrimeroLoQueAtiende() {
         let liz: [CoreExtraModule] = [.viaticos, .vehiculos, .almacen, .herramientas]
         XCTAssertEqual(
-            Reglas.accesosEfectivos(guardados: nil, extras: liz, gestora: true),
+            Reglas.accesosEfectivos(guardados: nil, extras: liz, puesto: .gestora),
             [.depositarViaticos, .verVehiculos, .pedirMaterial, .registrarViatico]
         )
         XCTAssertFalse(Reglas.accesosDisponibles(extras: liz).contains { $0 == .depositarViaticos || $0 == .verVehiculos })
