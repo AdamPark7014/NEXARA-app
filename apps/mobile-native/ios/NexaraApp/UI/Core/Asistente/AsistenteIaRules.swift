@@ -873,6 +873,13 @@ enum AsistenteIaRules {
         return nueva
     }
 
+    /// El lugar con el número de la sucursal, para comprobar que es la que dijeron.
+    static func lugarConNumero(_ propuesta: AsistentePropuesta) -> String? {
+        guard let lugar = propuesta.lugar else { return nil }
+        guard let numero = textoONada(propuesta.payload["branchNumber"]?.stringValue) else { return lugar }
+        return "\(lugar) · \(numero)"
+    }
+
     /// Una sucursal registrada (nil = sin lugar).
     static func conSucursal(_ propuesta: AsistentePropuesta, _ sucursal: AsistenteSucursal?) -> AsistentePropuesta {
         if let sucursal, sucursal.id == propuesta.sucursalId { return propuesta }

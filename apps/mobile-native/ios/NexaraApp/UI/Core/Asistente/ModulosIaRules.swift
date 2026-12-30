@@ -28,6 +28,9 @@ enum ModulosIaRules {
         return q.entrada == "texto" || q.opciones.isEmpty ? .texto : .opciones
     }
 
+    /// Con una sola opción lo normal es escribir otra cosa: el campo ya sale abierto, sin tocar «Otra respuesta».
+    static func campoAbierto(_ q: AsistentePregunta) -> Bool { entrada(de: q) == .opciones && q.opciones.count == 1 }
+
     static func titulo(de q: AsistentePregunta) -> String { q.titulo ?? titulos[q.clave] ?? "Dato" }
 
     /// Lo contestado sin espacios de más; vacío si la saltó o no ha llegado.

@@ -80,7 +80,7 @@ internal fun ModulosDePreguntas(
     val varias = preguntas.size > 1
     val entrada = ModulosIaRules.entradaDe(q)
     val dicha = respuestas[clave].orEmpty()
-    val escribeOtra = entrada == ModulosIaRules.OPCIONES && (otra == clave || (dicha.isNotEmpty() && dicha !in q.opciones))
+    val escribeOtra = entrada == ModulosIaRules.OPCIONES && (otra == clave || ModulosIaRules.campoAbierto(q) || (dicha.isNotEmpty() && dicha !in q.opciones))
     val contestada = ModulosIaRules.estaContestada(q, respuestas)
     val esFinal = ModulosIaRules.esFinal(preguntas, n, respuestas)
 

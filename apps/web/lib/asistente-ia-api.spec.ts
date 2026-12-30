@@ -7,6 +7,7 @@ import {
   altaRapidaCliente,
   areaPorCliente,
   bloqueos,
+  lugarConNumero,
   clienteDeSeccion,
   seccionDeAlta,
   clientePendiente,
@@ -388,6 +389,13 @@ describe("asistente IA en la pizarra", () => {
         {},
       ),
     ).not.toContain("Indica por qué cambias el tiempo estimado.");
+  });
+
+  it("la tarjeta enseña el número de la sucursal; un lugar escrito a mano queda igual", () => {
+    expect(lugarConNumero("Lago Azul", { branchName: "Lago Azul", branchNumber: "611" })).toBe("Lago Azul · 611");
+    expect(lugarConNumero("611", { branchName: "Lago Azul", branchNumber: "611" })).toBe("Lago Azul · 611");
+    expect(lugarConNumero("Bodega", { branchName: "Bodega" })).toBe("Bodega");
+    expect(lugarConNumero("", { branchNumber: "611" })).toBe("");
   });
 
   it("pasosEquipo suma ayudantes y respeta el cupo del despacho", () => {

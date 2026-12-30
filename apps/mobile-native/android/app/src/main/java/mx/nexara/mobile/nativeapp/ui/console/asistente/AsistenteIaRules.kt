@@ -388,6 +388,12 @@ object AsistenteIaRules {
     fun nombreConNumero(s: SucursalOpcionDto): String =
         s.branchNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { "${s.nombre} · $it" } ?: s.nombre
 
+    /** El renglón del lugar, con el número de la sucursal para comprobar que es la que dijeron. */
+    fun textoLugar(p: Propuesta): String? {
+        val numero = if (p.sucursalElegida != null) p.sucursalElegida.branchNumber else p.payload["branchNumber"]?.toString().takeIf { !lugarCambiado(p) }
+        return p.lugar?.let { l -> numero?.trim()?.takeIf { it.isNotEmpty() }?.let { "$l · $it" } ?: l }
+    }
+
     /** El renglón Proyecto sale si el tipo lo pide, si ya hay uno, si se preguntó o si el cliente tiene proyectos. */
     fun muestraProyecto(p: Propuesta, proyectos: List<ProyectoOpcionDto>): Boolean =
         llevaProyecto(p) || p.proyectoId != null || p.unico == null && (p.preguntas.any { it.clave == "proyecto" } ||

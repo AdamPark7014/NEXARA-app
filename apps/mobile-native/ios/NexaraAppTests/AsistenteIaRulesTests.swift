@@ -1266,9 +1266,11 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertNil(cuerpo["trasladoMin"])
         XCTAssertNil(cuerpo["trasladoModo"])
         XCTAssertEqual(cuerpo["tipoClave"]?.stringValue, "proyectos.instalacion")
+        XCTAssertEqual(AsistenteIaRules.lugarConNumero(AsistenteIaRules.conSucursal(tarjeta, sucursales[1])), "Campus Sur · 2")
         // Un lugar escrito a mano.
         cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conLugar(tarjeta, " Bodega 3 "))
         XCTAssertEqual(cuerpo["branchName"]?.stringValue, "Bodega 3")
+        XCTAssertEqual(AsistenteIaRules.lugarConNumero(AsistenteIaRules.conLugar(tarjeta, " Bodega 3 ")), "Bodega 3")
         XCTAssertNil(cuerpo["destino"])
         // Quitar el proyecto a mano quita también el propuesto.
         cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conProyectoElegido(tarjeta, nil))

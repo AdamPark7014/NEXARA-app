@@ -7,7 +7,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { Button, Input, Textarea } from "@/components/base";
 import type { PreguntaAsistente } from "@/lib/asistente-ia-api";
-import { claveDePregunta, componerRespuestas, entradaDe, estaContestada, omitidasDe, sePuedeMandar, siguientePregunta, tituloDe, tituloDeFaltantes, type Respuestas } from "@/lib/asistente-ia-modulos";
+import { campoAbierto, claveDePregunta, componerRespuestas, entradaDe, estaContestada, omitidasDe, sePuedeMandar, siguientePregunta, tituloDe, tituloDeFaltantes, type Respuestas } from "@/lib/asistente-ia-modulos";
 import s from "./ModulosDePreguntas.module.css";
 
 const CANTIDADES = [1, 2, 4, 8, 16];
@@ -46,7 +46,7 @@ export default function ModulosDePreguntas({ preguntas, deQuien, ocupado, titulo
   const varias = preguntas.length > 1;
   const entrada = entradaDe(q);
   const dicha = respuestas[clave] ?? "";
-  const escribeOtra = entrada === "opciones" && (otra === clave || Boolean(dicha && !q.opciones.includes(dicha)));
+  const escribeOtra = entrada === "opciones" && (otra === clave || campoAbierto(q) || Boolean(dicha && !q.opciones.includes(dicha)));
   const poner = (valor: string | null): Respuestas => {
     const sig = { ...respuestas, [clave]: valor };
     setRespuestas(sig);
@@ -124,7 +124,7 @@ export default function ModulosDePreguntas({ preguntas, deQuien, ocupado, titulo
             {escribeOtra ? (
               <div className={s.otra}>
                 <Input
-                  autoFocus
+                  autoFocus={otra === clave}
                   value={q.opciones.includes(dicha) ? "" : dicha}
                   maxLength={300}
                   disabled={ocupado}

@@ -154,9 +154,11 @@ export const preguntaTienda = (cliente: string, dicho: string | null, posibles: 
   titulo: 'Sucursal',
   texto: posibles.length
     ? `${dicho ? `¿Cuál sucursal de ${cliente} es «${dicho}»` : `¿A qué sucursal de ${cliente} van`}: ${lista(posibles.slice(0, 6))}${posibles.length > 6 ? ' u otra' : ''}?${posibles.length > 6 ? ' También puedes escribir su número.' : ''}`
-    : `${dicho ? `No encontré «${dicho}» entre las sucursales de ${cliente}. ` : ''}¿A qué sucursal de ${cliente} van? Escribe su número o su nombre.`,
+    : dicho
+      ? `No encontré «${dicho}» entre las sucursales de ${cliente}. ¿A cuál van?`
+      : `¿A qué sucursal de ${cliente} van?`,
   opciones: [...posibles.slice(0, 6), NO_ES_TIENDA],
-  ejemplo: 'Número o nombre de la sucursal',
+  ejemplo: 'su número o su nombre',
   obligatoria,
 });
 

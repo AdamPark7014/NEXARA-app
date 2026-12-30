@@ -224,7 +224,7 @@ struct ModulosDePreguntas: View {
 
     private func escribeOtra(_ q: AsistentePregunta) -> Bool {
         let dicha = escrita(q)
-        return ModulosIaRules.entrada(de: q) == .opciones && (otra == q.id || (!dicha.isEmpty && !q.opciones.contains(dicha)))
+        return ModulosIaRules.entrada(de: q) == .opciones && (otra == q.id || ModulosIaRules.campoAbierto(q) || (!dicha.isEmpty && !q.opciones.contains(dicha)))
     }
 
     private func poner(_ valor: String, en q: AsistentePregunta) {

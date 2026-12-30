@@ -1118,3 +1118,7 @@ export function sumarAlEquipo(token: string, activityId: number, paso: PasoEquip
     body: JSON.stringify(paso),
   });
 }
+
+/** «Lago Azul · 611»: con el número se comprueba que es la que dijeron. Un lugar escrito a mano queda igual. */
+export const lugarConNumero = (lugar: string, payload: { branchName?: unknown; branchNumber?: unknown }): string =>
+  lugar && payload.branchNumber ? `${String(payload.branchName ?? lugar)} · ${String(payload.branchNumber)}` : lugar;

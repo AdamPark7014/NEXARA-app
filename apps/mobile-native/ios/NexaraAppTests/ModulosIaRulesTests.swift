@@ -21,6 +21,10 @@ final class ModulosIaRulesTests: XCTestCase {
         // Si dice «opciones» pero no trae ninguna, se escribe.
         let vacia = AsistentePregunta(clave: "otra", texto: "¿?", opciones: [], obligatoria: true, indices: [0], entrada: "opciones")
         XCTAssertEqual(ModulosIaRules.entrada(de: vacia), .texto)
+        // Con una sola opción, el campo para escribir ya sale abierto.
+        XCTAssertTrue(ModulosIaRules.campoAbierto(lugar))
+        XCTAssertFalse(ModulosIaRules.campoAbierto(sistema))
+        XCTAssertFalse(ModulosIaRules.campoAbierto(cantidad))
         XCTAssertEqual(ModulosIaRules.titulo(de: lugar), "Lugar")
         XCTAssertEqual(ModulosIaRules.titulo(de: vacia), "Dato")
     }

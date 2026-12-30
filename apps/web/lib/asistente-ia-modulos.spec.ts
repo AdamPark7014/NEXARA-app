@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PreguntaAsistente } from "@/lib/asistente-ia-api";
-import { claveDePregunta, componerRespuestas, entradaDe, omitidasDe, sePuedeMandar, siguientePregunta, tituloDeFaltantes } from "./asistente-ia-modulos";
+import { campoAbierto, claveDePregunta, componerRespuestas, entradaDe, omitidasDe, sePuedeMandar, siguientePregunta, tituloDeFaltantes } from "./asistente-ia-modulos";
 
 const q = (x: Partial<PreguntaAsistente>): PreguntaAsistente => ({ clave: "lugar", texto: "¿Dónde?", opciones: [], obligatoria: true, indices: [0], ...x });
 const LUGAR = q({ texto: "¿A qué sucursal?", opciones: ["Norte", "Sur"] });
@@ -42,5 +42,10 @@ describe("los módulos de «Asignar con IA»", () => {
   it("una API anterior no dice cómo se contesta", () => {
     expect(entradaDe(LUGAR)).toBe("opciones");
     expect(entradaDe(q({ clave: "que" }))).toBe("texto");
+  });
+
+  it("con una sola opción, el campo para escribir ya sale abierto", () => {
+    expect(campoAbierto(q({ opciones: ["No es en una tienda"] }))).toBe(true);
+    expect([LUGAR, CUANTOS, q({})].map(campoAbierto)).toEqual([false, false, false]);
   });
 });

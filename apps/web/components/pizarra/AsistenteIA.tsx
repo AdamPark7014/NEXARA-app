@@ -101,6 +101,7 @@ import {
   clienteDePropuesta,
   dudaPendiente,
   lugarCambiado,
+  lugarConNumero,
   sistemaEfectivo,
   textoAclarado,
   textoTraslado,
@@ -1457,7 +1458,7 @@ function Contenido({
           const renglonLugar = (
                 <Renglon
                   etiqueta="Sucursal o lugar"
-                  valor={lugar || <span className={s.vacio}>{sinLugar ? "Elige a dónde van" : "Sin lugar"}</span>}
+                  valor={lugarConNumero(lugar, payload) || <span className={s.vacio}>{sinLugar ? "Elige a dónde van" : "Sin lugar"}</span>}
                   nota={!lugarCambiado(p, aj) && corrLugar ? textoCorreccion(corrLugar) : undefined}
                   abierto={abierto("lugar") || sinLugar}
                   obligado={sinLugar}

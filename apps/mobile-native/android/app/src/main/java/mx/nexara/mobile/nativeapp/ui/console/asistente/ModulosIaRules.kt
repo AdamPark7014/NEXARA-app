@@ -28,6 +28,9 @@ object ModulosIaRules {
         else -> OPCIONES
     }
 
+    /** Con una sola opción lo normal es escribir otra cosa: el campo ya sale abierto, sin tocar «Otra respuesta». */
+    fun campoAbierto(q: Pregunta): Boolean = entradaDe(q) == OPCIONES && q.opciones.size == 1
+
     fun tituloDe(q: Pregunta): String = q.titulo ?: titulos[q.clave] ?: "Dato"
 
     private fun limpia(r: String?): String = r.orEmpty().trim().replace(Regex("""\s+"""), " ")

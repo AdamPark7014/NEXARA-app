@@ -13,6 +13,9 @@ export const claveDePregunta = (q: Pick<PreguntaAsistente, "clave" | "texto">): 
 /** Cómo se contesta. Una API anterior no lo dice: con opciones se toca, sin ellas se escribe. */
 export const entradaDe = (q: PreguntaAsistente): EntradaPregunta => q.entrada ?? (q.opciones.length ? "opciones" : "texto");
 
+/** Con una sola opción lo normal es escribir otra cosa: el campo ya sale abierto, sin tocar «Otra respuesta». */
+export const campoAbierto = (q: PreguntaAsistente): boolean => entradaDe(q) === "opciones" && q.opciones.length === 1;
+
 const TITULOS: Partial<Record<PreguntaAsistente["clave"], string>> = {
   que: "Qué se hace", quien: "Quién lo hace", cliente: "Cliente", proyecto: "Proyecto", lugar: "Lugar", dias: "Días",
 };

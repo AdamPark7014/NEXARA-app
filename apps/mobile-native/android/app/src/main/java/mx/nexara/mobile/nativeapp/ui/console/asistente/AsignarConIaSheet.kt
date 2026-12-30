@@ -940,7 +940,7 @@ internal fun TarjetaPropuesta(
                 if (conRenglonLugar) {
                     NxFila(
                         principal = "Sucursal o lugar",
-                        secundario = p.lugar ?: AsistenteIaRules.porElegir(p, "lugar"),
+                        secundario = AsistenteIaRules.textoLugar(p) ?: AsistenteIaRules.porElegir(p, "lugar"),
                         onClick = if (bloqueada) null else ({ selector = Selector.Lugar }),
                         separador = p.sistema != null || traslado != null,
                     )

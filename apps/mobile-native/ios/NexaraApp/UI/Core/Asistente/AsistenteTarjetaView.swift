@@ -369,9 +369,11 @@ struct AsistenteTarjeta: View {
     }
 
     private var textoLugar: String {
-        guard let lugar = propuesta.lugar else { return AsistenteIaRules.porElegir(propuesta, "lugar") }
+        guard let lugar = propuesta.lugar, let conNumero = AsistenteIaRules.lugarConNumero(propuesta) else { return AsistenteIaRules.porElegir(propuesta, "lugar") }
         // Con traslado, la dirección ya va en su renglón.
-        return propuesta.traslado == nil ? AsistenteIaRules.conDireccion(lugar, propuesta.lugarDireccion) : lugar
+        guard propuesta.traslado == nil else { return conNumero }
+        let completo = AsistenteIaRules.conDireccion(lugar, propuesta.lugarDireccion)
+        return completo.hasPrefix(lugar) ? conNumero + completo.dropFirst(lugar.count) : completo
     }
 
     private var textoCuando: String {

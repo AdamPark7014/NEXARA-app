@@ -22,6 +22,10 @@ class ModulosIaRulesTest {
         assertEquals("texto", ModulosIaRules.entradaDe(lugar.copy(opciones = emptyList())))
         // Si dice «opciones» pero no trae ninguna, se escribe.
         assertEquals("texto", ModulosIaRules.entradaDe(sistema.copy(opciones = emptyList())))
+        // Con una sola opción, el campo para escribir ya sale abierto.
+        assertTrue(ModulosIaRules.campoAbierto(lugar))
+        assertFalse(ModulosIaRules.campoAbierto(sistema))
+        assertFalse(ModulosIaRules.campoAbierto(cantidad))
         assertEquals("Lugar", ModulosIaRules.tituloDe(lugar))
         assertEquals("Dato", ModulosIaRules.tituloDe(lugar.copy(clave = "otra")))
     }

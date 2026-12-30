@@ -312,5 +312,8 @@ class AsistenteIaRulesTest {
         val tienda = mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto(id = 1L, nombre = "Lago Azul", clientId = 75L, branchNumber = "611")
         assertEquals("Lago Azul · 611", AsistenteIaRules.nombreConNumero(tienda))
         assertEquals("Lago Azul", AsistenteIaRules.nombreConNumero(tienda.copy(branchNumber = " ")))
+        val p = propuesta()
+        assertEquals("Lago Azul · 611", AsistenteIaRules.textoLugar(p.copy(lugar = "Lago Azul", sucursalElegida = tienda)))
+        assertEquals("Bodega 3", AsistenteIaRules.textoLugar(p.copy(lugar = "Bodega 3", sucursalElegida = null, payload = p.payload + ("branchNumber" to "611"))))
     }
 }
