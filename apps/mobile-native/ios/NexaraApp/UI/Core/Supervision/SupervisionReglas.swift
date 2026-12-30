@@ -332,7 +332,7 @@ enum SupervisionReglas {
         n == 1 ? "Se quita la actividad que no has mandado." : "Se quitan las \(n) actividades que no has mandado."
     }
 
-    static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Tu día" : "Tu gente" }
+    static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Tu plan" : "Tu gente" }
 
     static func pie(deGente gente: [GenteDelDia], yo: Int?) -> String {
         soloYo(gente, yo: yo) ? "No tienes gente a cargo. Puedes planear lo tuyo." : resumen(deGente: gente)

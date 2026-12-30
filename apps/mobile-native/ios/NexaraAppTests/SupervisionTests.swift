@@ -151,7 +151,7 @@ final class SupervisionTests: XCTestCase {
         XCTAssertEqual(SupervisionReglas.titulo(deGente: gente, yo: 1), "Tu gente")
         XCTAssertEqual(SupervisionReglas.pie(deGente: gente, yo: 1), "1 de 3 sin nada para ese día")
         let sola = SupervisionReglas.gente(EquipoSupervision(equipo: [PersonaSupervision(id: 1, nombre: "Ana")]), [])
-        XCTAssertEqual(SupervisionReglas.titulo(deGente: sola, yo: 1), "Tu día")
+        XCTAssertEqual(SupervisionReglas.titulo(deGente: sola, yo: 1), "Tu plan")
         XCTAssertEqual(SupervisionReglas.pie(deGente: sola, yo: 1), "No tienes gente a cargo. Puedes planear lo tuyo.")
         XCTAssertEqual(SupervisionReglas.yaTiene(2, equipo), "Ese día ya tiene: Revisar NVR.")
         XCTAssertNil(SupervisionReglas.yaTiene(nil, equipo))

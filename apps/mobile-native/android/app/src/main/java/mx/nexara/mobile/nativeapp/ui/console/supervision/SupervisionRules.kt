@@ -287,7 +287,7 @@ object SupervisionRules {
     fun avisoDeVaciar(n: Int): String =
         if (n == 1) "Se quita la actividad que no has mandado." else "Se quitan las $n actividades que no has mandado."
 
-    fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Tu día" else "Tu gente"
+    fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Tu plan" else "Tu gente"
 
     fun pieDeGente(gente: List<GenteDelDia>, yo: Long?): String =
         if (soloYo(gente, yo)) "No tienes gente a cargo. Puedes planear lo tuyo." else resumenDeGente(gente)

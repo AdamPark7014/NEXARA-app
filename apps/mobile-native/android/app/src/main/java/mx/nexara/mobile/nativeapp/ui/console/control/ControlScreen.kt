@@ -196,7 +196,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                     is ControlRules.Bloque.Listo -> {
                         val a = ControlRules.atoradas(b.datos)
                         NxGrupo(pie = ControlRules.explicacionAvisos(a), vidrio = true) {
-                            if (a.grupos.isEmpty()) NxFilaMaqueta("Ninguna pasó de su plazo")
+                            if (a.grupos.isEmpty()) NxFilaMaqueta("Ninguna aprobación detenida")
                             a.grupos.forEachIndexed { i, g ->
                                 val plazo = ControlRules.plazo(g.masVieja, a.horasAviso, a.horasSuperior)
                                 FilaDeControl(

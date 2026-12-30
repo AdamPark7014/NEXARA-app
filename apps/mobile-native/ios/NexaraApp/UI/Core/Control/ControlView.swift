@@ -280,7 +280,7 @@ struct ControlView: View {
 
     private func atoradas(_ a: ControlRules.Atoradas) -> some View {
         NxAgrupada(pie: ControlRules.explicacionAvisos(a), vidrio: true) {
-            if a.grupos.isEmpty { NxFilaMaqueta(.ninguna, titulo: "Ninguna pasó de su plazo") { EmptyView() } }
+            if a.grupos.isEmpty { NxFilaMaqueta(.ninguna, titulo: "Ninguna aprobación detenida") { EmptyView() } }
             ForEach(Array(a.grupos.enumerated()), id: \.element.id) { i, g in
                 if i > 0 { NxAgrupadaDivisor() }
                 let plazo = ControlRules.plazo(masVieja: g.masVieja, horasAviso: a.horasAviso, horasSuperior: a.horasSuperior)

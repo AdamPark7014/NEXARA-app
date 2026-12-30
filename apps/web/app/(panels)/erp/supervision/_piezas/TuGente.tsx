@@ -34,7 +34,7 @@ export default function TuGente({
   return (
     <div className={s.panel}>
       <header className={s.texto}>
-        <h2 className={s.titulo}>{soloYo ? "Tu día" : "Tu gente"} el {diaDe(fecha)}</h2>
+        <h2 className={s.titulo}>{soloYo ? "Tu plan" : "Tu gente"} el {diaDe(fecha)}</h2>
         <p className={s.pista}>
           {soloYo
             ? "No tienes gente a cargo. Puedes planear lo tuyo."
