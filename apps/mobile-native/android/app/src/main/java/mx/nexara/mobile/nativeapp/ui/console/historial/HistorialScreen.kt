@@ -82,6 +82,9 @@ const val HISTORIAL_TIPO_PROYECTO = "OperationalProject"
 /** Clave del tipo para un vehículo de la flotilla (`expediente/VehicleAsset/:id`). */
 const val HISTORIAL_TIPO_VEHICULO = "VehicleAsset"
 
+/** Clave del API para los gastos administrativos. */
+const val HISTORIAL_TIPO_GASTO = "Expense"
+
 /**
  * Historial de un registro, en el teléfono: filtros Todo · Cambios · Notas, entradas por día
  * (quién, qué cambió y cómo estaba antes) y, abajo, el campo para dejar una nota.

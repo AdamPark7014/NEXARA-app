@@ -85,4 +85,9 @@ final class GastosTextoTests: XCTestCase {
         XCTAssertEqual(GastosRules.faltaParaReporte(desde: "2026-12-25", hasta: "2026-12-01"), "La primera fecha va antes que la segunda.")
         XCTAssertNil(GastosRules.faltaParaReporte(desde: "2026-12-01", hasta: "2026-12-01"))
     }
+
+    func testElFolioDiceSiEsLaReferenciaOLaPoliza() {
+        XCTAssertEqual(GastosRules.etiquetaDeFolio(Gasto(idServidor: 1, contabilidadRef: "GAS-1-2026-12-29")), "Referencia")
+        XCTAssertEqual(GastosRules.etiquetaDeFolio(Gasto(idServidor: 1, contabilidadRef: "JE-2026-0004")), "Póliza")
+    }
 }

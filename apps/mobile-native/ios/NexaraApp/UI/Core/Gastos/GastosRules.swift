@@ -375,6 +375,11 @@ enum GastosRules {
         .joined(separator: " · ")
     }
 
+    /// «GAS-…» es la referencia con que se aprobó; al pagarse, la API pone en su lugar el folio de la póliza.
+    static func etiquetaDeFolio(_ gasto: Gasto) -> String {
+        noVacio(gasto.contabilidadRef)?.hasPrefix("GAS-") == true ? "Referencia" : "Póliza"
+    }
+
     /// Folio de la póliza. `nil` mientras el API no lo haya escrito.
     static func referenciaTexto(_ gasto: Gasto) -> String? {
         noVacio(gasto.contabilidadRef).map { "Ref. \($0)" }

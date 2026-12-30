@@ -74,4 +74,10 @@ class GastosPresentacionTest {
         assertEquals("Revisar", GastosRules.accionVisible(pendiente, puedeDecidir = true, motivoNoAutorizar = "x"))
         assertEquals("Aprobar", GastosRules.accionVisible(pendiente, puedeDecidir = true, motivoNoAutorizar = null))
     }
+
+    @Test
+    fun `el folio dice si es la referencia o la poliza`() {
+        assertEquals("Referencia", GastosRules.etiquetaDeFolio(GastoDto(id = 1, contabilidadRef = "GAS-1-2026-12-29")))
+        assertEquals("Póliza", GastosRules.etiquetaDeFolio(GastoDto(id = 1, contabilidadRef = "JE-2026-0004")))
+    }
 }

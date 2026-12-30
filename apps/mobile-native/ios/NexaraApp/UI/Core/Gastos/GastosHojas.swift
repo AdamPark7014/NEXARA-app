@@ -41,6 +41,7 @@ struct HojaDeGasto: View {
     /// Contabilidad o dirección regresan la decisión (20-12-2026), si la API dice que sí.
     @State private var regresando = false
     @State private var confirmandoBorrar = false
+    @State private var viendoHistorial = false
     /// «Marcar pagado» puede llevar el comprobante del pago (el PDF o la imagen de la transferencia): opcional.
     @State private var comprobante: ComprobanteAdjunto?
     @State private var camaraComprobante = false
@@ -243,6 +244,30 @@ struct HojaDeGasto: View {
                 }
             }
 
+            // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
+            if let id = gasto.idServidor, !pidiendoMotivo {
+                Button { viendoHistorial = true } label: { HistorialEnlaceTarjeta() }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("gasto-historial")
+                    .sheet(isPresented: $viendoHistorial) {
+                        NavigationStack {
+                            ExpedienteHistorialView(
+                                tipo: "Expense",
+                                registroId: id,
+                                encabezado: GastosRules.conceptoTexto(gasto),
+                                etiquetaRegistro: "este gasto"
+                            )
+                            .nxBrandNavBar(title: "Historial")
+                            .toolbar {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button("Cerrar") { viendoHistorial = false }
+                                        .tint(NxColors.brandText)
+                                }
+                            }
+                        }
+                    }
+            }
+
             if gasto.idServidor != nil, gasto.puedeRegresar?.regresar == true {
                 NxSecondaryButton(
                     RegresarDecisionRules.boton(reabrirPago: gasto.puedeRegresar?.reabrirPago == true),
@@ -299,8 +324,7 @@ struct HojaDeGasto: View {
             ("Categoría", GastosRules.categoriaTexto(gasto)),
             ("De quién", GastosRules.solicitanteTexto(gasto)),
             ("Se repite cada mes", gasto.esRecurrente == true ? "Sí" : nil),
-            // El folio de la póliza solo existe cuando el API ya lo escribió.
-            ("Folio contable", gasto.contabilidadRef),
+            (GastosRules.etiquetaDeFolio(gasto), gasto.contabilidadRef),
         ]
         return candidatos.compactMap { (par: (String, String?)) -> (etiqueta: String, valor: String)? in
             guard let texto = par.1?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty else { return nil }

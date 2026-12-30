@@ -37,9 +37,10 @@
   - Unidad apartada que nadie recoge: dice «Sin recoger» en todas las listas y tras 15 minutos de gracia; dirección veía «No la ha recogido» al minuto uno (Android e iOS).
   - Capturas: el perfil de ventas de prueba mezclaba a dos personas. Ahora `administracion.ventas` es de campo y lleva herramientas y almacén, y `daniela.hernandez` es la encargada comercial, con los roles que tienen de verdad. Son 12 perfiles. Semilla sin correr.
   - iPad: las hojas que se abren en el panel derecho llevan el título a la izquierda, como los demás detalles, y una equis para salir; antes, título al centro y «Cancelar» o «Cerrar». Android ya lo hacía; iPhone y web, sin cambio.
+  - Ficha de un gasto (Android e iOS): abre su historial (quién lo pidió, aprobó y pagó, y cuándo; el servidor ya lo guardaba) y el folio dice «Referencia» o «Póliza»; se veía cambiar de GAS-… a JE-… sin explicación. Web: no se tocó.
   - Calificación con capturas nuevas (sobre la doceava): iPhone 8.1 (antes 7.3), iPad 7.7 (antes 7.3).
   - Sin cambio, a propósito: «la jornada se pierde al pasar la medianoche» en capturas. En producción todo se cierra a las 23:30; solo toca a un turno de noche, en el mapa y el perfil. Capturar lejos de esa hora.
-  - Pruebas: API `me/que-sigue` 40, supervisión 45 y `mis-vehiculos` en verde; web `vehiculos-prestamos` 10. Las de Android e iOS, escritas sin correr.
+  - Pruebas: API `me/que-sigue` 40, supervisión 45 y `mis-vehiculos` en verde; web `vehiculos-prestamos` 10. Android compilado en la PC, 3208 pruebas en verde. Las de iOS, escritas sin correr (solo la revisión de estructura).
 - **2026-12-30 03:28 UTC · claude-code · hilo «Asignar con IA»: la pregunta «Sucursal», revisada en pantalla.** SIN DESPLEGAR. Sin migraciones.
   - Si la única opción es «No es en una tienda», el campo para escribir el número o el nombre ya sale abierto (regla `campoAbierto`; también vale para «Sin traslado»). La tarjeta dice «nombre · número». API, web, Android e iPhone.
   - Web: el mensaje propio pasa de 12 a 14 px en tableta y computadora; el campo no ofrece autollenado.

@@ -449,6 +449,10 @@ object GastosRules {
         if (row.esRecurrente == true) "Recurrente" else null,
     ).joinToString(" · ")
 
+    /** «GAS-…» es la referencia con que se aprobó; al pagarse, la API pone en su lugar el folio de la póliza. */
+    fun etiquetaDeFolio(row: GastoDto): String =
+        if (row.contabilidadRef?.trim()?.startsWith("GAS-") == true) "Referencia" else "Póliza"
+
     /** Folio de la póliza. `null` mientras el API no lo haya escrito: no se inventa. */
     fun referenciaTexto(row: GastoDto): String? =
         row.contabilidadRef?.trim()?.ifEmpty { null }?.let { "Ref. $it" }

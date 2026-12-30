@@ -11,6 +11,9 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_GASTO
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -205,8 +208,7 @@ internal fun HojaDeGasto(
                 if (nombre.isNotEmpty()) NxRenglonFicha("Actividad", nombre, onClick = LocalAbrirFicha.current.actividad.con(a.id))
             }
             DatoDeGasto("Se repite cada mes", if (gasto.esRecurrente == true) "Sí" else null)
-            // El folio de la póliza solo existe cuando el API ya lo escribió.
-            DatoDeGasto("Folio contable", gasto.contabilidadRef?.trim()?.ifEmpty { null })
+            DatoDeGasto(GastosRules.etiquetaDeFolio(gasto), gasto.contabilidadRef?.trim()?.ifEmpty { null })
         }
 
         if (!rechaza) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,6 +258,17 @@ internal fun HojaDeGasto(
             )
         } else if (id != null) {
             GastosRules.quienSigue(gasto)?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
+        }
+
+        // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
+        if (id != null && !rechaza) {
+            var historial by remember(id) { mutableStateOf(false) }
+            HistorialEntrada(onAbrir = { historial = true })
+            if (historial) {
+                NxSheet(onDismiss = { historial = false }, titulo = "Historial", desplazable = false) {
+                    HistorialScreen(tipo = HISTORIAL_TIPO_GASTO, registroId = id, referencia = GastosRules.conceptoTexto(gasto), sujeto = "este gasto")
+                }
+            }
         }
 
         if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {
