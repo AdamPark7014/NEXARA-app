@@ -175,7 +175,7 @@ struct NxBarraSuperiorEscritorio: View {
                 Button(action: onInicio) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
+                        .foregroundStyle(NxColors.brandText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

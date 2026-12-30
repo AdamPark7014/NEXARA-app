@@ -11,31 +11,6 @@ import SwiftUI
 // Aplicada a Viáticos, Gastos, Proyectos y Herramientas (Ola 1), a Cotizaciones, Vehículos, Nómina y Desempeño (Ola 2) y a
 // Almacén y Aprobaciones (Ronda 3).
 
-enum NxModuloCompacto {
-    /// Claves (`CoreExtraModule.rawValue`) de los módulos cuya raíz ya sigue la receta y por eso abre con título grande.
-    /// Los demás siguen con la barra compacta hasta que se conviertan (un título grande sobre una pantalla que apila su
-    /// cabecera fuera del scroll no se encoge y se come ~50 pt para siempre).
-    static let conTituloGrande: Set<String> = [
-        CoreExtraModule.viaticos.rawValue,
-        CoreExtraModule.gastos.rawValue,
-        CoreExtraModule.proyectos.rawValue,
-        CoreExtraModule.herramientas.rawValue,
-        // Ola 2 (19-12-2026):
-        CoreExtraModule.cotizaciones.rawValue,
-        CoreExtraModule.vehiculos.rawValue,
-        CoreExtraModule.pagosEmpleados.rawValue,
-        CoreExtraModule.kpisEquipo.rawValue,
-        // Ronda 3 (19-12-2026): sus pestañas ya van fijas (`nxEncabezadoFijo`) o no existen; el título deja de ser el compacto
-        // con ícono que ningún otro módulo usaba.
-        CoreExtraModule.almacen.rawValue,
-        CoreExtraModule.aprobaciones.rawValue,
-        CoreExtraModule.facturas.rawValue,
-        CoreExtraModule.reuniones.rawValue,
-    ]
-
-    static func usaTituloGrande(_ clave: String) -> Bool { conTituloGrande.contains(clave) }
-}
-
 /// Una cifra de la franja de arriba («$297,134.00» y debajo «Por cerrar · MXN»). `valor` va ya escrito.
 struct NxCifraCompacta: Identifiable {
     let id: String

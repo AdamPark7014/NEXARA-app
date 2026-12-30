@@ -217,8 +217,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
     /// Clave del módulo (`ModulosRules`): su ícono en un cuadro de su color junto al título (capataz 13-12) y, desde la
     /// Ola 1, su tinta en toda la pantalla (`nxAcentoModulo`).
     let modulo: String?
-    /// `true` = título GRANDE nativo (raíz de un módulo). También lo usan, sin pedirlo, los módulos de
-    /// `NxModuloCompacto.conTituloGrande`. `false` = barra compacta de pantallas de detalle y formularios.
+    /// `true` = título GRANDE (raíz de una pestaña). También lo lleva, sin pedirlo, toda pantalla con `modulo`. `false` = barra compacta de pantallas de detalle y formularios.
     let grande: Bool
     @Environment(\.nxOpenNotifications) private var openNotifications
     @Environment(\.nxAcentoModulo) private var acentoHeredado
@@ -238,8 +237,8 @@ private struct NxBrandNavBarModifier: ViewModifier {
 
     private var tituloGrande: Bool {
         guard estilo == .core else { return false }
-        if grande { return true }
-        return modulo.map { NxModuloCompacto.usaTituloGrande($0) } ?? false
+        // Toda raíz de módulo se ve igual: título de 23 y barra que solo se vuelve sólida al desplazar.
+        return grande || modulo != nil
     }
 
     /// Una pantalla de detalle o formulario (apilada, no raíz de módulo) no lleva barra inferior: el contenido manda.

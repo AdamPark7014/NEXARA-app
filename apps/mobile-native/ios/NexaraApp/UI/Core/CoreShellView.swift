@@ -701,9 +701,10 @@ struct CoreShellView: View {
             Button { overlay = nil } label: {
                 Image(systemName: "chevron.backward")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(NxColors.fg)
+                    // El verde de todas las flechas de volver.
+                    .foregroundStyle(NxColors.brandText)
             }
-            .tint(NxColors.fg)
+            .tint(NxColors.brandText)
             .accessibilityLabel("Cerrar")
         }
     }
