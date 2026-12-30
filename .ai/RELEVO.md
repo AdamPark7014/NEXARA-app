@@ -19,7 +19,8 @@
   - Al tocar una sucursal salen arriba Llamar, WhatsApp y Cómo llegar (solo con el dato; piezas comunes `ContactoBarra` y `NxContactoAcciones`) y «Levantar ticket aquí», con la sucursal ya elegida. No se ofrece si está sin servicio o el cliente está archivado. La hoja se titula «Sucursal».
   - Al buscar una sucursal se quita el nombre del cliente para que quepan más con el teclado abierto.
   - Verificado: SIN COMPILAR y SIN VER en pantalla; pruebas nuevas de `paraMapa` sin correr (la laptop tenía 1.3 GB de RAM libre). Lo compila la CI.
-  - Plataformas: Web pendiente (llamar y levantar desde la sucursal) · API no aplica · Android e iOS hechos, falta compilar.
+  - Web: la dirección abre el mapa, el teléfono llama y «Ticket» abre el alta con la sucursal elegida; al buscar en teléfono se quita la cabecera. 19 pruebas de Servicios y tsc en verde; visto a 390/820/1536; capataz rápido: ticket 10, sucursales 9.9 (solo el título de 40 px de la maqueta).
+  - Plataformas: Web hecha · API no aplica · Android e iOS hechos, falta compilar.
 - **2026-12-30 21:15 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO 13c3fdc36: plataforma completa (API y web).** OK de Adam a las 21:12 UTC (tarjeta «Sí, publicar», para esa versión).
   - Producción pasó de `5aab91ee` a `13c3fdc36`, con `deploy/publicar.sh --imagenes ghcr.io/adampark7014 --migraciones … --docker 97b4dab4…`. Primera publicación con imágenes armadas en GitHub (corrida 52813418067), sin compilar en el servidor: 1 min 11 s, sin corte, 0 errores en 5 minutos.
   - Migraciones corridas: `20261228010000_chat_miembros_retirados`, `20261228060000_chat_stickers`, `20261230050000_ia_interpretaciones`. Las tres solo crean tablas. **NO incluye** lo que main tiene después de `13c3fdc36` (bloque 18 y su migración `20261230172000_gasto_datos_del_pago`).
