@@ -3,7 +3,6 @@ import {
   conUnSoloActual,
   diaDelHecho,
   diasDesde,
-  faltaDeProyecto,
   medioProbableDeAceptacion,
   motivoDePerdida,
   pasosDeFacturaYCobro,
@@ -135,7 +134,7 @@ describe("siguiente paso del proyecto", () => {
     };
     expect(siguientePasoDeProyecto({ ...PROYECTO, activities: [{}, {}], resumen: { completitud } })).toEqual({
       titulo: "Siguiente paso: completar el plan",
-      texto: "Para arrancar falta: Objetivo y entregable. Complétalo en General, en «Al plan le falta».",
+      texto: "Para arrancar falta: Objetivo y entregable.",
       accion: null,
     });
   });
@@ -156,16 +155,5 @@ describe("siguiente paso del proyecto", () => {
 
   it("cancelado no pide nada", () => {
     expect(siguientePasoDeProyecto({ ...PROYECTO, status: "CANCELLED" })).toBeNull();
-    expect(faltaDeProyecto({ ...PROYECTO, status: "CANCELLED" })).toEqual([]);
-  });
-});
-
-describe("lo que falta", () => {
-  it("fecha, equipo y requerimientos", () => {
-    expect(faltaDeProyecto(PROYECTO).map((f) => f.etiqueta)).toEqual(["Fecha de entrega", "Equipo de trabajo", "Requerimientos del sitio"]);
-  });
-
-  it("lo capturado deja de faltar", () => {
-    expect(faltaDeProyecto({ ...PROYECTO, endDate: "2026-12-01", members: [{}, {}], requirements: [{}] })).toEqual([]);
   });
 });

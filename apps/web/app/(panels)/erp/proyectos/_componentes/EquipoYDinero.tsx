@@ -3,20 +3,19 @@
 import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useEffect, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
-import { Avatar, Button, RecordSection, StatusBadge } from "@/components/base";
+import Link from "next/link";
+import { Avatar, LinkButton, RecordSection } from "@/components/base";
 import { getCostosProyecto, pesos, type CostosProyecto } from "@/lib/costos";
-import { ROL_EQUIPO_LABEL, type MiembroEquipo, type Persona } from "@/lib/proyectos-api";
+import { aceptoEnPalabras, diaDelHecho } from "@/lib/hilo-negocio";
+import { ROL_EQUIPO_LABEL, formatoMoneda, type MiembroEquipo, type Persona, type ProyectoDetalle } from "@/lib/proyectos-api";
+import { Renglon } from "./General";
 import type { SeccionProps } from "./tipos";
+import g from "./general.module.css";
 import styles from "./equipo-dinero.module.css";
 
 type Miembro = Pick<MiembroEquipo, "id" | "userId" | "role" | "notas"> & { rolEtiqueta?: string; user: Persona };
 
-/**
- * «Equipo y su papel» de la maqueta (tanda 2): el responsable arriba y cada quien con lo que hace
- * y su papel. Se edita en la pestaña Equipo.
- */
+/** El equipo en General: el responsable arriba y cada quien con lo que hace. Se edita en Trabajo › Equipo. */
 export function EquipoYSuPapel({
   miembros,
   responsable,
@@ -31,117 +30,136 @@ export function EquipoYSuPapel({
   const faltaResponsable = responsable != null && !miembros.some((m) => m.userId === responsable.id);
   const filas = [
     ...(faltaResponsable && responsable
-      ? [{ clave: "resp", persona: responsable, hace: "Lleva el proyecto", papel: "Responsable", resp: true }]
+      ? [{ clave: "resp", persona: responsable, hace: "Lleva el proyecto", papel: "Responsable", resp: true, falta: false }]
       : []),
     ...ordenados.map((m) => ({
       clave: String(m.id),
       persona: m.user,
-      // El puesto no dice qué hará en ESTE proyecto: con solo el puesto, la lista de pendientes parecía equivocada.
-      hace: m.notas?.trim() || (esResp(m) ? m.user.puesto || "Lleva el proyecto" : [m.user.puesto, "falta decir qué hará"].filter(Boolean).join(" · ").replace(/^f/, "F")),
+      hace: m.notas?.trim() || (esResp(m) ? m.user.puesto || "Lleva el proyecto" : m.user.puesto || ""),
+      // El puesto no dice qué hará en ESTE proyecto: mientras falte, el renglón lo pide.
+      falta: !esResp(m) && !m.notas?.trim(),
       papel: esResp(m) ? "Responsable" : m.rolEtiqueta || ROL_EQUIPO_LABEL[m.role] || "Equipo",
       resp: esResp(m),
     })),
   ];
   return (
-    <RecordSection title="Equipo y su papel">
+    <RecordSection
+      title="Equipo"
+      end={
+        irA ? (
+          <LinkButton onClick={() => irA("equipo")} aria-label="Agregar persona al equipo">
+            <AddRoundedIcon fontSize="inherit" aria-hidden="true" /> Agregar
+          </LinkButton>
+        ) : null
+      }
+    >
       {filas.length ? (
         <ul className={styles.equipo}>
           {filas.map((f) => (
             <li key={f.clave} className={styles.persona}>
-              <PersonaTocable foto="con-nombre" id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}><Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={40} className={styles.foto} /></PersonaTocable>
+              <PersonaTocable foto="con-nombre" id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}><Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={32} className={styles.foto} /></PersonaTocable>
               <span className={styles.quien}>
                 <strong><PersonaTocable id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}>{f.persona.nombre}</PersonaTocable></strong>
-                <span>{f.hace}</span>
+                {f.hace ? <span>{f.hace}</span> : null}
               </span>
-              <StatusBadge size="sm" label={f.papel} tone={f.resp ? "info" : "neutral"} />
+              {f.falta && irA ? (
+                <LinkButton onClick={() => irA("equipo")} aria-label={`Decir qué hará ${f.persona.nombre}`}>
+                  Decir qué hará
+                </LinkButton>
+              ) : (
+                <span className={styles.papel} data-falta={f.falta || undefined}>{f.falta ? "Falta decir qué hará" : f.papel}</span>
+              )}
             </li>
           ))}
         </ul>
       ) : (
         <p className={styles.nota}>Todavía no hay nadie en el equipo.</p>
       )}
-      {irA ? (
-        <Button variant="secondary" size="sm" iconStart={<AddRoundedIcon />} className={styles.agregar} onClick={() => irA("equipo")}>
-          Agregar persona
-        </Button>
-      ) : null}
     </RecordSection>
   );
 }
 
 /**
- * «Dinero del proyecto» de la maqueta: el costo de obra contra lo cotizado y el avance. La venta y
- * el margen no salen aquí (son confidenciales: viven en la pestaña Costos, con su propio permiso).
- * Solo se monta para quien ya puede ver los costos; la API revisa lo mismo.
+ * «Dinero» de la ficha: presupuesto, lo gastado en obra y la cotización. La venta y el margen no salen aquí (son
+ * confidenciales: viven en Dinero › Costos, con su propio permiso). El gasto solo se pide para quien ya puede ver los
+ * costos; la API revisa lo mismo.
  */
-export function DineroDelProyecto({ token, proyectoId, irA }: { token: string; proyectoId: number; irA?: SeccionProps["irA"] }) {
+export function DineroDelProyecto({
+  proyecto: p,
+  token,
+  veCostos,
+  irA,
+  onLigarCotizacion,
+}: {
+  proyecto: Pick<ProyectoDetalle, "id" | "budgetAmount" | "currency" | "montosOcultos" | "cotizacion">;
+  token: string;
+  veCostos: boolean;
+  irA?: SeccionProps["irA"];
+  /** Sin cotización: abre «Editar datos» en su campo. */
+  onLigarCotizacion?: () => void;
+}) {
   const [datos, setDatos] = useState<Pick<CostosProyecto, "directo" | "avance"> | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (!veCostos) return;
     let vivo = true;
-    getCostosProyecto(token, proyectoId)
+    getCostosProyecto(token, p.id)
       .then((d) => vivo && setDatos(d))
       .catch(() => vivo && setError(true));
     return () => {
       vivo = false;
     };
-  }, [token, proyectoId]);
+  }, [token, p.id, veCostos]);
 
   const real = datos?.directo?.real ?? 0;
   const cotizado = datos?.directo?.cotizado ?? null;
   const consumido = cotizado ? Math.round((real / cotizado) * 100) : null;
   const avance = datos?.avance != null ? Math.round(datos.avance) : null;
   const pasado = consumido != null && avance != null && consumido > avance + 10;
+  const aceptada = p.cotizacion?.aceptadaAt
+    ? [diaDelHecho(p.cotizacion.aceptadaAt, true), aceptoEnPalabras(p.cotizacion.aceptadaVia)].filter(Boolean).join(", ")
+    : null;
 
   return (
-    <RecordSection
-      title={
-        <span className={styles.tituloDinero}>
-          <span className={styles.icono} aria-hidden="true">
-            <PaymentsOutlinedIcon fontSize="inherit" />
-          </span>
-          Dinero del proyecto
-        </span>
-      }
-    >
-      {error ? (
-        <p className={styles.nota}>No se pudieron leer los costos. Ábrelos en la pestaña Costos.</p>
-      ) : !datos ? (
-        <p className={styles.nota}>Leyendo costos…</p>
-      ) : (
-        <div className={styles.dinero}>
-          <div className={styles.fila}>
-            <span>Costo de obra</span>
-            <span>
-              <strong>{pesos(real)}</strong>
-              {cotizado ? <span className={styles.de}> de {pesos(cotizado)}</span> : null}
+    <RecordSection title="Dinero">
+      <ul className={g.lista}>
+        <Renglon
+          nombre="Presupuesto"
+          valor={p.montosOcultos ? "Confidencial" : p.budgetAmount == null ? "Sin capturar" : <strong>{formatoMoneda(p.budgetAmount, p.currency ?? "MXN")}</strong>}
+        />
+        {veCostos ? (
+          <Renglon
+            nombre="Gastado en obra"
+            sub={
+              cotizado
+                ? avance != null
+                  ? `${consumido} % de ${pesos(cotizado)} cotizados, con ${avance} % de avance`
+                  : `${consumido} % de ${pesos(cotizado)} cotizados`
+                : undefined
+            }
+            valor={error ? "No se pudo leer" : !datos ? "Leyendo…" : <strong>{pesos(real)}</strong>}
+            aviso={pasado}
+            onClick={irA ? () => irA("costos") : undefined}
+          />
+        ) : null}
+        <li>
+          <div className={g.renglon}>
+            <span className={g.nombre}>
+              Cotización
+              {aceptada ? <small>Aceptada el {aceptada}</small> : null}
             </span>
+            {p.cotizacion ? (
+              <Link href={`/erp/cotizaciones/${p.cotizacion.id}`} className={styles.folio}>
+                {p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}
+              </Link>
+            ) : onLigarCotizacion ? (
+              <LinkButton onClick={onLigarCotizacion}>Ligar cotización</LinkButton>
+            ) : (
+              <span className={g.valor}>Sin cotización</span>
+            )}
           </div>
-          {cotizado ? (
-            <span className={styles.barra} data-pasado={pasado ? "" : undefined} aria-hidden="true">
-              <span style={{ width: `${Math.min(100, consumido ?? 0)}%` }} />
-            </span>
-          ) : null}
-          <p className={styles.nota}>
-            {cotizado
-              ? avance != null
-                ? `Vas en ${consumido} % de lo cotizado con ${avance} % de avance.`
-                : `Vas en ${consumido} % de lo cotizado.`
-              : "Sin cotización ligada: no hay contra qué comparar."}
-          </p>
-          <p className={styles.confidencial}>
-            <LockOutlinedIcon fontSize="inherit" aria-hidden="true" />
-            <span>
-              <strong>Venta y margen: en Dinero, pestaña Costos.</strong> Son confidenciales.
-            </span>
-          </p>
-          {irA ? (
-            <Button variant="ghost" size="sm" onClick={() => irA("costos")} className={styles.agregar}>
-              Ver costos
-            </Button>
-          ) : null}
-        </div>
-      )}
+        </li>
+      </ul>
     </RecordSection>
   );
 }

@@ -21,13 +21,11 @@ describe("pendientes de ahora", () => {
 });
 
 describe("completar ficha en el proyecto", () => {
-  it("con el plan a medias la lista va fija; al cierre se puede plegar", () => {
+  it("con la ficha completa no se enseña: lo que falta del plan lo dice el aviso de arriba", () => {
     const p = props();
-    const con = (planOk: boolean) => ({ ...p, proyecto: { ...p.proyecto, resumen: { completitud: { fichaOk: true, planOk, listoOk: false, nivel: "FICHA", faltantes: [{ clave: planOk ? "acta" : "actividad", etiqueta: "X", ayuda: "Y" }] } } } as unknown as SeccionProps["proyecto"] });
-    const { rerender } = render(<CompletarFicha {...con(false)} />);
-    expect(screen.getByRole("region", { name: "Al plan le falta" }).tagName).toBe("SECTION");
-    rerender(<CompletarFicha {...con(true)} />);
-    expect(screen.getByText("Para entregar falta").closest("details")).not.toHaveAttribute("open");
+    const proyecto = { ...p.proyecto, resumen: { completitud: { fichaOk: true, planOk: false, listoOk: false, nivel: "PLAN", faltantes: [{ clave: "actividad", etiqueta: "X", ayuda: "Y" }] } } } as unknown as SeccionProps["proyecto"];
+    const { container } = render(<CompletarFicha {...p} proyecto={proyecto} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("enfoca el primer faltante con completar=1 y guarda lo editado sin reenviar al responsable", async () => {
@@ -36,7 +34,7 @@ describe("completar ficha en el proyecto", () => {
     const p = props();
     render(<CompletarFicha {...p} />);
     expect(screen.getByLabelText(/Nombre descriptivo/)).toHaveFocus();
-    expect(screen.getByRole("list", { name: "Completitud del proyecto" })).toHaveTextContent("Ficha");
+    expect(screen.getByRole("heading", { name: "Para que este proyecto cuente le faltan 2 datos" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Usar sugerencia/ }));
     expect(screen.getByLabelText(/Nombre descriptivo/)).toHaveValue("Instalación de cámaras Anfora");
     await user.type(screen.getByLabelText("Fin planeado"), "2026-11-30");

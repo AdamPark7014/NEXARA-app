@@ -197,7 +197,7 @@ export function siguientePasoDeProyecto(p: ProyectoParaSaber): SiguientePaso | n
     if (antes.length) {
       return {
         titulo: "Siguiente paso: completar el plan",
-        texto: `Para arrancar falta: ${antes.map((f) => f.etiqueta).join(", ")}. Complétalo en General, en «Al plan le falta».`,
+        texto: `Para arrancar falta: ${antes.map((f) => f.etiqueta).join(", ")}.`,
         accion: null,
       };
     }
@@ -208,16 +208,4 @@ export function siguientePasoDeProyecto(p: ProyectoParaSaber): SiguientePaso | n
     };
   }
   return null;
-}
-
-export type Faltante = { etiqueta: string; pestana: "resumen" | "equipo" | "requerimientos" };
-
-/** Lo que todavía no se ha capturado. Quien lo lleva cuenta como una persona: «equipo» es que haya otra. */
-export function faltaDeProyecto(p: ProyectoParaSaber): Faltante[] {
-  if (p.status === "CANCELLED" || p.status === "COMPLETED") return [];
-  const falta: Faltante[] = [];
-  if (!p.endDate) falta.push({ etiqueta: "Fecha de entrega", pestana: "resumen" });
-  if (p.members.length <= 1) falta.push({ etiqueta: "Equipo de trabajo", pestana: "equipo" });
-  if (p.requirements.length === 0) falta.push({ etiqueta: "Requerimientos del sitio", pestana: "requerimientos" });
-  return falta;
 }

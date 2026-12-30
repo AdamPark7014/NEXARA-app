@@ -34,5 +34,5 @@ export type SeccionProps = {
   /** Quien no lleva el proyecto lo ve sin botones de edición (Adam, 18-12-2026: «solo vea lo que tiene que ver»). */
   soloLectura?: boolean;
   /** Abre otra pestaña del proyecto. */
-  irA?: (pestana: "resumen" | "alcance" | "cronograma" | "actividades" | "documentos" | "equipo" | "requerimientos" | "costos") => void;
+  irA?: (pestana: "resumen" | "alcance" | "cronograma" | "actividades" | "documentos" | "equipo" | "requerimientos" | "historial" | "costos") => void;
 };

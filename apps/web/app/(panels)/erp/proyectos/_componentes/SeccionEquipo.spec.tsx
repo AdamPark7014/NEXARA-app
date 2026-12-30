@@ -12,7 +12,6 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/proyectos-api", async (original) => ({ ...(await original<object>()), ...api }));
 
 import SeccionEquipo from "./SeccionEquipo";
-import { pestanaDePendiente } from "./CompletarFicha";
 
 /**
  * Punto 3.9 (Adam, 13-12-2026): «cada uno tiene que tener un rol asignado dentro del proyecto, qué van a hacer
@@ -81,12 +80,6 @@ describe("SeccionEquipo · qué hará cada quien", () => {
     fireEvent.change(screen.getByLabelText("Qué hará en el proyecto"), { target: { value: "Apoya en la instalación" } });
     fireEvent.click(screen.getByRole("button", { name: "Sumar" }));
     await waitFor(() => expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Apoya en la instalación" }));
-  });
-
-  it("el pendiente «Equipo con su papel» manda a la pestaña Equipo", () => {
-    expect(pestanaDePendiente("equipo_con_papel")).toBe("equipo");
-    expect(pestanaDePendiente("cronograma")).toBe("cronograma");
-    expect(pestanaDePendiente("actividad")).toBe("actividades");
   });
 });
 

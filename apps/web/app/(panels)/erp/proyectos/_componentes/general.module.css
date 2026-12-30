@@ -1,0 +1,143 @@
+/* General de la ficha de proyecto (maqueta aprobada el 30-12-2026): renglones simples en dos columnas. Solo tokens --ui-*. */
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s6) 40px;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista > li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  text-align: left;
+}
+
+button.renglon {
+  cursor: pointer;
+}
+
+button.renglon:hover {
+  background: var(--ui-hover);
+}
+
+button.renglon:active {
+  background: var(--ui-active);
+}
+
+button.renglon:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.nombre {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+
+.nombre small {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+  font-weight: 400;
+}
+
+.valor {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.valor strong {
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.valor[data-aviso] {
+  color: var(--ui-warning-text);
+  font-weight: 500;
+}
+
+.flecha {
+  flex: none;
+  color: var(--ui-fg-3);
+  font-size: 18px;
+}
+
+.cuenta,
+.vacio {
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+}
+
+/* Datos y fechas del proyecto: se consultan de vez en cuando, así que van plegados. */
+.datos {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.datos > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--ui-fg);
+  font-size: var(--ui-text-base);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.datos > summary::-webkit-details-marker {
+  display: none;
+}
+
+.datos > summary:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.datos > summary svg {
+  color: var(--ui-fg-3);
+  transition: transform var(--ui-duration-fast) ease;
+}
+
+.datos[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .datos > summary svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-s5);
+  }
+}

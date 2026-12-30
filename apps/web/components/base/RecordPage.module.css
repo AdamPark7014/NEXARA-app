@@ -838,3 +838,74 @@ button.slot:hover:not(:disabled) {
     max-width: 60%;
   }
 }
+
+/* Cabecera compacta (maqueta de la ficha de proyecto, aprobada el 30-12-2026): el título en un renglón y debajo, juntos,
+   el estado y los datos. */
+.hero[data-compacta] .heroTop {
+  align-items: center;
+}
+.hero[data-compacta] .heroText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.hero[data-compacta] .heroTitle {
+  order: -1;
+  flex: 1 0 100%;
+  text-wrap: wrap;
+}
+.hero[data-compacta] .heroMeta,
+.hero[data-compacta] .heroSub {
+  margin: 0;
+}
+.hero[data-compacta] .stepper {
+  background: transparent;
+}
+
+@media (min-width: 768px) {
+  .hero[data-compacta] .heroTitle {
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* En el teléfono la cabecera es parte de la página, no una tarjeta: el estado, el título y el cliente. El menú queda
+   arriba a la derecha, a la altura del estado. */
+@media (max-width: 767px) {
+  .hero[data-compacta] {
+    margin-bottom: 12px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hero[data-compacta] .heroTop {
+    position: relative;
+    padding: 0;
+  }
+  .hero[data-compacta] .heroIco {
+    display: none;
+  }
+  .hero[data-compacta] .heroText {
+    flex: 1 1 100%;
+    gap: 4px 12px;
+  }
+  .hero[data-compacta] .heroMeta {
+    flex: 1 0 100%;
+    order: -2;
+    min-height: 44px;
+    padding-right: 52px;
+  }
+  .hero[data-compacta] .heroTitle {
+    font-size: 22px;
+  }
+  .hero[data-compacta] .heroActions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+  }
+}

@@ -116,6 +116,7 @@ function servidor(respuestas: Array<(l: Llamada) => Response | undefined>) {
 describe("detalle del proyecto", () => {
   beforeEach(() => {
     reemplazar.mockReset();
+    vi.unstubAllGlobals();
   });
 
   it("muestra estado, semáforo, avance y las fechas plan contra real", async () => {
@@ -124,20 +125,23 @@ describe("detalle del proyecto", () => {
 
     expect(await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" })).toBeInTheDocument();
     expect(screen.getAllByText("En curso").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("En riesgo").length).toBeGreaterThan(0);
-    expect(screen.getByRole("tab", { name: /Resumen/ })).toHaveAttribute("aria-selected", "true");
+    // El estado dice qué pasa, no solo «En riesgo».
+    expect(screen.getByText("Una etapa vencida")).toBeInTheDocument();
+    expect(screen.queryByText("En riesgo")).not.toBeInTheDocument();
+    // Una sola fila de pestañas.
+    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
     const fechas = screen.getByRole("table");
     expect(within(fechas).getByRole("rowheader", { name: "Inicio" })).toBeInTheDocument();
     expect(within(fechas).getByText("Arrancó 1 día tarde")).toBeInTheDocument();
-    // Solo las transiciones que la API acepta desde «En curso»: arriba la secundaria y la principal al final;
-    // cancelar (sin vuelta atrás) queda al final del Resumen.
-    const acciones = screen.getByRole("group", { name: "Cambiar estado del proyecto" });
-    expect(within(acciones).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Poner en pausa",
+    // Solo las transiciones que la API acepta desde «En curso», en el menú; cancelar (sin vuelta atrás), al final.
+    await userEvent.click(screen.getByRole("button", { name: "Más acciones del proyecto" }));
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((b) => b.textContent)).toEqual([
+      "Editar datos",
       "Dar por terminado",
+      "Poner en pausa",
+      "Cancelar proyecto",
     ]);
-    const cierre = screen.getByRole("group", { name: "Cancelar el proyecto" });
-    expect(within(cierre).getByRole("button", { name: "Cancelar proyecto" })).toBeInTheDocument();
   });
 
   // Adam, 18-12-2026: «que un proyecto solo vea lo que tiene que ver». Quien no lo lleva (Liz, Luis, el equipo) lo ve
@@ -148,8 +152,9 @@ describe("detalle del proyecto", () => {
     ]);
     render(<ProyectoDetallePage />);
     await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" });
-    expect(screen.queryByRole("group", { name: "Cambiar estado del proyecto" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Cancelar el proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Más acciones del proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Lo que toca en el proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alcance" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Editar datos/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Plan" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Dinero" })).toBeInTheDocument();
@@ -218,29 +223,56 @@ describe("detalle del proyecto", () => {
     expect(screen.getByText("Siguiente paso: programar el trabajo")).toBeInTheDocument();
     expect(screen.getByText("Las 6 partidas ya están en el alcance. Falta decidir quién hace qué y cuándo.")).toBeInTheDocument();
 
-    expect(screen.getByRole("heading", { name: "De dónde viene" })).toBeInTheDocument();
-    expect(screen.getByText("2 nov 2026, por WhatsApp")).toBeInTheDocument();
+    expect(screen.getByText("Aceptada el 2 nov 2026, por WhatsApp")).toBeInTheDocument();
     for (const liga of screen.getAllByRole("link", { name: "NEX-MG76022606-0042" })) {
       expect(liga).toHaveAttribute("href", "/erp/cotizaciones/42");
     }
-    expect(screen.getByText("Fecha de entrega")).toBeInTheDocument();
-    expect(screen.getByText("Requerimientos del sitio")).toBeInTheDocument();
+    expect(screen.getByText("Sin fecha de entrega")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Requerimientos Sin capturar" })).toBeInTheDocument();
 
-    // El resumen enseña las primeras partidas y lleva a las demás.
-    expect(screen.getByRole("heading", { name: "Alcance, tomado de la cotización" })).toBeInTheDocument();
-    expect(screen.getByText("Partida 4")).toBeInTheDocument();
-    expect(screen.queryByText("Partida 5")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Y 2 partidas más" }));
-    expect(screen.getByRole("tab", { name: /Alcance/ })).toHaveAttribute("aria-selected", "true");
+    // General dice cuántas partidas hay y las abre; de ahí se regresa con un toque.
+    await user.click(screen.getByRole("button", { name: "Alcance 6 partidas" }));
+    expect(screen.getByRole("tabpanel", { name: "Alcance" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "General" }));
+    expect(screen.getByRole("heading", { name: "Lo que hay que entregar" })).toBeInTheDocument();
   });
 
-  it("en el teléfono pausar baja al final del Resumen y arriba no queda «Cambiar estado»", async () => {
+  it("en el teléfono la ruta va plegada y el menú trae la sala y pausar", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: /max-width: 767px/.test(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
     servidor([(l) => (l.url.endsWith("proyectos/7") && l.method === "GET" ? json(proyecto({ status: "ACTIVE" })) : undefined)]);
     render(<ProyectoDetallePage />);
-    const abajo = await screen.findByRole("group", { name: "Más cambios de estado" });
-    expect(within(abajo).getByRole("button", { name: "Poner en pausa" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Poner en pausa" })).toHaveLength(1);
+    expect((await screen.findByText(/^Ruta: \d de \d pasos listos$/)).closest("details")).not.toHaveAttribute("open");
+    await userEvent.click(screen.getByRole("button", { name: "Más acciones del proyecto" }));
+    expect(screen.getByRole("menuitem", { name: "Sala del proyecto" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Poner en pausa" })).toBeInTheDocument();
+  });
+
+  it("lo que falta para arrancar sale una vez, con su botón, y «Editar datos» abre el formulario desde el menú", async () => {
+    const faltantes = [
+      { clave: "actividad", etiqueta: "Actividad ligada", ayuda: "" },
+      { clave: "equipo_con_papel", etiqueta: "Equipo con su papel", ayuda: "" },
+      { clave: "acta", etiqueta: "Acta de entrega", ayuda: "" },
+    ];
+    const base = proyecto({ status: "PLANNED", actualStartDate: null });
+    servidor([
+      (l) =>
+        l.url.endsWith("proyectos/7") && l.method === "GET"
+          ? json({ ...base, resumen: { ...base.resumen, completitud: { completo: false, nivel: "PLAN", fichaOk: true, planOk: false, listoOk: false, faltantes } } })
+          : undefined,
+    ]);
+    const user = userEvent.setup();
+    render(<ProyectoDetallePage />);
+    const toca = await screen.findByRole("region", { name: "Lo que toca en el proyecto" });
+    expect(toca).toHaveTextContent("Para arrancar faltan 2 cosas1. Programar la primera actividad. 2. Decir qué hará cada quien del equipo.");
+    expect(within(toca).getAllByRole("button").map((b) => b.textContent)).toEqual(["Programar actividad", "Decir qué hará cada quien"]);
+    expect(screen.queryByRole("button", { name: "Programar actividades" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Más acciones del proyecto" }));
+    await user.click(screen.getByRole("menuitem", { name: "Editar datos" }));
+    expect(await screen.findByRole("heading", { name: "Editar datos del proyecto" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Ligar cotización" }));
+    expect(document.getElementById("ed-cotizacion")).toHaveFocus();
   });
 
   it.each([
@@ -294,8 +326,7 @@ describe("detalle del proyecto", () => {
     const pasos = await screen.findByRole("list", { name: "Pasos" });
     expect(within(pasos).queryByText("Cotización")).not.toBeInTheDocument();
     expect(within(pasos).queryByText("Factura")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "De dónde viene" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Alcance, tomado de la cotización" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Aceptada el/)).not.toBeInTheDocument();
   });
 
   it("marcar una etapa como cumplida manda la fecha real de hoy y pinta la respuesta", async () => {
@@ -315,7 +346,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Plan$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Cronograma/ }));
+    await user.click(await screen.findByRole("button", { name: /^Cronograma/ }));
     await user.click(screen.getByRole("button", { name: "Marcar cumplida" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("«Levantamiento» marcada como cumplida."));
@@ -334,7 +365,8 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
-    await user.click(await screen.findByRole("button", { name: "Cancelar proyecto" }));
+    await user.click(await screen.findByRole("button", { name: "Más acciones del proyecto" }));
+    await user.click(screen.getByRole("menuitem", { name: "Cancelar proyecto" }));
     const panel = await screen.findByRole("region", { name: "Cancelar proyecto" });
     await user.click(within(panel).getByRole("button", { name: "Cancelar proyecto" }));
     expect(within(panel).getByRole("alert")).toHaveTextContent("Escribe por qué se cancela");
@@ -365,7 +397,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Equipo/ }));
+    await user.click(await screen.findByRole("button", { name: /^Equipo/ }));
     await waitFor(() => expect(screen.getByRole("option", { name: "Beto Ruiz" })).toBeInTheDocument());
     await user.selectOptions(screen.getByLabelText("Persona"), "9");
     // Punto 3.9: nadie entra al equipo sin decir qué hará.
@@ -402,7 +434,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(await screen.findByRole("button", { name: /^Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     const etapas = await screen.findByRole("list", { name: "Etapas a programar" });
 
@@ -449,7 +481,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(await screen.findByRole("button", { name: /^Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });
 
@@ -482,7 +514,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(await screen.findByRole("button", { name: /^Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });
 
@@ -531,7 +563,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(await screen.findByRole("button", { name: /^Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });
     const fin = screen.getByLabelText("Al", { selector: "#prog-11-al" });

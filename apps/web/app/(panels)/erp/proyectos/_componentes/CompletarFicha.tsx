@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, DateInput, Field, FieldGrid, Input, LinkButton, RecordSection, Select, Textarea } from "@/components/base";
+import { Alert, Button, DateInput, Field, FieldGrid, Input, RecordSection, Select, Textarea } from "@/components/base";
 import { actualizarProyecto, type ActualizarProyecto } from "@/lib/proyectos-api";
 import { conVersion, elegirVersion, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import { SERVICE_PROJECT_TYPE_OPTIONS } from "@/lib/service-project-types";
@@ -16,13 +16,6 @@ const CAMPOS = [
   ["fecha_inicio", "Inicio planeado", "cf-inicio"], ["fecha_fin", "Fin planeado", "cf-fin"],
 ] as const;
 
-/** Los tres niveles del estándar de proyecto, con el nombre que se enseña. */
-const NIVELES = [["FICHA", "Ficha", "fichaOk"], ["PLAN", "Plan", "planOk"], ["LISTO", "Entrega", "listoOk"]] as const;
-
-/** A qué pestaña manda «Completar» de cada pendiente que no es un dato de la ficha. */
-export const pestanaDePendiente = (clave: string) => (clave === "cronograma" || clave === "trabajo_cerrado" ? "cronograma" : clave === "alcance" ? "alcance" : clave === "acta" ? "documentos" : clave === "equipo_con_papel" ? "equipo" : "actividades");
-const pestanaDe = pestanaDePendiente;
-
 /** Lo que solo se pide al entregar. Con el plan a medias no se enseña: pedía «cierra el trabajo» antes de arrancar. */
 const DE_ENTREGA = new Set(["trabajo_cerrado", "acta"]);
 export const pendientesDeAhora = (c: { planOk: boolean; faltantes: { clave: string; etiqueta: string; ayuda: string }[] }) =>
@@ -30,7 +23,7 @@ export const pendientesDeAhora = (c: { planOk: boolean; faltantes: { clave: stri
 
 const valoresDe = (p: SeccionProps["proyecto"]) => ({ title: p.title, projectType: p.projectType || "OTRO", description: p.description || "", responsableId: String(p.responsableId || ""), startDate: p.startDate?.slice(0, 10) || "", endDate: p.endDate?.slice(0, 10) || "" });
 
-export default function CompletarFicha({ proyecto: p, token, personas, ocupado, mutar, recargar, irA }: SeccionProps) {
+export default function CompletarFicha({ proyecto: p, token, personas, ocupado, mutar, recargar }: SeccionProps) {
   const c = p.resumen.completitud;
   const [f, setF] = useState(() => valoresDe(p));
   // Los valores del proyecto con que se llenó el formulario la última vez.
@@ -80,31 +73,10 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
     setF(valoresDe(nuevo));
     setConflicto(null);
   };
-  // Lo que falta fuera de la ficha (plan o entrega): una sola tarjeta discreta, no un aviso amarillo por renglón.
-  const extras = pendientesDeAhora(c).filter((f) => !CAMPOS.some(([clave]) => clave === f.clave));
-  if (c.listoOk && c.fichaOk && c.planOk) return null;
-  const titulo = !c.fichaOk ? "Primero completa la ficha" : !c.planOk ? "Al plan le falta" : "Para entregar falta";
-  // Con la ficha o el plan a medias, la lista es lo que toca: va siempre a la vista. Plegarla solo tiene caso al cierre.
-  const plegable = c.fichaOk && c.planOk;
-  const Marco = plegable ? "details" : "section";
-  const Cabeza = plegable ? "summary" : "div";
+  // Lo que le falta al plan lo dice el aviso de arriba y lo de la entrega, «Para cerrar el proyecto»: aquí solo la ficha.
+  if (c.fichaOk) return null;
   return <div ref={marco} className={styles.pila}>
-    {/* Con ficha y plan completos solo falta lo del cierre: a media obra eso va plegado, en un renglón. */}
-    <Marco className={styles.porCompletar} aria-label={plegable ? undefined : titulo}>
-      <Cabeza className={styles.porCompletarCabeza}>
-        <span className={styles.porCompletarTitulo}>{titulo}{extras.length ? <span className={styles.porCompletarCuenta}>{extras.length === 1 ? "1 cosa" : `${extras.length} cosas`}</span> : null}</span>
-        <ol aria-label="Completitud del proyecto" className={styles.niveles}>
-          {NIVELES.map(([clave, nombre, campo]) => <li key={clave} data-ok={c[campo] ? "true" : undefined} aria-current={c.nivel === clave ? "step" : undefined}>{nombre}</li>)}
-        </ol>
-      </Cabeza>
-      {extras.length ? <ul className={styles.porCompletarLista}>
-        {extras.map((f) => <li key={f.clave}>
-          <span className={styles.porCompletarTexto}><strong>{f.etiqueta}</strong><span>{f.ayuda}</span></span>
-          <LinkButton onClick={() => irA?.(pestanaDe(f.clave))}>Completar</LinkButton>
-        </li>)}
-      </ul> : null}
-    </Marco>
-    {!c.fichaOk ? <RecordSection title={`Para que este proyecto cuente le faltan ${n} datos`} subtitle={CAMPOS.filter(([clave]) => pendientes.has(clave)).map(([, etiqueta]) => etiqueta).join(", ")}>
+    <RecordSection title={`Para que este proyecto cuente le faltan ${n} datos`} subtitle={CAMPOS.filter(([clave]) => pendientes.has(clave)).map(([, etiqueta]) => etiqueta).join(", ")}>
       <form className={styles.pila} onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <Field label="Nombre descriptivo" hint="Di qué se hace y dónde."><Input id="cf-nombre" value={f.title} onChange={(e) => cambiar("title", e.target.value)} /></Field>
         {sugerencia ? <Button variant="tertiary" onClick={() => cambiar("title", sugerencia)}>Usar sugerencia: {sugerencia}</Button> : null}
@@ -119,6 +91,6 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
         {conflicto ? <AvisoEdicionSimultanea conflicto={conflicto} ocupado={ocupado} alVerLoNuevo={verLoNuevo} alGuardarDeTodosModos={(versionNueva) => enviar(versionNueva)} /> : null}
         <Button type="submit" loading={ocupado}>Guardar ficha</Button>
       </form>
-    </RecordSection> : null}
+    </RecordSection>
   </div>;
 }

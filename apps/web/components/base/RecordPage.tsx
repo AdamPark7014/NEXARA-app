@@ -89,6 +89,10 @@ export type RecordPageProps = {
   tertiaryActions?: ReactNode;
   /** Pasos del flujo (hecho / actual / pendiente). */
   steps?: ReadonlyArray<RecordStep>;
+  /** Cabecera de una línea: título de 28 px y, debajo, insignias y datos juntos. En el teléfono va sin tarjeta. */
+  compacta?: boolean;
+  /** Lo que va entre la cabecera y el contenido, a todo el ancho (el aviso de lo que toca). */
+  antes?: ReactNode;
   /** Sustituye por completo la cabecera generada. */
   head?: ReactNode;
   /** `<Tabs/>` arriba del contenido principal. */
@@ -153,6 +157,8 @@ export function RecordPage({
   secondaryActions,
   tertiaryActions,
   steps,
+  compacta = false,
+  antes,
   head,
   tabs,
   children,
@@ -176,7 +182,7 @@ export function RecordPage({
     head !== undefined ? (
       head
     ) : (
-      <header className={s.hero}>
+      <header className={s.hero} data-compacta={compacta || undefined}>
         <div className={s.heroTop}>
           {icon ? (
             <span className={s.heroIco} data-kind={kind} aria-hidden="true">
@@ -248,6 +254,7 @@ export function RecordPage({
     <div className={[s.page, className].filter(Boolean).join(" ")} style={style}>
       {breadcrumbs ? <Crumbs breadcrumbs={breadcrumbs} /> : null}
       {cabecera}
+      {antes}
       <div className={s.layout} data-aside={hayAside ? undefined : "false"} data-aside-first={asideFirst || undefined}>
         <section className={s.main}>
           {tabs ? <div className={s.mainTabs}>{tabs}</div> : null}

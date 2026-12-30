@@ -1,12 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
-import TrafficOutlinedIcon from "@mui/icons-material/TrafficOutlined";
-import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
-import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import {
   Alert,
   Badge,
@@ -15,20 +12,14 @@ import {
   Field,
   FieldGrid,
   Input,
-  LinkButton,
   RecordSection,
   Select,
-  Stat,
-  StatRow,
   Textarea,
-  type Semaforo,
 } from "@/components/base";
 import { listarCotizaciones, type CotizacionRow } from "@/lib/cotizaciones-api";
 import { elegirVersion, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import {
-  SALUD_TONO,
   formatoFecha,
-  formatoMoneda,
   type ActualizarProyecto,
   type ProyectoDetalle,
 } from "@/lib/proyectos-api";
@@ -38,11 +29,12 @@ import { SERVICE_PROJECT_TYPE_OPTIONS, getServiceProjectTypeLabel } from "@/lib/
 import { guardarCabecera } from "./acciones";
 import AvisoEdicionSimultanea from "./AvisoEdicionSimultanea";
 import { PersonaSelect } from "./personas";
-import { toneDe } from "./tono";
 import type { SeccionProps } from "./tipos";
 import CronologiaPorDia from "./CronologiaPorDia";
 import ParaCerrar from "./ParaCerrar";
 import { DineroDelProyecto, EquipoYSuPapel } from "./EquipoYDinero";
+import { EtapasCortas, LoQueHayQueEntregar } from "./General";
+import g from "./general.module.css";
 import styles from "./secciones.module.css";
 
 type FormCabecera = {
@@ -131,14 +123,6 @@ function mismosCamposDelFormulario(a: ProyectoDetalle, b: ProyectoDetalle): bool
   return (Object.keys(fa) as (keyof FormCabecera)[]).every((campo) => fa[campo] === fb[campo]);
 }
 
-/** El tono del semáforo del proyecto en el foquito de la cifra. */
-function semaforoDe(tono: ReturnType<typeof toneDe>): Semaforo {
-  if (tono === "success") return "verde";
-  if (tono === "warning") return "ambar";
-  if (tono === "danger") return "rojo";
-  return "gris";
-}
-
 function diferencia(plan?: string | null, real?: string | null, verbo = "llegó"): string {
   const d = diasEntre(plan, real);
   if (d === null) return "";
@@ -156,10 +140,18 @@ export default function SeccionResumen({
   recargar,
   irA,
   veCostos = false,
+  veDinero = true,
+  editar = false,
+  onEditarAtendido,
   soloLectura = false,
 }: SeccionProps & {
   /** Quien puede ver los costos del proyecto (la página ya lo calcula; la API revisa lo mismo). */
   veCostos?: boolean;
+  /** Presupuesto y cotización: quien lo lleva, la dirección y la contadora. */
+  veDinero?: boolean;
+  /** El menú «···» pidió «Editar datos»; se avisa al atenderlo para que no se vuelva a abrir solo. */
+  editar?: boolean;
+  onEditarAtendido?: () => void;
 }) {
   const [editando, setEditando] = useState(false);
   const [f, setF] = useState<FormCabecera>(() => formDe(p));
@@ -194,23 +186,30 @@ export default function SeccionResumen({
   }, [editando, cotizaciones, token]);
 
   const r = p.resumen;
-  const avance = r.avance;
-  const deLaCotizacion = p.scopeItems.filter((a) => a.origenClave);
-  const etapasVivas = p.milestones.filter((m) => m.status !== "CANCELADO");
-  const etapasCumplidas = etapasVivas.filter((m) => m.status === "CUMPLIDO").length;
-  // La etapa en la que va el proyecto: la que está en curso o, si ninguna, la primera que falta.
-  const etapaActual = etapasVivas.find((m) => m.status === "EN_CURSO") ?? etapasVivas.find((m) => m.status !== "CUMPLIDO");
-  const textoEtapas = etapasVivas.length
-    ? `${etapasCumplidas} de ${etapasVivas.length} etapas`
-    : "Agrega las etapas en Cronograma";
-
   const cambiar = <K extends keyof FormCabecera>(campo: K, valor: FormCabecera[K]) =>
     setF((prev) => ({ ...prev, [campo]: valor }));
 
-  function abrirEdicion() {
+  const formulario = useRef<HTMLFormElement>(null);
+  /** El campo donde se abre: el nombre, o la cotización desde «Ligar cotización». */
+  const campoInicial = useRef("ed-titulo");
+  function abrirEdicion(campo = "ed-titulo") {
+    campoInicial.current = campo;
     setBase(p);
     setEditando(true);
   }
+  useEffect(() => {
+    if (!editar) return;
+    abrirEdicion();
+    onEditarAtendido?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editar]);
+  // El formulario sale arriba de General: se lleva a la vista y se entra al campo que se pidió.
+  useEffect(() => {
+    if (!editando) return;
+    const campo = formulario.current?.querySelector<HTMLElement>(`#${campoInicial.current}`);
+    campo?.focus({ preventScroll: true });
+    campo?.scrollIntoView?.({ block: "center" });
+  }, [editando]);
 
   /** `versionForzada` es solo de «Guardar de todos modos»: la versión nueva en lugar de la que se fijó al abrir. */
   async function enviar(versionForzada?: string | null) {
@@ -260,123 +259,11 @@ export default function SeccionResumen({
         ? `Faltan ${r.diasRestantes} día${r.diasRestantes === 1 ? "" : "s"}`
         : "";
 
-  const tonoSalud = toneDe(SALUD_TONO[r.salud]);
+  // Quien no lleva el proyecto no puede abrir alcance, requerimientos, etapas ni equipo: los lee aquí.
+  const abrir = soloLectura ? undefined : irA;
 
   return (
     <div className={styles.pila}>
-      <StatRow cols={4} variant="strip" ariaLabel="Cómo va el proyecto">
-        <Stat
-          label="Etapa actual"
-          value={etapaActual ? etapaActual.name : etapasVivas.length ? "Todas cumplidas" : "—"}
-          hint={
-            etapaActual?.plannedDate ? `${textoEtapas} · ${formatoFecha(etapaActual.plannedDate, false)}` : textoEtapas
-          }
-          icon={<TrendingUpRoundedIcon />}
-          onClick={() => irA?.("cronograma")}
-        />
-        <Stat
-          label="Semáforo"
-          onClick={() => irA?.("cronograma")}
-          value={r.etiqueta}
-          hint={r.hitosVencidos > 0 ? `${r.hitosVencidos} etapa${r.hitosVencidos === 1 ? "" : "s"} con la fecha vencida` : r.motivo}
-          icon={<TrafficOutlinedIcon />}
-          iconTone={tonoSalud}
-          semaforo={semaforoDe(tonoSalud)}
-          title={r.motivo}
-        />
-        <Stat
-          label="Requerimientos"
-          value={r.requerimientos.total ? `${r.requerimientos.cumplidos} / ${r.requerimientos.total}` : "—"}
-          hint={
-            r.requerimientos.total
-              ? r.requerimientos.pendientes
-                ? `${r.requerimientos.pendientes === 1 ? "Falta" : "Faltan"} ${r.requerimientos.pendientes} para poder entregar sin pendientes`
-                : "Todo listo"
-              : "Captúralos en Requerimientos"
-          }
-          icon={<ChecklistRoundedIcon />}
-          onClick={() => irA?.("requerimientos")}
-          tone={r.requerimientos.pendientes ? "warning" : "default"}
-        />
-        <Stat
-          label="Actividades"
-          value={avance.total ? `${avance.cerradas} / ${avance.total}` : "—"}
-          hint={
-            avance.total
-              ? avance.abiertas
-                ? `${avance.abiertas} ${avance.abiertas === 1 ? "abierta" : "abiertas"}`
-                : "Todas cerradas"
-              : "Prográmalas en Actividades"
-          }
-          icon={<TaskAltRoundedIcon />}
-          onClick={() => irA?.("actividades")}
-        />
-      </StatRow>
-
-      {p.status !== "CANCELLED" ? <CronologiaPorDia actividades={p.activities} hoy={hoy} proyecto={p.title} irA={irA} /> : null}
-
-      {p.status !== "CANCELLED" && p.status !== "PLANNED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
-
-      <div className={styles.dosColumnas}>
-        <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={soloLectura ? undefined : irA} />
-        {veCostos ? <DineroDelProyecto token={token} proyectoId={p.id} irA={irA} /> : null}
-      </div>
-
-      {p.fuente && p.fuenteRef ? (
-        <p className={styles.ayuda} data-testid="proyecto-origen">
-          Origen: {p.fuente} · <span title={p.fuenteRef}>{p.fuenteRef}</span>
-        </p>
-      ) : null}
-
-      {deLaCotizacion.length ? (
-        <RecordSection title="Alcance, tomado de la cotización">
-          <ul className={styles.alcanceCorto}>
-            {deLaCotizacion.slice(0, 4).map((a) => (
-              <li key={a.id}>
-                <span>{a.titulo}</span>
-                {a.detalle ? <span className={styles.tenue}>{a.detalle}</span> : null}
-              </li>
-            ))}
-          </ul>
-          {deLaCotizacion.length > 4 && irA ? (
-            <LinkButton onClick={() => irA?.("alcance")}>
-              Y {deLaCotizacion.length - 4} {deLaCotizacion.length === 5 ? "partida más" : "partidas más"}
-            </LinkButton>
-          ) : null}
-        </RecordSection>
-      ) : null}
-
-      <RecordSection title="Fechas: plan contra realidad">
-        <div className={styles.tablaMarco}>
-          <table className={styles.tablaFechas}>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="ui-sr-only">Fecha</span>
-                </th>
-                <th scope="col">Planeado</th>
-                <th scope="col">Real</th>
-                <th scope="col">Cómo va</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Inicio</th>
-                <td>{formatoFecha(p.startDate)}</td>
-                <td>{p.actualStartDate ? formatoFecha(p.actualStartDate) : "Aún no arranca"}</td>
-                <td>{inicioTexto || "—"}</td>
-              </tr>
-              <tr>
-                <th scope="row">Entrega</th>
-                <td>{p.endDate ? formatoFecha(p.endDate) : "Sin fecha"}</td>
-                <td>{p.actualEndDate ? formatoFecha(p.actualEndDate) : "Sin entregar"}</td>
-                <td className={r.diasDeRetraso > 0 && !p.actualEndDate ? styles.vencido : undefined}>{finTexto || "—"}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </RecordSection>
-
       {p.status === "CANCELLED" && p.cancelReason ? (
         <section aria-label="Motivo de cancelación">
           <Alert tone="neutral" title="Cancelado:">
@@ -386,81 +273,8 @@ export default function SeccionResumen({
         </section>
       ) : null}
 
-      {!editando ? (
-        <RecordSection
-          title="Datos del proyecto"
-          end={
-            soloLectura ? undefined : (
-              <Button size="sm" onClick={abrirEdicion} disabled={ocupado} iconStart={<EditOutlinedIcon />}>
-                Editar datos
-              </Button>
-            )
-          }
-        >
-          <div className={styles.pila}>
-            <dl className={styles.datos}>
-              <div className={styles.dato}>
-                <dt>Cliente</dt>
-                <dd>
-                  {p.client?.name ?? "—"}
-                  {p.client?.contactEmail || p.client?.contactPhone ? (
-                    <span className={styles.datoSub}>{[p.client.contactEmail, p.client.contactPhone].filter(Boolean).join(" · ")}</span>
-                  ) : null}
-                </dd>
-              </div>
-              <div className={styles.dato}>
-                <dt>Tipo y sitios</dt>
-                <dd>
-                  {getServiceProjectTypeLabel(p.projectType)}
-                  <span className={styles.datoSub}>
-                    {p.siteCount != null ? `${p.siteCount} sitio${p.siteCount === 1 ? "" : "s"}` : "Sitios sin capturar"}
-                  </span>
-                </dd>
-              </div>
-              <div className={styles.dato}>
-                <dt>Responsable</dt>
-                <dd>
-                  {p.responsable?.nombre ?? "Sin asignar"}
-                  {p.vendor ? <span className={styles.datoSub}>Lo vendió: {p.vendor.nombre}</span> : null}
-                </dd>
-              </div>
-              {p.salesProject ? (
-                <div className={styles.dato}>
-                  <dt>Proyecto comercial</dt>
-                  <dd>{p.salesProject.name}</dd>
-                </div>
-              ) : null}
-            </dl>
-            {p.objective ? (
-              <div className={styles.bloque}>
-                <span className={styles.bloqueEtiqueta}>Objetivo</span>
-                <p className={styles.texto}>{p.objective}</p>
-              </div>
-            ) : null}
-            {p.description ? (
-              <div className={styles.bloque}>
-                <span className={styles.bloqueEtiqueta}>Descripción</span>
-                <p className={styles.texto}>{p.description}</p>
-              </div>
-            ) : null}
-            {p.scopeSummary ? (
-              <div className={styles.bloque}>
-                <span className={styles.bloqueEtiqueta}>El alcance en una frase</span>
-                <p className={styles.texto}>{p.scopeSummary}</p>
-              </div>
-            ) : null}
-            {!soloLectura && !p.objective && !p.description ? (
-              <p className={styles.ayuda}>
-                <Badge tone="warning" size="sm">
-                  Pendiente
-                </Badge>{" "}
-                Falta el objetivo y la descripción: con «Editar datos» los agregas.
-              </p>
-            ) : null}
-          </div>
-        </RecordSection>
-      ) : (
-        <form className={styles.alta} onSubmit={guardar} aria-labelledby="res-editar" noValidate>
+      {editando ? (
+        <form ref={formulario} className={styles.alta} onSubmit={guardar} aria-labelledby="res-editar" noValidate>
           <h3 id="res-editar" className={styles.altaTitulo}>
             Editar datos del proyecto
           </h3>
@@ -579,7 +393,131 @@ export default function SeccionResumen({
             </Button>
           </div>
         </form>
-      )}
+      ) : null}
+
+      <div className={g.columnas}>
+        <EtapasCortas proyecto={p} hoy={hoy} irA={abrir} />
+        <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={abrir} />
+        <LoQueHayQueEntregar proyecto={p} irA={abrir} />
+        {veDinero ? (
+          <DineroDelProyecto proyecto={p} token={token} veCostos={veCostos} irA={irA} onLigarCotizacion={soloLectura ? undefined : () => abrirEdicion("ed-cotizacion")} />
+        ) : null}
+      </div>
+
+      {/* Sin actividades no se enseña vacía: programar ya lo pide el aviso de arriba. */}
+      {p.status !== "CANCELLED" && p.activities.length ? <CronologiaPorDia actividades={p.activities} hoy={hoy} proyecto={p.title} irA={irA} /> : null}
+
+      {p.status !== "CANCELLED" && p.status !== "PLANNED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
+
+      <details className={g.datos}>
+        <summary>
+          Datos y fechas del proyecto
+          <KeyboardArrowDownRoundedIcon fontSize="small" aria-hidden="true" />
+        </summary>
+        <div className={styles.pila}>
+        <div className={styles.tablaMarco}>
+          <table className={styles.tablaFechas}>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="ui-sr-only">Fecha</span>
+                </th>
+                <th scope="col">Planeado</th>
+                <th scope="col">Real</th>
+                <th scope="col">Cómo va</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Inicio</th>
+                <td>{formatoFecha(p.startDate)}</td>
+                <td>{p.actualStartDate ? formatoFecha(p.actualStartDate) : "Aún no arranca"}</td>
+                <td>{inicioTexto || "—"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Entrega</th>
+                <td>{p.endDate ? formatoFecha(p.endDate) : "Sin fecha"}</td>
+                <td>{p.actualEndDate ? formatoFecha(p.actualEndDate) : "Sin entregar"}</td>
+                <td className={r.diasDeRetraso > 0 && !p.actualEndDate ? styles.vencido : undefined}>{finTexto || "—"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+          <div className={styles.pila}>
+            <dl className={styles.datos}>
+              <div className={styles.dato}>
+                <dt>Cliente</dt>
+                <dd>
+                  {p.client?.name ?? "—"}
+                  {p.client?.contactEmail || p.client?.contactPhone ? (
+                    <span className={styles.datoSub}>{[p.client.contactEmail, p.client.contactPhone].filter(Boolean).join(" · ")}</span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className={styles.dato}>
+                <dt>Tipo y sitios</dt>
+                <dd>
+                  {getServiceProjectTypeLabel(p.projectType)}
+                  <span className={styles.datoSub}>
+                    {p.siteCount != null ? `${p.siteCount} sitio${p.siteCount === 1 ? "" : "s"}` : "Sitios sin capturar"}
+                  </span>
+                </dd>
+              </div>
+              <div className={styles.dato}>
+                <dt>Responsable</dt>
+                <dd>
+                  {p.responsable?.nombre ?? "Sin asignar"}
+                  {p.vendor ? <span className={styles.datoSub}>Lo vendió: {p.vendor.nombre}</span> : null}
+                </dd>
+              </div>
+              {p.salesProject ? (
+                <div className={styles.dato}>
+                  <dt>Proyecto comercial</dt>
+                  <dd>{p.salesProject.name}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {p.objective ? (
+              <div className={styles.bloque}>
+                <span className={styles.bloqueEtiqueta}>Objetivo</span>
+                <p className={styles.texto}>{p.objective}</p>
+              </div>
+            ) : null}
+            {p.description ? (
+              <div className={styles.bloque}>
+                <span className={styles.bloqueEtiqueta}>Descripción</span>
+                <p className={styles.texto}>{p.description}</p>
+              </div>
+            ) : null}
+            {p.scopeSummary ? (
+              <div className={styles.bloque}>
+                <span className={styles.bloqueEtiqueta}>El alcance en una frase</span>
+                <p className={styles.texto}>{p.scopeSummary}</p>
+              </div>
+            ) : null}
+            {!soloLectura && !p.objective && !p.description ? (
+              <p className={styles.ayuda}>
+                <Badge tone="warning" size="sm">
+                  Pendiente
+                </Badge>{" "}
+                Falta el objetivo y la descripción: con «Editar datos» los agregas.
+              </p>
+            ) : null}
+          </div>
+          {p.fuente && p.fuenteRef ? (
+            <p className={styles.ayuda} data-testid="proyecto-origen">
+              Origen: {p.fuente} · <span title={p.fuenteRef}>{p.fuenteRef}</span>
+            </p>
+          ) : null}
+          {soloLectura ? null : (
+            <div>
+              <Button size="sm" onClick={() => abrirEdicion()} disabled={ocupado || editando} iconStart={<EditOutlinedIcon />}>
+                Editar datos
+              </Button>
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

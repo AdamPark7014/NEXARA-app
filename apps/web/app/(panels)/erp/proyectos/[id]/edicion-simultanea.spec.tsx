@@ -392,7 +392,8 @@ describe("edición simultánea: la versión se fija al abrir «Editar datos»", 
     const descripcion = screen.getByLabelText("Descripción");
     await user.clear(descripcion);
     await user.type(descripcion, "Cámaras y control de acceso.");
-    await user.click(screen.getByRole("button", { name: "Poner en pausa" }));
+    await user.click(await screen.findByRole("button", { name: "Más acciones del proyecto" }));
+    await user.click(screen.getByRole("menuitem", { name: "Poner en pausa" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Poner en pausa" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Proyecto en pausa."));
     return user;
@@ -456,7 +457,8 @@ describe("edición simultánea: la versión se fija al abrir «Editar datos»", 
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
     // Primero se pone en pausa sin abrir la edición: el proyecto ya está en la versión del estado.
-    await user.click(await screen.findByRole("button", { name: "Poner en pausa" }));
+    await user.click(await screen.findByRole("button", { name: "Más acciones del proyecto" }));
+    await user.click(screen.getByRole("menuitem", { name: "Poner en pausa" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Poner en pausa" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Proyecto en pausa."));
 
@@ -499,7 +501,7 @@ describe("edición simultánea: «Hacer responsable» en la pestaña Equipo", ()
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
-    await user.click(await screen.findByRole("tab", { name: /^Equipo/ }));
+    await user.click(await screen.findByRole("button", { name: /^Equipo/ }));
     await user.click(await screen.findByRole("button", { name: "Hacer responsable" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hacer responsable" }));
 

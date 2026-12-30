@@ -5,16 +5,15 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "r
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
+import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
+import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
-import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
-import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import { useUser } from "@/components/UserContext";
 import { resolveV2RoleKey } from "@/lib/user-access";
 import { canOpenPage } from "@/lib/rbac/page-matrix";
 import {
   Alert,
-  AsideCard,
   Badge,
   Button,
   ButtonLink,
@@ -22,17 +21,17 @@ import {
   EmptyState,
   Field,
   Historial,
-  KeyFacts,
   LinkButton,
-  Progress,
   RecordPage,
+  Segmented,
   Skeleton,
   Tabs,
+  buttonClass,
   Textarea,
   type KindId,
-  type RecordFact,
   type RecordStep,
 } from "@/components/base";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { pasarProyectoAComercial } from "@/lib/ops-operational-api";
 import { getClientPermissions } from "@/lib/sales-api";
@@ -44,7 +43,6 @@ import {
   ESTADO_TONO,
   SALUD_TONO,
   formatoFecha,
-  formatoMoneda,
   obtenerExpediente,
   obtenerProyecto,
   type FlujoProyecto,
@@ -52,6 +50,7 @@ import {
 } from "@/lib/proyectos-api";
 import type { PasoConActividad } from "@/lib/proyectos-api";
 import { pasosDelFlujo } from "@/lib/flujo-proyecto";
+import { avisoDeProyecto, etiquetaDeSalud, type AccionDeAviso } from "@/lib/aviso-proyecto";
 import { pendientesDeAhora } from "../_componentes/CompletarFicha";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
@@ -60,7 +59,7 @@ import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { cambiarEstado } from "../_componentes/acciones";
 import { usePersonasAsignables } from "../_componentes/personas";
 import NuevaActividad from "../_componentes/NuevaActividad";
-import { aceptoEnPalabras, diaDelHecho, faltaDeProyecto, pasosDeFacturaYCobro, siguientePasoDeProyecto } from "@/lib/hilo-negocio";
+import { diaDelHecho, pasosDeFacturaYCobro } from "@/lib/hilo-negocio";
 import { toneDe } from "../_componentes/tono";
 import type { SeccionProps } from "../_componentes/tipos";
 import CompletarFicha from "../_componentes/CompletarFicha";
@@ -101,8 +100,8 @@ const PESTANAS = [
 type Pestana = (typeof PESTANAS)[number]["id"];
 
 /**
- * Las 15 secciones en 5 grupos (capataz, 14-12-2026: tope de 5 pestañas en una tira). Cada grupo abre en su primera
- * sección; las demás quedan como subpestañas debajo.
+ * Las 15 secciones en 5 grupos, en una sola fila de pestañas (maqueta aprobada el 30-12-2026). Cada grupo abre en su
+ * primera sección: las demás de General se abren desde sus renglones y las de los otros, con un control chico adentro.
  */
 const GRUPOS: ReadonlyArray<{ id: string; titulo: string; secciones: readonly Pestana[] }> = [
   { id: "general", titulo: "General", secciones: ["resumen", "alcance", "requerimientos", "historial"] },
@@ -165,7 +164,7 @@ function esPestana(valor: string | null): valor is Pestana {
   return PESTANAS.some((t) => t.id === valor);
 }
 
-/** La acción que hace avanzar el proyecto es la principal (una sola por pantalla). */
+/** La acción que hace avanzar el proyecto va primero en el menú. */
 function esPrincipal(p: ProyectoDetalle, a: AccionDeEstado): boolean {
   return !a.peligro && (a.hacia === "COMPLETED" || (a.hacia === "ACTIVE" && p.status === "PLANNED"));
 }
@@ -250,12 +249,35 @@ function pasosDe(p: ProyectoDetalle): RecordStep[] | undefined {
   ];
 }
 
-const NOMBRE_PASO_ASIGNABLE: Record<PasoConActividad, string> = {
-  levantamiento: "Levantamiento",
-  planos: "Planos",
-  cronologia: "Instalación",
-  cierre: "Cierre y entrega",
-};
+/** Los pasos en el teléfono: un renglón con sus puntos, que se abre para leerlos. */
+function RutaPlegada({ pasos }: { pasos: RecordStep[] }) {
+  const listos = pasos.filter((s) => s.state === "done").length;
+  return (
+    <details className={styles.ruta}>
+      <summary>
+        <span className={styles.puntos} aria-hidden="true">
+          {pasos.map((s) => (
+            <i key={s.id} data-estado={s.state} />
+          ))}
+        </span>
+        Ruta: {listos} de {pasos.length} pasos listos
+        <KeyboardArrowDownRoundedIcon fontSize="small" aria-hidden="true" />
+      </summary>
+      <ol aria-label="Pasos">
+        {pasos.map((s) => (
+          <li key={s.id} data-estado={s.state} aria-current={s.state === "current" ? "step" : undefined}>
+            <i aria-hidden="true" />
+            <span>
+              <strong>{s.href ? <Link href={s.href}>{s.label}</Link> : s.label}</strong>
+              {s.hint ? <span>{s.hint}</span> : null}
+            </span>
+            <span className="ui-sr-only">{s.state === "done" ? ", hecho" : s.state === "current" ? ", en curso" : ", pendiente"}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
 
 export default function ProyectoDetallePage() {
   const params = useParams<{ id: string }>();
@@ -291,6 +313,7 @@ export default function ProyectoDetallePage() {
   const [confirmacion, setConfirmacion] = useState<ConfirmState | null>(null);
   const [cambio, setCambio] = useState<{ accion: AccionDeEstado; motivo: string; fecha: string } | null>(null);
   const [errorCambio, setErrorCambio] = useState<string | null>(null);
+  const [pideEditar, setPideEditar] = useState(false);
   const [abriendoSala, setAbriendoSala] = useState(false);
   const [nuevaActividad, setNuevaActividad] = useState(false);
   /** Paso del proyecto que se asigna como actividad (levantamiento, planos…), o null para una actividad suelta. */
@@ -480,9 +503,9 @@ export default function ProyectoDetallePage() {
   const grupoVisible = (sec: Pestana) => grupos.find((g) => g.secciones.includes(sec)) ?? grupos[0];
   // Una dirección vieja (?tab=alcance) de alguien que no gestiona abre en el Resumen.
   const pestanaVisible: Pestana = grupos.some((g) => g.secciones.includes(pestana)) ? pestana : "resumen";
-  // Orden del sistema: peligro → secundarias → la principal al final.
+  // En el menú «···»: primero la que hace avanzar el proyecto; cancelar, que no tiene vuelta atrás, al final.
   const acciones = [...accionesDeEstado(p.status)].sort((a, b) => {
-    const peso = (x: AccionDeEstado) => (x.peligro ? 0 : esPrincipal(p, x) ? 2 : 1);
+    const peso = (x: AccionDeEstado) => (x.peligro ? 2 : esPrincipal(p, x) ? 0 : 1);
     return peso(a) - peso(b);
   });
   const seccion: SeccionProps | null = token
@@ -496,7 +519,7 @@ export default function ProyectoDetallePage() {
       return;
     }
     if (accion.hacia === "ACTIVE" && c && !c.planOk) {
-      setError(`No se puede poner En curso: faltan ${c.faltantes.map((f) => f.etiqueta.toLowerCase()).join(", ")}.`);
+      setError(`No se puede poner En curso: faltan ${pendientesDeAhora(c).map((f) => f.etiqueta.toLowerCase()).join(", ")}.`);
       return;
     }
     setError(null);
@@ -577,95 +600,43 @@ export default function ProyectoDetallePage() {
     etapasSinCumplir ? `${contar(etapasSinCumplir, "etapa")} sin cumplir` : null,
   ].filter(Boolean);
 
-  const completitud = p.resumen.completitud;
-  const faltantesFicha = (completitud?.faltantes ?? []).filter((f) =>
-    ["nombre_descriptivo", "cliente_valido", "tipo", "responsable", "fecha_inicio", "fecha_fin"].includes(f.clave),
-  );
-  const bannerCompletar =
-    completitud && !completitud.fichaOk
-      ? `Para que este proyecto cuente le faltan ${faltantesFicha.length || completitud.faltantes.length} datos`
-      : completitud && !completitud.planOk && p.status === "ACTIVE"
-        ? `Para seguir en curso le faltan datos de plan`
-        : null;
-
-  const avance = p.resumen.avance.porcentaje;
   const r = p.resumen;
-  const comoVa = p.actualEndDate
-    ? `Entregado ${formatoFecha(p.actualEndDate)}`
-    : r.diasDeRetraso > 0
-      ? `${r.diasDeRetraso} día${r.diasDeRetraso === 1 ? "" : "s"} de retraso`
-      : r.diasRestantes !== null
-        ? `Faltan ${r.diasRestantes} día${r.diasRestantes === 1 ? "" : "s"}`
-        : undefined;
-
-  const siguiente = siguientePasoDeProyecto(p);
-  // El paso que toca, si se trabaja como actividad y todavía no tiene una (Adam, 18-12-2026).
-  const pasoActualAsignable: PasoConActividad | null = (() => {
-    const clave = flujo?.actual;
-    if (!clave || !(clave in NOMBRE_PASO_ASIGNABLE)) return null;
-    const paso = flujo?.pasos.find((x) => x.clave === clave);
-    if (clave === "levantamiento" && paso && /programado/i.test(paso.detalle)) return null;
-    // Con el trabajo ya repartido, «Toca: instalación» pedía asignar lo que ya está en curso o por revisar.
-    if (clave === "cronologia" && (p.activities?.length ?? 0) > 0) return null;
-    return clave as PasoConActividad;
-  })();
-  // Un solo aviso arriba: dos daban órdenes encontradas («Toca: cierre» y «programar el trabajo»). El cierre no se
-  // asigna mientras no haya trabajo programado o el proyecto no haya arrancado; en lo demás manda el paso que toca.
-  const pasoEnAviso = siguiente && pasoActualAsignable === "cierre" ? null : pasoActualAsignable;
-  const siguienteEnAviso = pasoEnAviso ? null : siguiente;
-  // Y un solo botón principal: el del aviso, o el del encabezado cuando el aviso no trae.
-  const avisoConBoton = papel.gestiona && Boolean(
-    pasoEnAviso || siguienteEnAviso?.accion === "actividad" || (siguienteEnAviso?.accion === "facturar" && puedeIrAFacturar),
-  );
-  // En el teléfono arriba solo va el cambio de estado que ya se puede hacer; pausar y lo que aún no se puede bajan al
-  // final del Resumen, para que la primera pantalla diga qué sigue y no catorce cosas a la vez.
-  const incompletoPara = (a: AccionDeEstado) =>
-    (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false);
-  const seguras = acciones.filter((a) => !a.peligro);
-  const accionesArriba = enTelefono ? seguras.filter((a) => (esPrincipal(p, a) || a.hacia === "ACTIVE") && !incompletoPara(a)) : seguras;
-  // Abajo, lo que no tiene vuelta atrás (cancelar) va siempre al final.
-  const accionesAbajo = [...seguras.filter((a) => !accionesArriba.includes(a)), ...acciones.filter((a) => a.peligro)];
-  // Un botón apagado dice por qué, a la vista: el `title` no sale al tocar.
-  const apagada = papel.gestiona ? seguras.find(incompletoPara) : undefined;
-  const motivoApagada = apagada && completitud ? `Para «${apagada.etiqueta.toLowerCase()}» falta: ${pendientesDeAhora(completitud).map((f) => f.etiqueta.toLowerCase()).join(", ")}.` : null;
-  const falta = faltaDeProyecto(p);
+  const loQueToca = papel.gestiona ? avisoDeProyecto(p, flujo, puedeIrAFacturar) : null;
+  const hacer: Record<AccionDeAviso, () => void> = {
+    actividad: () => setNuevaActividad(true),
+    paso: () => {
+      setPasoNueva(loQueToca?.paso ?? null);
+      setNuevaActividad(true);
+    },
+    equipo: () => elegirPestana("equipo"),
+    alcance: () => elegirPestana("alcance"),
+    cronograma: () => elegirPestana("cronograma"),
+    facturar: () => router.push("/erp/contabilidad/por-facturar"),
+    arrancar: () => pedirCambioHacia("ACTIVE"),
+    terminar: () => pedirCambioHacia("COMPLETED"),
+  };
+  function pedirCambioHacia(hacia: AccionDeEstado["hacia"]) {
+    const accion = acciones.find((a) => a.hacia === hacia);
+    if (accion) pedirCambio(accion);
+  }
+  function abrirSala() {
+    setAbriendoSala(true);
+    setError(null);
+    abrirSalaProyecto(token!, id)
+      .then((sala) => router.push(`/erp/chat?channel=${sala.channelId}`))
+      .catch((e: Error) => (setAbriendoSala(false), setError(e.message)));
+  }
+  const pasos = (flujo && pasosDelFlujo(flujo)) ?? pasosDe(p);
+  const entrega = p.actualEndDate
+    ? `Entregado el ${formatoFecha(p.actualEndDate)}`
+    : p.endDate
+      ? `Entrega ${formatoFecha(p.endDate)}`
+      : "Sin fecha de entrega";
+  const secciones = grupoVisible(pestanaVisible).secciones;
+  const enGeneral = grupoVisible(pestanaVisible).id === "general";
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
   // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
   const fichaDelCliente = clienteDeVenta ? conRegreso(`/erp/proyectos/clientes/${clienteDeVenta}`, `/erp/proyectos/${p.id}`) : null;
-  const aceptada = p.cotizacion?.aceptadaAt
-    ? [diaDelHecho(p.cotizacion.aceptadaAt, true), aceptoEnPalabras(p.cotizacion.aceptadaVia)].filter(Boolean).join(", ")
-    : null;
-
-  const datosClave: RecordFact[] = [
-    {
-      label: "Avance",
-      value:
-        avance === null ? (
-          <span className={styles.tenue}>Sin datos todavía</span>
-        ) : (
-          <Progress value={avance} max={100} label={`${avance} %`} ariaLabel="Avance" tone={avance >= 100 ? "success" : "brand"} />
-        ),
-    },
-    {
-      label: "Entrega",
-      value: p.endDate ? formatoFecha(p.endDate) : <span className={styles.tenue}>Sin fecha</span>,
-      hint: comoVa ? <span className={r.diasDeRetraso > 0 && !p.actualEndDate ? styles.vencido : undefined}>{comoVa}</span> : undefined,
-    },
-    { label: "Cliente", value: p.client?.name ?? <span className={styles.tenue}>Sin cliente</span> },
-    ...(!papel.veDinero ? [] : [{
-      label: "Presupuesto",
-      value: p.montosOcultos ? (
-        <span className={styles.tenue}>Confidencial</span>
-      ) : p.budgetAmount == null ? (
-        <span className={styles.tenue}>Sin capturar</span>
-      ) : (
-        formatoMoneda(p.budgetAmount, p.currency ?? "MXN")
-      ),
-      hint: p.cotizacion ? `Cotización ${p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}` : undefined,
-    }]),
-    { label: "Equipo", value: `${p.members.length} persona${p.members.length === 1 ? "" : "s"}` },
-  ];
-
   return (
     <>
       {seccion ? (
@@ -687,105 +658,87 @@ export default function ProyectoDetallePage() {
         kind={p.projectType ? KIND_POR_TIPO[p.projectType] : undefined}
         statusLabel={ESTADO_PROYECTO_LABEL[p.status] ?? "Sin estado"}
         statusTone={toneDe(ESTADO_TONO[p.status])}
+        compacta
         badges={
-          r.etiqueta !== ESTADO_PROYECTO_LABEL[p.status] ? (
-            <Badge tone={toneDe(SALUD_TONO[r.salud])} dot title={r.motivo}>
-              {r.etiqueta}
+          etiquetaDeSalud(r) !== ESTADO_PROYECTO_LABEL[p.status] ? (
+            <Badge tone={toneDe(SALUD_TONO[r.salud])} title={r.motivo}>
+              {etiquetaDeSalud(r)}
             </Badge>
           ) : null
         }
         title={p.title}
-        // En el teléfono el responsable sale en «Equipo y su papel»; arriba empujaba lo que toca fuera de la pantalla.
-        person={p.responsable && !enTelefono ? { id: p.responsable.id, name: p.responsable.nombre, role: "Responsable" } : undefined}
         meta={[
-          ...(p.client?.name
-            ? [
-                {
-                  icon: <BusinessOutlinedIcon fontSize="inherit" />,
-                  label: p.client.name,
-                  ...(fichaDelCliente ? { href: fichaDelCliente } : {}),
-                },
-              ]
-            : []),
-          { icon: <CategoryOutlinedIcon fontSize="inherit" />, label: getServiceProjectTypeLabel(p.projectType) },
-          ...(p.siteCount != null
-            ? [{ icon: <PlaceOutlinedIcon fontSize="inherit" />, label: `${p.siteCount} sitio${p.siteCount === 1 ? "" : "s"}` }]
-            : []),
+          ...(p.client?.name ? [{ label: p.client.name, ...(fichaDelCliente ? { href: fichaDelCliente } : {}) }] : []),
+          // En el teléfono el tipo y los sitios se leen en «Datos y fechas»; arriba empujaban lo que toca.
+          ...(enTelefono ? [] : [{ label: getServiceProjectTypeLabel(p.projectType) }]),
+          ...(p.siteCount != null && !enTelefono ? [{ label: contar(p.siteCount, "sitio") }] : []),
+          { label: r.diasDeRetraso > 0 && !p.actualEndDate ? <span className={styles.vencido}>{entrega}, {contar(r.diasDeRetraso, "día")} de retraso</span> : entrega },
         ]}
-        primaryAction={
-          papel.gestiona && accionesArriba.length ? (
-            <div className={styles.acciones} role="group" aria-label="Cambiar estado del proyecto">
-              {accionesArriba.map((a) => {
-                const incompleto = incompletoPara(a);
-                return (
-                <Button
-                  key={a.hacia}
-                  variant={esPrincipal(p, a) && !incompleto && !avisoConBoton ? "primary" : "secondary"}
-                  disabled={ocupado || incompleto}
-                  title={(a.hacia === "COMPLETED" && !completitud?.listoOk) || (a.hacia === "ACTIVE" && !completitud?.planOk) ? "Completa primero: " + (completitud ? pendientesDeAhora(completitud) : []).map((f) => f.etiqueta).join(", ") : undefined}
-                  onClick={() => pedirCambio(a)}
-                >
-                  {a.etiqueta}
-                </Button>
-                );
-              })}
-              {motivoApagada && !enTelefono ? <p className={styles.motivo}>{motivoApagada}</p> : null}
-            </div>
-          ) : null
-        }
         secondaryActions={
-          <Button
-            variant="secondary"
-            disabled={abriendoSala || !token}
-            onClick={() => {
-              setAbriendoSala(true);
-              setError(null);
-              abrirSalaProyecto(token!, id)
-                .then((r) => router.push(`/erp/chat?channel=${r.channelId}`))
-                .catch((e: Error) => (setAbriendoSala(false), setError(e.message)));
-            }}
-          >
-            {abriendoSala ? "Abriendo sala…" : "Sala del proyecto"}
-          </Button>
-        }
-        steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
-        tabs={
           <>
-          {pasoEnAviso && papel.gestiona ? (
-            <section className={styles.siguiente} aria-label="Paso del proyecto">
-              <div className={styles.siguienteTexto}>
-                <strong>Toca: {NOMBRE_PASO_ASIGNABLE[pasoEnAviso].toLowerCase()}</strong>
-                <span>Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.</span>
-              </div>
-              <Button
-                variant="primary"
-                disabled={ocupado}
-                onClick={() => {
-                  setPasoNueva(pasoEnAviso);
-                  setNuevaActividad(true);
-                }}
-              >
-                Asignar {NOMBRE_PASO_ASIGNABLE[pasoEnAviso].toLowerCase()}
+            {enTelefono ? null : (
+              <Button variant="secondary" disabled={abriendoSala || !token} onClick={abrirSala}>
+                {abriendoSala ? "Abriendo sala…" : "Sala del proyecto"}
               </Button>
-            </section>
-          ) : null}
-          {siguienteEnAviso && papel.gestiona ? (
-            <section className={styles.siguiente} aria-label="Siguiente paso">
-              <div className={styles.siguienteTexto}>
-                <strong>{siguienteEnAviso.titulo}</strong>
-                <span>{siguienteEnAviso.texto}</span>
-              </div>
-              {siguienteEnAviso.accion === "actividad" ? (
-                <Button variant="primary" disabled={ocupado} onClick={() => setNuevaActividad(true)}>
-                  Nueva actividad
-                </Button>
-              ) : siguienteEnAviso.accion === "facturar" && puedeIrAFacturar ? (
-                <ButtonLink variant="primary" href="/erp/contabilidad/por-facturar">
-                  Ir a Por facturar
-                </ButtonLink>
-              ) : null}
-            </section>
-          ) : null}
+            )}
+            {papel.gestiona || puedePasarAComercial || enTelefono ? (
+              <Desplegable boton={<MoreHorizRoundedIcon fontSize="small" />} etiqueta="Más acciones del proyecto" claseBoton={buttonClass("secondary", { icon: true })}>
+                {(cerrar) => (
+                  <>
+                    {enTelefono ? <OpcionDeMenu onClick={() => (cerrar(), abrirSala())}>Sala del proyecto</OpcionDeMenu> : null}
+                    {papel.gestiona ? (
+                      <OpcionDeMenu
+                        onClick={() => {
+                          cerrar();
+                          elegirPestana("resumen");
+                          setPideEditar(true);
+                        }}
+                      >
+                        Editar datos
+                      </OpcionDeMenu>
+                    ) : null}
+                    {papel.gestiona ? acciones.filter((a) => !a.peligro).map((a) => (
+                      <OpcionDeMenu key={a.hacia} onClick={() => (cerrar(), pedirCambio(a))}>
+                        {a.etiqueta}
+                      </OpcionDeMenu>
+                    )) : null}
+                    {puedePasarAComercial ? <OpcionDeMenu onClick={() => (cerrar(), pedirPasarAComercial())}>Pasar a Comercial</OpcionDeMenu> : null}
+                    {papel.gestiona ? acciones.filter((a) => a.peligro).map((a) => (
+                      <OpcionDeMenu key={a.hacia} peligro onClick={() => (cerrar(), pedirCambio(a))}>
+                        {a.etiqueta}
+                      </OpcionDeMenu>
+                    )) : null}
+                  </>
+                )}
+              </Desplegable>
+            ) : null}
+          </>
+        }
+        steps={enTelefono ? undefined : pasos}
+        antes={
+          <>
+            {enTelefono && pasos?.length ? <RutaPlegada pasos={pasos} /> : null}
+            {loQueToca ? (
+              <section className={styles.siguiente} aria-label="Lo que toca en el proyecto">
+                <div className={styles.siguienteTexto}>
+                  <strong>{loQueToca.titulo}</strong>
+                  <span>{loQueToca.texto}</span>
+                </div>
+                {loQueToca.acciones.length ? (
+                  <div className={styles.siguienteBotones}>
+                    {/* En el teléfono un solo botón: lo demás se resuelve en su propio renglón de General. */}
+                    {loQueToca.acciones.slice(0, enTelefono ? 1 : 2).map((a, i) => (
+                      <Button key={a.id} variant={i ? "secondary" : "primary"} disabled={ocupado} onClick={hacer[a.id]}>
+                        {a.etiqueta}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+          </>
+        }
+        tabs={
           <div onKeyDown={teclaEnPestanas} className={styles.pestanas}>
             <Tabs<string>
               ariaLabel="Secciones del proyecto"
@@ -795,68 +748,7 @@ export default function ProyectoDetallePage() {
               todasVisibles
             />
           </div>
-          {(() => {
-            const secciones = grupoVisible(pestanaVisible).secciones;
-            return secciones.length > 1 ? (
-              <div className={styles.subpestanas}>
-                <Tabs<Pestana>
-                  ariaLabel={`Partes de ${grupoVisible(pestanaVisible).titulo}`}
-                  items={secciones.map((t) => ({
-                    id: t,
-                    label: PESTANAS.find((x) => x.id === t)?.titulo ?? t,
-                    count: conteoDe(p, t),
-                  }))}
-                  value={pestanaVisible}
-                  onChange={elegirPestana}
-                  todasVisibles
-                />
-              </div>
-            ) : null;
-          })()}
-          </>
         }
-        asideTop={
-          (p.cotizacion && papel.veDinero) || (falta.length && papel.gestiona) ? (
-            <AsideCard title={p.cotizacion && papel.veDinero ? "De dónde viene" : "Falta"}>
-              {p.cotizacion && papel.veDinero ? (
-                <KeyFacts
-                  items={[
-                    ...(p.client?.name
-                      ? [
-                          {
-                            label: "Cliente",
-                            value: fichaDelCliente ? <Link href={fichaDelCliente}>{p.client.name}</Link> : p.client.name,
-                          },
-                        ]
-                      : []),
-                    {
-                      label: "Cotización",
-                      value: (
-                        <Link href={`/erp/cotizaciones/${p.cotizacion.id}`} className={styles.folioOrigen}>
-                          {p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}
-                        </Link>
-                      ),
-                    },
-                    ...(aceptada ? [{ label: "Aceptada", value: aceptada }] : []),
-                  ]}
-                />
-              ) : null}
-              {p.cotizacion && papel.veDinero && falta.length && papel.gestiona ? <h2 className={styles.faltaTitulo}>Falta</h2> : null}
-              {falta.length && papel.gestiona ? (
-                <ul className={styles.faltaLista}>
-                  {falta.map((f) => (
-                    <li key={f.etiqueta}>
-                      <span>{f.etiqueta}</span>
-                      <LinkButton onClick={() => elegirPestana(f.pestana)}>Agregar</LinkButton>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </AsideCard>
-          ) : undefined
-        }
-        factsTitle="Datos clave"
-        facts={datosClave}
       >
         {cambio ? (
           <div className={styles.estadoPanel} role="region" aria-label={cambio.accion.etiqueta} data-peligro={cambio.accion.peligro ? "true" : undefined}>
@@ -910,8 +802,8 @@ export default function ProyectoDetallePage() {
             No se pudo actualizar el proyecto; ves la última versión cargada.
           </Alert>
         ) : null}
-        {/* Lo que falta se enseña en Resumen; la ficha incompleta, en todas (sin ella el proyecto no cuenta). */}
-        {seccion && papel.gestiona && (pestanaVisible === "resumen" || p.resumen.completitud?.fichaOk === false) ? <CompletarFicha key={p.id} {...seccion} /> : null}
+        {/* La ficha incompleta sale en todas las pestañas: sin ella el proyecto no cuenta. */}
+        {seccion && papel.gestiona ? <CompletarFicha key={p.id} {...seccion} /> : null}
         {error ? (
           <Alert tone="danger" role="alert" onDismiss={() => setError(null)}>
             {error}
@@ -923,31 +815,27 @@ export default function ProyectoDetallePage() {
           </Alert>
         ) : null}
 
+        {enGeneral && pestanaVisible !== "resumen" ? (
+          <LinkButton className={styles.volver} onClick={() => elegirPestana("resumen")}>
+            <ChevronLeftRoundedIcon fontSize="small" aria-hidden="true" /> General
+          </LinkButton>
+        ) : null}
+        {!enGeneral && secciones.length > 1 ? (
+          <Segmented<Pestana>
+            ariaLabel={`Partes de ${grupoVisible(pestanaVisible).titulo}`}
+            items={secciones.map((s) => ({ id: s, label: PESTANAS.find((x) => x.id === s)?.titulo ?? s, count: conteoDe(p, s) || undefined }))}
+            value={pestanaVisible}
+            onChange={elegirPestana}
+          />
+        ) : null}
+
         <div role="tabpanel" aria-label={PESTANAS.find((t) => t.id === pestanaVisible)?.titulo}>
           {!seccion ? (
             <p className={styles.tenue}>Inicia sesión para ver el proyecto.</p>
           ) : pestanaVisible === "resumen" ? (
             <>
-              <SeccionResumen {...seccion} veCostos={veCostos} />
+              <SeccionResumen {...seccion} veCostos={veCostos} veDinero={papel.veDinero} editar={pideEditar} onEditarAtendido={() => setPideEditar(false)} />
               <ReunionesDelProyecto proyectoId={p.id} token={seccion.token} />
-              {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
-              {(papel.gestiona && accionesAbajo.length) || puedePasarAComercial ? (
-                <div className={styles.zonaCierre} role="group" aria-label={accionesAbajo.some((a) => !a.peligro) ? "Más cambios de estado" : "Cancelar el proyecto"}>
-                  {puedePasarAComercial ? (
-                    <Button variant="secondary" disabled={ocupado} onClick={pedirPasarAComercial}>
-                      Pasar a Comercial
-                    </Button>
-                  ) : null}
-                  {papel.gestiona
-                    ? accionesAbajo.map((a) => (
-                        <Button key={a.hacia} variant={a.peligro ? "danger-ghost" : "secondary"} disabled={ocupado || incompletoPara(a)} onClick={() => pedirCambio(a)}>
-                          {a.etiqueta}
-                        </Button>
-                      ))
-                    : null}
-                  {motivoApagada && enTelefono ? <p className={styles.motivo}>{motivoApagada}</p> : null}
-                </div>
-              ) : null}
             </>
           ) : pestanaVisible === "cronograma" ? (
             <SeccionCronograma {...seccion} />

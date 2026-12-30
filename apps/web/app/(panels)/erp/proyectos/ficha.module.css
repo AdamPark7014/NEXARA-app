@@ -14,24 +14,6 @@
   font-weight: var(--ui-fw-medium);
 }
 
-/* Acciones de estado: peligro → secundarias → principal, en un solo renglón que se acomoda. */
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ui-s2);
-}
-
-@media (max-width: 640px) {
-  .acciones {
-    justify-content: stretch;
-    width: 100%;
-  }
-  .acciones > * {
-    flex: 1 1 auto;
-  }
-}
-
 .pestanas {
   min-width: 0;
   overflow-x: auto;
@@ -114,8 +96,8 @@
   gap: 12px 18px;
   align-items: center;
   justify-content: space-between;
-  margin: 12px 0;
-  padding: 14px 18px;
+  margin: 0 0 20px;
+  padding: 14px 20px;
   border-radius: var(--ui-radius-lg);
   background: var(--ui-brand-bg, var(--ui-surface));
 }
@@ -137,72 +119,118 @@
   font-size: 14px;
 }
 
-.folioOrigen {
-  font-family: var(--ui-font-mono, Consolas, monospace);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.faltaTitulo {
-  margin: var(--ui-s3) 0 var(--ui-s2);
-  padding-top: var(--ui-s3);
-  border-top: 1px solid var(--ui-border-subtle);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.faltaLista {
-  display: grid;
-  gap: var(--ui-s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.faltaLista li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--ui-s2);
-  align-items: center;
-  font-size: 14px;
-}
-
-/* Subpestañas del grupo elegido: más chicas y pegadas a la tira de grupos. */
-.subpestanas {
-  min-width: 0;
-  margin-top: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.subpestanas::-webkit-scrollbar {
-  display: none;
-}
-
-.motivo {
-  /* No empuja: ocupa el ancho de los botones y baja de renglón. Con su ancho natural apretaba el título. */
-  width: 0;
-  min-width: 100%;
-  margin: 0;
-  color: var(--ui-fg-3);
-  font-size: 13px;
-  text-align: right;
-}
-
-.zonaCierre {
+.siguienteBotones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-s2);
-  justify-content: flex-end;
-  margin-top: var(--ui-s4);
 }
 
-/* En el teléfono, uno por renglón y a todo el ancho: en dos renglones a la derecha «Cancelar» quedaba a media fila. */
+/* De Alcance, Requerimientos o Historial de vuelta a General. */
+.volver {
+  align-self: flex-start;
+}
+
+/* Los pasos en el teléfono: puntos y cuenta en un renglón; al abrir, la lista. */
+.ruta {
+  margin-bottom: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.ruta summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ruta summary::-webkit-details-marker {
+  display: none;
+}
+
+.ruta summary:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+.ruta summary svg {
+  margin-left: auto;
+  color: var(--ui-fg-3);
+}
+
+.ruta[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.puntos {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.ruta i {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-border-strong, var(--ui-border));
+}
+
+.ruta i[data-estado="done"],
+.ruta [data-estado="done"] > i {
+  background: var(--ui-brand);
+}
+
+.ruta i[data-estado="current"],
+.ruta [data-estado="current"] > i {
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 2px var(--ui-brand);
+}
+
+.ruta ol {
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+}
+
+.ruta li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.ruta li > span:not([class]) {
+  display: grid;
+}
+
+.ruta li strong {
+  font-weight: 600;
+}
+
+.ruta li strong + span {
+  color: var(--ui-fg-3);
+}
+
 @media (max-width: 767px) {
-  .zonaCierre {
-    display: grid;
+  .siguiente {
+    margin-bottom: 12px;
+    padding: 14px 16px;
   }
-  .motivo {
-    text-align: left;
+  .siguienteTexto {
+    flex-basis: 100%;
+  }
+  /* Las cinco pestañas caben sin deslizar. */
+  .pestanas > [role="tablist"] {
+    gap: 14px;
   }
 }

@@ -109,8 +109,9 @@ describe("proyecto · pestaña Historial", () => {
     await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" });
     expect(urls.some((u) => u.includes("expediente/OperationalProject"))).toBe(false);
 
-    await user.click(screen.getByRole("tab", { name: "Historial" }));
-    expect(screen.getByRole("tab", { name: "Historial" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("button", { name: "Historial de cambios" }));
+    expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "General" })).toBeInTheDocument();
 
     const panel = screen.getByRole("tabpanel", { name: "Historial" });
     expect(await within(panel).findByText("Fin planeado")).toBeInTheDocument();
