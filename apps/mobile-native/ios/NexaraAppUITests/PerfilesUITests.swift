@@ -120,13 +120,14 @@ final class PerfilesUITests: XCTestCase {
 
     /// Lo que en el teléfono son pestañas, en la tableta se abre desde Inicio o desde la barra de arriba.
     private func recorrerPestanasDeTableta(_ cuenta: String) {
-        let paradas = [("resumen", ["escritorio-resumen"]), ("actividades", ["escritorio-actividades", "escritorio-vertiente-operativo"]),
+        // «Resumen» ya no es un cuadro: sus datos van en el propio Inicio, que ya se captura.
+        let paradas = [("actividades", ["escritorio-actividades", "escritorio-vertiente-operativo"]),
                        ("asistencia", ["escritorio-asistencia"]), ("chat", ["escritorio-chat"])]
         for (i, parada) in paradas.enumerated() {
             abrir()
             guard parada.1.contains(where: tocarCuadro) else { avisos.append("\(cuenta): Inicio de tableta no trae \(parada.0)"); continue }
             Thread.sleep(forTimeInterval: 4)
-            let nombre = "00-\(i + 3)-\(parada.0)"
+            let nombre = "00-\(i + 4)-\(parada.0)"
             capturar(nombre)
             capturarDetalle(nombre)
         }
