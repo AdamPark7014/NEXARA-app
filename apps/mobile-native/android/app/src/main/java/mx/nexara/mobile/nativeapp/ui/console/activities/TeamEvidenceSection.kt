@@ -611,8 +611,10 @@ private fun EvidenceContent(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 puntas.forEach { (seccion, idx) ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SectionTitle(seccion.first, seccion.second, seccion.third, onDevolverPaso)
-                        PhotoThumb(set.fotos[idx], 160.dp) { onOpenVisor(set.fotos, idx) }
+                        SectionTitle(seccion.first, seccion.second, seccion.third, null)
+                        PhotoThumb(set.fotos[idx], 160.dp, conEtiqueta = false) { onOpenVisor(set.fotos, idx) }
+                        // Debajo de la foto: arriba la empujaba detrás de la barra de decidir.
+                        onDevolverPaso?.let { DevolverPaso(seccion.third, it) }
                     }
                 }
             }
@@ -620,7 +622,7 @@ private fun EvidenceContent(
 
         if (set.sitio.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle("Fotos en sitio (${set.sitio.size})", ev.evidencePhotosUploadedAt, STEP_PHOTOS, onDevolverPaso)
+                SectionTitle("Fotos en sitio (${set.sitio.size})", ev.evidencePhotosUploadedAt, STEP_PHOTOS, null)
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val porFila = (maxWidth / 150.dp).toInt().coerceIn(2, 4)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -634,6 +636,7 @@ private fun EvidenceContent(
                         }
                     }
                 }
+                onDevolverPaso?.let { DevolverPaso(STEP_PHOTOS, it) }
             }
         }
 
@@ -731,23 +734,26 @@ private fun SectionTitle(
             Text(titulo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             CoreActivityRules.formatWhen(hora)?.let { Text(it, fontSize = 12.sp, color = NxColors.Muted) }
         }
-        if (onDevolverPaso != null) {
-            NxIconText(
-                text = "Devolver este paso",
-                icon = NxGlyph.RETURNED.icon,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.BrandDark,
-                modifier = Modifier
-                    .heightIn(min = NxMedidas.Tactil)
-                    .clickable { onDevolverPaso(step) },
-            )
-        }
+        if (onDevolverPaso != null) DevolverPaso(step, onDevolverPaso)
     }
 }
 
 @Composable
-private fun PhotoThumb(foto: EvidencePhoto, height: Dp, onOpen: () -> Unit) {
+private fun DevolverPaso(step: String, onDevolverPaso: (String) -> Unit) {
+    NxIconText(
+        text = "Devolver este paso",
+        icon = NxGlyph.RETURNED.icon,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = NxColors.BrandDark,
+        modifier = Modifier
+            .heightIn(min = NxMedidas.Tactil)
+            .clickable { onDevolverPaso(step) },
+    )
+}
+
+@Composable
+private fun PhotoThumb(foto: EvidencePhoto, height: Dp, conEtiqueta: Boolean = true, onOpen: () -> Unit) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
@@ -760,7 +766,8 @@ private fun PhotoThumb(foto: EvidencePhoto, height: Dp, onOpen: () -> Unit) {
         ) {
             ProtectedImage(url = foto.url, contentDescription = foto.titulo, modifier = Modifier.fillMaxSize())
         }
-        Text(foto.etiqueta, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate, maxLines = 1)
+        // Bajo «Entrada» o «Salida» repetía lo mismo.
+        if (conEtiqueta) Text(foto.etiqueta, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate, maxLines = 1)
         val lat = foto.lat
         val lng = foto.lng
         if (lat != null && lng != null) {

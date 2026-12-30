@@ -1375,11 +1375,13 @@ private struct TeamEvidenceContent: View {
                         title: CoreEvidence.isComercial(coreKind) ? "Inicio" : "Entrada",
                         time: evidence.entryPhotoUploadedAt,
                         step: CoreEvidence.entryPhoto,
-                        onDevolverPaso: onDevolverPaso
+                        onDevolverPaso: nil
                     )
-                    TeamPhotoThumb(item: fotoSet.items[index], label: fotoSet.labels[index], height: 160) {
+                    TeamPhotoThumb(item: fotoSet.items[index], label: nil, height: 160) {
                         onOpenVisor(fotoSet.items, index)
                     }
+                    // Debajo de la foto: arriba la empujaba detrás de la barra de decidir.
+                    if let onDevolverPaso { TeamDevolverPaso(step: CoreEvidence.entryPhoto, onDevolver: onDevolverPaso) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1389,11 +1391,12 @@ private struct TeamEvidenceContent: View {
                         title: CoreEvidence.isComercial(coreKind) ? "Conclusión" : "Salida",
                         time: evidence.exitPhotoUploadedAt,
                         step: CoreEvidence.exitPhoto,
-                        onDevolverPaso: onDevolverPaso
+                        onDevolverPaso: nil
                     )
-                    TeamPhotoThumb(item: fotoSet.items[index], label: fotoSet.labels[index], height: 160) {
+                    TeamPhotoThumb(item: fotoSet.items[index], label: nil, height: 160) {
                         onOpenVisor(fotoSet.items, index)
                     }
+                    if let onDevolverPaso { TeamDevolverPaso(step: CoreEvidence.exitPhoto, onDevolver: onDevolverPaso) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1406,7 +1409,7 @@ private struct TeamEvidenceContent: View {
                 title: "Fotos en sitio (\(fotoSet.sitio.count))",
                 time: evidence.evidencePhotosUploadedAt,
                 step: CoreEvidence.evidencePhotos,
-                onDevolverPaso: onDevolverPaso
+                onDevolverPaso: nil
             )
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
                 ForEach(fotoSet.sitio, id: \.self) { index in
@@ -1415,6 +1418,7 @@ private struct TeamEvidenceContent: View {
                     }
                 }
             }
+            if let onDevolverPaso { TeamDevolverPaso(step: CoreEvidence.evidencePhotos, onDevolver: onDevolverPaso) }
         }
     }
 
@@ -1473,24 +1477,32 @@ private struct TeamSectionTitle: View {
                         .foregroundStyle(NxColors.muted)
                 }
             }
-            if let onDevolverPaso {
-                Button {
-                    onDevolverPaso(step)
-                } label: {
-                    TeIconText(text: "Devolver este paso", icon: TeGlyph.returned, size: 13, weight: .semibold, color: NxColors.brand)
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
+            if let onDevolverPaso { TeamDevolverPaso(step: step, onDevolver: onDevolverPaso) }
         }
+    }
+}
+
+private struct TeamDevolverPaso: View {
+    let step: String
+    let onDevolver: (String) -> Void
+
+    var body: some View {
+        Button {
+            onDevolver(step)
+        } label: {
+            TeIconText(text: "Devolver este paso", icon: TeGlyph.returned, size: 13, weight: .semibold, color: NxColors.brand)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
 /// Miniatura con su etiqueta («Entrada», «Evidencia 2», «Salida») y «Ver en mapa» (Android `PhotoThumb`).
 private struct TeamPhotoThumb: View {
     let item: CorePhotoItem
-    let label: String
+    /// `nil` bajo «Entrada» o «Salida»: repetía lo mismo.
+    let label: String?
     let height: CGFloat
     let onOpen: () -> Void
 
@@ -1511,10 +1523,12 @@ private struct TeamPhotoThumb: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ver foto: \(item.title)")
-            Text(label)
-                .font(NxFont.fijo(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
+            if let label {
+                Text(label)
+                    .font(NxFont.fijo(size: 12, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+            }
             if let url = TeamEvidenceUI.mapsURL(latitude: item.latitude, longitude: item.longitude) {
                 Button {
                     openURL(url)
