@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-30 00:55 UTC · claude-code · hilo «Chat»: medición web con IBM Plex Sans y dos arreglos.** SIN DESPLEGAR. Sin migraciones.
+  - Acostado, la barra de abajo medía 56 px y no 44, y tapaba 12 px del redactor: una regla posterior (`max-width: 900px`) le devolvía el relleno. Corregido en `AppShell.module.scss`; vale para todos los módulos.
+  - El chat a veces abría sin llegar al último mensaje: la bajada animada se tomaba como «la persona se alejó». Regla nueva en `chat/seguir-final.ts`, con pruebas. 30 de 30 aperturas llegan (antes 14 de 15).
+  - Capataz: 6.9 al empezar, **9.5** ahora (`C:/dev/datos/capataz/nexara-chat/2026-12-29_1839`), 11 tamaños, claro y oscuro. Queda `imagen-se-funde` acostado: el encabezado cubre parte de un sticker a medio recorrer; a ojo parece falso positivo. Sin excepción: la decide Adam.
+  - Notado, no tocado: acostado, la barra de arriba mide 64 px y no los 44 que pide su regla, porque `min-width: 601px` la pisa.
+  - Web: hecho. API, Android e iPhone: no aplica.
 - **2026-12-29 23:40 UTC · claude-code (nube) · hilo «Buscar mejoras en todo Nexara»: armado en GitHub, en activación.** SIN DESPLEGAR. Sin migraciones.
   - OK de Adam (22:47 UTC, tarjeta «Sí, con paquetes públicos») para armar las versiones en GitHub. Su OK escrito (22:59 UTC) para cargar los 13 datos públicos de la web: ya son Variables `WEB_NEXT_PUBLIC_*` del repo y su huella es la del servidor (e6c43fc2…7668). Servidor: amd64.
   - Nuevo `deploy/revisar-imagen.sh`: `armar-imagen.sh` arma, revisa y solo entonces guarda. Con un `.env`, llave, certificado, respaldo, archivo en `uploads` o texto con forma de llave, el armado falla y no se guarda nada. Probado con 1 imagen limpia y 6 sucias.
