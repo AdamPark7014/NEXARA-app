@@ -1,4 +1,4 @@
-
+administracion.ventas: no volví a encontrar «Anotar»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -8,6 +8,7 @@ ok    checar entrada (qa.campo2)
 ok    checar entrada (qa.soporte) 
 ok    checar entrada (qa.diseno) 
 ok    checar entrada (administracion.ventas) 
+ok    checar entrada (daniela.hernandez) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
 ok    foto de perfil (direccion.operaciones) 
@@ -15,13 +16,14 @@ ok    foto de perfil (operaciones)
 ok    foto de perfil (lizeth.antonio) 
 ok    foto de perfil (tere.garcia) 
 ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (daniela.hernandez) 
 ok    foto de perfil (finanzas) 
 ok    foto de perfil (qa.arquitecto) 
 ok    foto de perfil (qa.campo) 
 ok    foto de perfil (qa.campo2) 
 ok    foto de perfil (qa.soporte) 
 ok    foto de perfil (qa.diseno) 
-ok    alta de cliente (administracion.ventas) 
+ok    alta de cliente (daniela.hernandez) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
 ok    asignar «Configurar el grabador» (operaciones) 
@@ -62,18 +64,20 @@ ok    pedir material (qa.campo)
 ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
-ok    pedir compra (administracion.ventas) 
+ok    pedir compra (daniela.hernandez) 
 ok    registrar gasto (finanzas) 
-ok    crear cotización (administracion.ventas) 
+ok    crear cotización (daniela.hernandez) 
 ok    agendar reunión (tere.garcia) 
 
 Todo salió.
 
 Respuestas con error que recibió la app:
-     23 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
-      2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
-      2 403 GET /api/costos/proyectos/1 · usuario 10 · Los costos de este proyecto no están disponibles para tu perfil
-      1 403 GET /api/users/assignable · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
-      1 403 GET /api/users · usuario 10 · No tienes permisos para esta acción
+     46 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     20 403 GET /api/gps/team · usuario 10 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+      2 403 GET /api/gestion-viaticos/por-facturar · usuario 23 · Solo la contadora o la gestora ven la lista por facturar.
+      2 403 GET /api/gestion-viaticos/bandeja · usuario 23 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
+      2 403 GET /api/costos/proyectos/1 · usuario 23 · Los costos de este proyecto no están disponibles para tu perfil
+      1 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      1 403 GET /api/users · usuario 23 · No tienes permisos para esta acción
+      1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-21 · usuario 21 · No tienes permisos para esta acción

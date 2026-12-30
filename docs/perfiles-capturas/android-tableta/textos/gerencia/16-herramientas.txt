@@ -14,7 +14,10 @@ Pablo Nieto
 6 peldaños · Serie ES-0014 · La regresaría el 30 dic · Proyecto: Cámaras Plantel Norte
 «Fijar las cámaras del acceso»
 Otra fecha
-Revisar
+Rechazar Escalera de tijera
+Rechazar
+Aprobar o rechazar Escalera de tijera
+Aprobar
 Filtro: Abiertos
 Abiertos
 Ponchadora de red
@@ -29,8 +32,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Volver
 Herramientas

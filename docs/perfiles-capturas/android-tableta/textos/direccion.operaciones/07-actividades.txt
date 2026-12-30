@@ -5,7 +5,7 @@ Asignar
 Hoy
 1
 Mi equipo
-6
+7
 Traslados
 Actividad, cliente o folio
 Actividad, cliente o folio
@@ -29,7 +29,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-29 dic
+30 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -46,6 +46,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil

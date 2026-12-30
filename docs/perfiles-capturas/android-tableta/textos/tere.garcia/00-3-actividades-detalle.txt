@@ -1,7 +1,7 @@
 Volver
 Actividades
 Mi equipo
-9
+10
 Semana
 Mes
 Traslados
@@ -11,8 +11,8 @@ trabajando
 Atrasados, 0, nadie va tarde
 0
 atrasados
-Sin actividad, 0, nadie sin actividad
-0
+Sin actividad, 1, con jornada abierta
+1
 sin actividad
 Libres, 0, nadie por ahora
 0
@@ -21,6 +21,11 @@ libres
 Buscar persona
 Buscar persona
 Qué actividades ver: Todas
+Necesitan algo
+Sin actividad
+Hugo Paredes
+Sin actividad hace 8 min
+Escribir a Hugo Paredes
 Trabajando
 Ver tiempos
 Trabajando
@@ -33,16 +38,10 @@ Ana Solís
 Por empezar · Colegio Montebello · Revisar el enlace del Plantel Norte
 Trabajando
 Diego Santillán
-Por empezar · Revisar material de la semana
-+ Ligar a cliente o proyecto
-Trabajando
-Elena Castro
-Por empezar · Conciliar gastos de la semana
-+ Ligar a cliente o proyecto
 Equipo
-Marco Ruiz
-Ingeniero de campo
-Activo
+Hugo Paredes
+Técnico instalador
+Sin actividad
 Hoy
 Semana
 Mes
@@ -52,26 +51,26 @@ A tiempo
 0/0 cerradas
 Eficiencia
 —
-plan 1 h
-real 7 min
+plan 0 min
+real 0 min
 Productividad
-100 %
-7 min
-de 7 min
+—
+0 min
+de 8 min
 Cerradas
-0/1
+0/0
 ninguna rechazada
 Entrada hoy
-18:59
+03:44
 Entrada registrada
 En jornada
-7 min
+8 min
 Desde la entrada
 En actividad
-7 min
-Desde 18:59
+—
+Sin actividad
 Actividad en curso
-AN-0003
+Sin actividad abierta en este momento.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

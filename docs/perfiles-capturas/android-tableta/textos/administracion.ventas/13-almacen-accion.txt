@@ -1,8 +1,0 @@
-Cerrar hoja
-Programar conteo
-Cancelar
-Programar
-Almacén
-Almacén central
-¿Qué día se cuenta?: 29 dic
-Notas (opcional)

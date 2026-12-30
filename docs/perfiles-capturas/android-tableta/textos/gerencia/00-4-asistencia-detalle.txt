@@ -5,8 +5,8 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 9
-9
+Con entrada, 10
+10
 con entrada
 Sin entrada, 0
 0
@@ -14,41 +14,45 @@ sin entrada
 En comida, 0
 0
 en comida
+10 personas checaron fuera de sitio
 En jornada
 Ana Solís
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Diego Santillán
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Elena Castro
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Fernando Lara
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Hugo Paredes
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
+Irene Montes
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Jorge Luna
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Marco Ruiz
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Pablo Nieto
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 Sofía Vega
-Entrada 19:01 · Fuera de sitio · 8.4 km
-11 min
+Entrada 03:43 · Fuera de sitio · 8.4 km
+14 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Volver
 Asistencia

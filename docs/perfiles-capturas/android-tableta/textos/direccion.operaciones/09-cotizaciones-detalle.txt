@@ -17,7 +17,7 @@ Accesos del Plantel Norte · Comercial
 $20,893.92
 Borrador
 Cotización
-NEX-HP00002402-0001
+NEX-IM00002402-0001
 Borrador
 Colegio Montebello
 Accesos del Plantel Norte
@@ -29,8 +29,8 @@ Proyecto
 Facturada
 Colegio Montebello · Comercial
 Correo
-Emitida 29 dic · vigente hasta 13 ene 2027
-Elaboró Hugo Paredes
+Emitida 30 dic · vigente hasta 14 ene 2027
+Elaboró Irene Montes
 ¿Para qué es?
 Antes de que salga, di a dónde va. Al mandarla sale de Cotizaciones y queda en su destino.
 Proyecto
@@ -54,6 +54,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil

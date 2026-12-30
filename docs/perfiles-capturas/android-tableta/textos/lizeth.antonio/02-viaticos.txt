@@ -1,0 +1,52 @@
+Volver
+Viáticos
+Asignar viático
+Míos
+Solicitudes
+Reporte
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
+Por aprobar
+Encargado de proyectos y luego Dirección
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Todos
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Faltan $260.00 por comprobar.
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con encargado de proyectos.
+Viático
+Taxi con equipo
+Transporte · Cámaras Plantel Norte · Ana Solís · 30 dic · JE-000001
+Por comprobar
+Actividad
+AN-0004
+Proyecto
+Cámaras Plantel Norte
+Lo pidió Ana listo, Diego listo, Andrés listo, Depósito listo, Tickets en curso
+Lo pidió Ana
+Diego
+Andrés
+Depósito
+Tickets
+Importes
+Solicitado: $260.00
+Aprobado: $260.00
+Comprobado: $0.00
+Por comprobar: $260.00
+Faltan $260.00 por comprobar
+Todavía no hay tickets de este anticipo.
+Reparto entre actividades
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 2 sin leer
+2
+Mi perfil

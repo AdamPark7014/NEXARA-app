@@ -1,0 +1,13 @@
+Cerrar hoja
+Pedir herramienta
+Cancelar
+Enviar solicitud
+Elige la herramienta.
+Herramienta
+Elige la herramienta
+Actividad (opcional)
+Conciliar gastos de la semana
+mié 30 dic · AN-0010
+La recojo: 30 dic
+La devuelvo: 30 dic
+Nota (opcional)

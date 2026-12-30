@@ -2,6 +2,7 @@ Cerrar hoja
 ¿Quién va?
 Cancelar
 Listo
+Elige al menos a una persona.
 Buscar por nombre
 Buscar por nombre
 Ana Solís
@@ -16,12 +17,11 @@ Contabilidad
 Fernando Lara
 Supervisor general
 Hugo Paredes
-Ventas
+Técnico instalador
+Irene Montes
+Encargada comercial
 Jorge Luna
 Arquitecto de obra
 Marco Ruiz
 Ingeniero de campo
 Pablo Nieto
-Ingeniero de campo
-Rosa Méndez
-Recursos Humanos

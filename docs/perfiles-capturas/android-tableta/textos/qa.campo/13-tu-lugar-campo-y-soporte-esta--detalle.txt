@@ -13,7 +13,7 @@ Sin lugar todavía
 Pablo Nieto (tú)
 1 hecha
 0 de 3 medidas
-2 más
+3 más
 Sin actividades terminadas
 Pablo Nieto
 Ingeniero de campo · con Diego Santillán · Esta semana
@@ -25,14 +25,14 @@ con evidencia: 100 %
 con evidencia
 Día por día
 lunes 28: sin actividades
-martes 29: 1 en tiempo y forma
-miércoles 30: sin actividades
+martes 29: sin actividades
+miércoles 30: 1 en tiempo y forma
 jueves 31: sin actividades
 viernes 1: sin actividades
 En tiempo y forma
 AN-0001 · Instalar 4 cámaras en el acceso
 Sin tiempo registrado
-mar 29 dic · Por revisar · Plan 1 h
+mié 30 dic · Por revisar · Plan 1 h
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -41,7 +41,7 @@ Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
-En curso: Configurar el grabador, llevas 13 minutos. Toca para abrir.
+En curso: Configurar el grabador, llevas 11 minutos. Toca para abrir.
 Configurar el grabador
 Colegio Montebello
 Pausar

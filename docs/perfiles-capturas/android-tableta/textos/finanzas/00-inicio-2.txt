@@ -27,6 +27,15 @@ traslados
 0
 van tarde
 Módulos
+Facturación
+Facturación
+Emitidas y por emitir
+Viáticos
+Viáticos
+Dinero para salir
+Gastos
+Gastos
+Gastos de campo
 Actividades
 Actividades
 Qué hace cada quien
@@ -60,27 +69,25 @@ Estado y préstamos
 Reuniones
 Reuniones
 Internas y con clientes
-Gastos
-Gastos
-Gastos de campo
-Viáticos
-Viáticos
-Dinero para salir
-Facturación
-Facturación
-Emitidas y por emitir
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 22:01
+Entrega hoy 06:43
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
+Te toca
+1 factura vencida sin cobrar
+Hotel Mirador · faltan $21,460
+Abrir
+1 factura por timbrar
+Está hecha y no tiene folio fiscal.
+Abrir
 Accesos rápidos
 Editar
-Cotizar
-Cotizar
 Facturar
 Facturar
+Revisar viáticos
+Revisar viáticos
 Registrar gasto
 Registrar gasto
 Pedir viático
@@ -90,18 +97,8 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 19:01, GPS activo, llevas 1 h 03 min
-En jornada desde 19:01
-GPS activo
-1 h 03 min
-hoy
-Comida
-Terminar jornada
-Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Semana
-Semana
-Mes
-Mes
+En jornada desde 03:43, GPS activo, llevas 1 h 09 min
+En jornada desde 03:43
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

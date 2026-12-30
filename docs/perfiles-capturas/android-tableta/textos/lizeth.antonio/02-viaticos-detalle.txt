@@ -1,0 +1,48 @@
+Volver
+Viáticos
+Asignar viático
+Míos
+Solicitudes
+Reporte
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
+Por aprobar
+Encargado de proyectos y luego Dirección
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con encargado de proyectos.
+Viático
+Comida del equipo
+Comidas · Cámaras Plantel Norte · Marco Ruiz · 30 dic
+Por aprobar
+Actividad
+AN-0003
+Proyecto
+Cámaras Plantel Norte
+Lo pidió Marco listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
+Lo pidió Marco
+Diego
+Dirección
+Depósito
+Tickets
+Importes
+Solicitado: $480.00
+Aprobado: sin dato
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 2 sin leer
+2
+Mi perfil

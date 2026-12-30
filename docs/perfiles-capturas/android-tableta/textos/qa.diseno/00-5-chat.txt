@@ -14,10 +14,12 @@ Nexi
 Pregúntale lo que sea
 anuncios
 Foto de anuncios
+📣
 # anuncios
 Avisos importantes del equipo
 general
 Foto de general
+💬
 # general
 Conversación del equipo
 Hola, soy Nexi
@@ -39,6 +41,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil

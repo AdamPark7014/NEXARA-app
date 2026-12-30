@@ -12,7 +12,7 @@ Correo
 0 min
 de 1 h planeadas
 Entrega
-29 dic
+30 dic
 ¿Vas al sitio?
 «Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
 Iniciar actividad

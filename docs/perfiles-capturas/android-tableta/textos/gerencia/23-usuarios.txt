@@ -6,8 +6,8 @@ Organigrama
 Incidencias
 Medidas
 Cargos
-Filtro: Todas 11
-Todas 11
+Filtro: Todas 12
+Todas 12
 Buscar
 Ana Solís
 Ingeniera de soporte · Operaciones
@@ -20,11 +20,11 @@ Contabilidad · Operaciones
 Fernando Lara
 Supervisor general · Operaciones
 Hugo Paredes
-Ventas · Operaciones
+Técnico instalador · Operaciones
+Irene Montes
+Encargada comercial · Operaciones
 Jorge Luna
 Arquitecto de obra · Operaciones
-Marco Ruiz
-Ingeniero de campo · Operaciones
 Cuenta
 Ana Solís
 Ingeniera de soporte · Operaciones
@@ -34,7 +34,7 @@ Escribir
 Datos
 qa.soporte@nexara.com.mx
 Correo
-NXR25SYS027
+NXR25SYS028
 Número de empleado
 Diego Santillán
 Jefe directo
@@ -48,6 +48,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil

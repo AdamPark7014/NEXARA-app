@@ -11,11 +11,11 @@ Por aprobar
 Por pagar
 0
 Sin comprobante
-Papelería, $850.00, Por aprobar, 29 dic
+Papelería, $850.00, Por aprobar, 30 dic
 Papelería
-Otro · Elena Castro
+Papelería · Elena Castro
 $850.00
-29 dic
+30 dic
 Aprobar Papelería
 Aprobar
 Gasto
@@ -24,9 +24,9 @@ Papelería
 $850.00
 Por aprobar
 Fecha del gasto
-29 dic 2026
+30 dic 2026
 Categoría
-Otro
+Papelería
 De quién
 Elena Castro
 Comprobante
@@ -38,6 +38,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil

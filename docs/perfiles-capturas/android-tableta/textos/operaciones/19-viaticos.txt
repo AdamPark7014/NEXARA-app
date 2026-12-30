@@ -20,7 +20,7 @@ Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Te toca
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
 Viático
 Gasolina al Plantel Norte
-Gasolina · Cámaras Plantel Norte · Pablo Nieto · 29 dic
+Gasolina · Cámaras Plantel Norte · Pablo Nieto · 30 dic
 Por aprobar
 Actividad
 AN-0002
@@ -37,12 +37,13 @@ Solicitado: $350.00
 Aprobado: sin dato
 Reparto entre actividades
 Todo el costo cae en una sola actividad.
-Aprobar o rechazar
+Rechazar
+Aprobar $350.00
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil

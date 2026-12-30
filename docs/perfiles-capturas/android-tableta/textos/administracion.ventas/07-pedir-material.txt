@@ -1,0 +1,13 @@
+Cerrar hoja
+Pedir compra
+Cancelar
+Mandar pedido
+Escribe para qué es la compra
+¿Para qué es?
+1
+Cant.
+Material
+Otro material
+¿Para cuándo? (opcional): sin fecha
+Es urgente
+Algo más que deban saber (opcional)

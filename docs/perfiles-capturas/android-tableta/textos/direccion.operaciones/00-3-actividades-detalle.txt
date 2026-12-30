@@ -10,7 +10,7 @@ Plan de trabajo de mañana
 AN-0007 · Fernando Lara
 Para hoy
 Cotizar accesos del Colegio Montebello
-AN-0009 · Hugo Paredes
+AN-0009 · Irene Montes
 Para hoy
 Conciliar gastos de la semana
 AN-0010 · Elena Castro
@@ -27,7 +27,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-29 dic
+30 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -41,6 +41,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil

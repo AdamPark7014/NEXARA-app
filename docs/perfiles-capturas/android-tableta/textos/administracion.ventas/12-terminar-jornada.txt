@@ -1,0 +1,5 @@
+Cerrar hoja
+Tu salida
+Cancelar
+Cerrar jornada
+Es tu salida del día.

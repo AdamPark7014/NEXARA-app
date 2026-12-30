@@ -20,7 +20,7 @@ Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con encargado de proyectos.
 Viático
 Comida del equipo
-Comidas · Cámaras Plantel Norte · Marco Ruiz · 29 dic
+Comidas · Cámaras Plantel Norte · Marco Ruiz · 30 dic
 Por aprobar
 Actividad
 AN-0003
@@ -37,12 +37,13 @@ Solicitado: $480.00
 Aprobado: sin dato
 Reparto entre actividades
 Todo el costo cae en una sola actividad.
-Aprobar o rechazar
+Rechazar
+Aprobar $480.00
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil

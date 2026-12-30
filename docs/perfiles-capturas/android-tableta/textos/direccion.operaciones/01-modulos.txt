@@ -1,8 +1,8 @@
-Martes, 29 de diciembre
+Miércoles, 30 de diciembre
 Buenas noches, Fernando
 Lo que te espera hoy
-8 / 8 con entrada
-8 / 8
+9 / 9 con entrada
+9 / 9
 con entrada
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
@@ -31,15 +31,15 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 1 va tarde
 Operativo
 Tareas internas, traslados y lo administrativo
 4
 tareas
 0
 traslados
-0
-van tarde
+1
+va tarde
 Módulos
 Actividades
 Actividades
@@ -63,7 +63,7 @@ Almacén
 Herramientas
 Por empezar · en tiempo
 Plan de trabajo de mañana
-Entrega hoy 22:13
+Entrega hoy 06:44
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -79,9 +79,9 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 6 en jornada. Toca para abrir el mapa.
-6 en jornada · tu equipo
-6
+Mapa del equipo: 7 en jornada. Toca para abrir el mapa.
+7 en jornada · tu equipo
+7
 sin atrasos
 Tu día
 NEXARA, ir a Inicio
@@ -89,6 +89,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
