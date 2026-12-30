@@ -122,8 +122,10 @@ TAREAS = {
             ("escribe", r"^Correo$", "raul.peralta@example.test"), ("escribe", r"^Nombre completo$", "Raul Peralta"), ("ve", r"No verá: Diseños de cámaras"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
     ],
     "administracion.ventas": [
-        ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^(Aprobar|Deshacer) Escalera")]),
+    ],
+    "daniela.hernandez": [
+        ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
         ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué y para quién$", "Camaras para bodega"), ("abajo", r"^Empezar a cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),

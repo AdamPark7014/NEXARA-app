@@ -215,6 +215,8 @@ struct NxSheet<Content: View>: View {
             }
             pieDeAccion
         }
+        // Lo que se abra desde el contenido sí es una hoja: lleva su «Cancelar» y su filo.
+        .environment(\.nxHojaAcoplada, false)
         .background(NxColors.elevada.ignoresSafeArea())
         .interactiveDismissDisabled(dismissDisabled || swipeDisabled || (cuidaLoEscrito && escrita.tocada))
         .nxEscuchaEscritura(escrita)
@@ -283,8 +285,43 @@ struct NxSheet<Content: View>: View {
         }
     }
 
-    /// Cancelar a la izquierda y el título al centro. La acción va abajo, a la mano (igual que en Android).
+    @ViewBuilder
     private var barra: some View {
+        if acoplada { barraDePanel } else { barraDeHoja }
+    }
+
+    private func salir() {
+        if cuidaLoEscrito && escrita.conAlgo { preguntaSalir = true } else { onCancel() }
+    }
+
+    /// En el panel derecho del iPad: título a la izquierda, como los demás detalles, y una equis para salir (igual que en Android).
+    private var barraDePanel: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(NxFont.titulo(20, relativeTo: .title3))
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            Button(action: salir) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(NxColors.muted)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(NxBotonDeBarra())
+            .disabled(dismissDisabled)
+            .accessibilityLabel(cancelLabel)
+        }
+        .padding(.leading, NxSpacing.screenH)
+        .padding(.trailing, 8)
+        .frame(minHeight: 52)
+    }
+
+    /// Cancelar a la izquierda y el título al centro. La acción va abajo, a la mano (igual que en Android).
+    private var barraDeHoja: some View {
         ZStack {
             Text(title)
                 .font(NxType.titleMedium)
@@ -294,9 +331,7 @@ struct NxSheet<Content: View>: View {
                 .padding(.horizontal, 96)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 0) {
-                Button {
-                    if cuidaLoEscrito && escrita.conAlgo { preguntaSalir = true } else { onCancel() }
-                } label: {
+                Button(action: salir) {
                     Text(cancelLabel)
                         .font(NxFont.texto(17, relativeTo: .body))
                         .foregroundStyle(NxColors.brandText)

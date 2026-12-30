@@ -19,7 +19,9 @@ const PERSONAS = [
   ['operaciones', 'Diego Santillán', 'coord_operaciones', 'Encargado de proyectos', 'direccion.operaciones'],
   ['lizeth.antonio', 'Carmen Ibarra', 'coord_admin', 'Viáticos y vehículos', 'gerencia'],
   ['tere.garcia', 'Rosa Méndez', 'rh', 'Recursos Humanos', 'gerencia'],
-  ['administracion.ventas', 'Hugo Paredes', 'administrativo', 'Ventas', 'direccion.operaciones'],
+  // Como en la empresa: quien lleva herramientas y almacén es de campo, y lo comercial es otra persona.
+  ['administracion.ventas', 'Hugo Paredes', 'ing_campo', 'Técnico instalador', 'operaciones'],
+  ['daniela.hernandez', 'Irene Montes', 'administrativo', 'Encargada comercial', 'direccion.operaciones'],
   ['finanzas', 'Elena Castro', 'administrativo', 'Contabilidad', 'gerencia'],
   ['qa.arquitecto', 'Jorge Luna', 'arquitecto', 'Arquitecto de obra', 'direccion.operaciones'],
   ['qa.campo', 'Pablo Nieto', 'ing_campo', 'Ingeniero de campo', 'operaciones'],
@@ -72,7 +74,7 @@ async function cuentas() {
   }
   // Las entradas y salidas de los últimos días hábiles: sin ellas Nómina y «Mi semana» se veían como si nadie hubiera ido.
   // Una falta y un retardo, para que también se vean.
-  const CHECAN = ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones'];
+  const CHECAN = ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'daniela.hernandez', 'finanzas', 'direccion.operaciones'];
   const hoyMx = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
   const habiles = [];
   for (let n = 1; n <= 14; n++) {
@@ -173,7 +175,7 @@ async function imagen() {
 const foto = async () => `data:image/jpeg;base64,${(await imagen()).toString('base64')}`;
 // Retratos FICTICIOS (generados, nadie real), los mismos de las capturas de Android. Andrés se queda con sus iniciales a propósito.
 const CARAS = {
-  'direccion.operaciones': 10, operaciones: 2, 'lizeth.antonio': 1, 'tere.garcia': 3, 'administracion.ventas': 12,
+  'direccion.operaciones': 10, operaciones: 2, 'lizeth.antonio': 1, 'tere.garcia': 3, 'administracion.ventas': 12, 'daniela.hernandez': 5,
   finanzas: 9, 'qa.arquitecto': 6, 'qa.campo': 7, 'qa.campo2': 4, 'qa.soporte': 11, 'qa.diseno': 8,
 };
 const cara = (cuenta) => CARAS[cuenta] && require('fs').readFileSync(require('path').join(
@@ -197,7 +199,7 @@ async function jornada() {
   // En un festivo nadie checa entrada: dirección marca que hoy sí se trabaja, como lo haría en Días festivos.
   const festivo = await pide('gerencia', 'GET', '/festivos/mio');
   if (festivo?.festivoHoy) await pide('gerencia', 'PUT', `/festivos/${dia(0)}`, { modo: 'COMPLETA', avisar: false }, 'trabajar hoy, que es festivo');
-  for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
+  for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'daniela.hernandez', 'finanzas', 'direccion.operaciones']) {
     await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
   }
 
@@ -208,7 +210,7 @@ async function jornada() {
     await pide(c, 'POST', '/me/foto', f, 'foto de perfil');
   }
 
-  const cliente = await pide('administracion.ventas', 'POST', '/ventas/clientes', { name: 'Colegio Montebello', sectors: ['COMERCIAL'], billingEmail: 'compras@montebello.example' }, 'alta de cliente');
+  const cliente = await pide('daniela.hernandez', 'POST', '/ventas/clientes', { name: 'Colegio Montebello', sectors: ['COMERCIAL'], billingEmail: 'compras@montebello.example' }, 'alta de cliente');
   const proyecto = await pide('operaciones', 'POST', '/operational-projects/alta-rapida', { title: 'Cámaras Plantel Norte', salesClientId: cliente.id }, 'alta rápida de proyecto');
   const proyectoId = proyecto.id ?? proyecto.project?.id;
 
@@ -228,7 +230,7 @@ async function jornada() {
   await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3, OBRA('proyectos.levantamiento', 'proyecto', 'OTRO', 'Levantamiento', { indicaciones: 'Medir recorridos y ubicar cada cámara.' }));
   await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3, OFICINA);
   await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3, OBRA('proyectos.planos', 'proyecto', 'OTRO', 'Diseño, CAD y memoria técnica', { indicaciones: 'Una lámina por acceso, con medidas.', evidencePhotoRequired: undefined }));
-  await asigna('direccion.operaciones', 'administracion.ventas', 'Cotizar accesos del Colegio Montebello', 3, { ...OFICINA, indicaciones: 'Con el precio de esta semana.' });
+  await asigna('direccion.operaciones', 'daniela.hernandez', 'Cotizar accesos del Colegio Montebello', 3, { ...OFICINA, indicaciones: 'Con el precio de esta semana.' });
   await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3, { ...OFICINA, indicaciones: 'Cada gasto con su comprobante.' });
 
   const e = `/activity-evidence/${revisada.id}`;
@@ -269,10 +271,10 @@ async function jornada() {
 
   await pide('qa.campo', 'POST', '/ausencias/solicitar', { tipo: 'PERSONAL', desde: dia(12), hasta: dia(12), motivo: 'Cita médica', horaDesde: '16:00', horaHasta: '18:00' }, 'pedir permiso');
   await pide('qa.soporte', 'POST', '/ausencias/solicitar', { tipo: 'VACATION', desde: dia(20), hasta: dia(24), motivo: 'Viaje familiar' }, 'pedir vacaciones');
-  await pide('administracion.ventas', 'POST', '/me/pedidos-compra', { title: 'Cable para Plantel Norte', priority: 'MEDIA', items: [{ description: 'Bobina UTP Cat 6', quantity: 2 }] }, 'pedir compra');
+  await pide('daniela.hernandez', 'POST', '/me/pedidos-compra', { title: 'Cable para Plantel Norte', priority: 'MEDIA', items: [{ description: 'Bobina UTP Cat 6', quantity: 2 }] }, 'pedir compra');
   await pide('finanzas', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'OFICINA', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
 
-  await pide('administracion.ventas', 'POST', '/cotizaciones', {
+  await pide('daniela.hernandez', 'POST', '/cotizaciones', {
     segmento: 'COMERCIAL', salesClientId: cliente.id, clientName: 'Colegio Montebello', trabajo: 'OTRO', projectName: 'Accesos del Plantel Norte',
     issueDate: dia(0), validUntil: dia(15), depositPercent: 50, marginPercent: 20, conIva: true, currency: 'MXN', marginMode: 'ANTES_IVA',
     items: [{ name: 'Cámara IP 4 MP', unit: 'pza', qty: 4, unitPrice: 1890, unitCost: 1200, discount: 0, tax: 16 }, { name: 'Grabador de 16 canales', unit: 'pza', qty: 1, unitPrice: 7450, unitCost: 5100, discount: 0, tax: 16 }],

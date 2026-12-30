@@ -92,6 +92,9 @@ enum ClientSector: String, CaseIterable, Identifiable, Hashable {
         return matrix[CoreOrg.normalized(email)] ?? []
     }
 
+    /// Lleva solo clientes comerciales (la encargada comercial): lo suyo empieza por Comercial.
+    static func soloComercial(_ email: String?) -> Bool { sectors(for: email) == [.comercial] }
+
     /// `clientSectorsForActivityKind`: sectores de cliente al asignar ese tipo.
     static func forActivityKind(_ kind: CoreActivityKind, email: String?) -> [ClientSector] {
         let allowed = sectors(for: email)

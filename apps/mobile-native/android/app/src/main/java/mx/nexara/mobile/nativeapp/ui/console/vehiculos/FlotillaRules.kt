@@ -217,7 +217,7 @@ object FlotillaRules {
     /** Aviso de la unidad que se atrasó: la trae alguien que ya debía regresarla, o quien la apartó no ha pasado por ella. */
     fun atraso(v: VehiculoFlotaDto, ahora: java.time.Instant = NxReloj.ahora()): String? = when {
         !v.conductor?.nombre.isNullOrBlank() -> "Sin regresar".takeIf { PrestamosRules.instante(v.proximaDevolucion)?.isBefore(ahora) == true }
-        !v.apartadaPara.isNullOrBlank() -> "No la ha recogido".takeIf { PrestamosRules.instante(v.apartadaDesde)?.isBefore(ahora) == true }
+        !v.apartadaPara.isNullOrBlank() -> "Sin recoger".takeIf { sinRecoger(PrestamosRules.instante(v.apartadaDesde), ahora) }
         else -> null
     }
 

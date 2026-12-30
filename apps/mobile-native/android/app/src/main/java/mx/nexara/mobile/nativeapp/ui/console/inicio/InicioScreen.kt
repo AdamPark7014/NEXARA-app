@@ -113,6 +113,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import mx.nexara.mobile.nativeapp.access.ClientSectors
 import mx.nexara.mobile.nativeapp.access.CoreKeys
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.SessionRevision
@@ -220,9 +221,12 @@ fun InicioScreen(
     val decidir by decidirVm.state.collectAsState()
 
     // Las tres áreas bajo el saludo, igual que iOS y la web. Sin Clientes: ya no es un módulo del menú (13-12).
-    val areas = remember(extras, conVertientes) {
+    val areas = remember(extras, conVertientes, user?.email) {
         if (!conVertientes) emptyList()
-        else InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false)))
+        else InicioVertientesRules.cuadros(
+            ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false)),
+            comercialPrimero = ClientSectors.soloComercial(user?.email),
+        )
     }
     var recargaDeAreas by remember { mutableIntStateOf(0) }
     val cifrasDeAreas = cifrasDeInicio(remember(areas) { areas.map { it.vertiente }.toSet() }, conDecidir = false, recarga = recargaDeAreas)

@@ -51,7 +51,7 @@ jobs:
       matrix:
         cuentas:
           - "qa.campo operaciones direccion.operaciones"
-          - "lizeth.antonio tere.garcia administracion.ventas"
+          - "lizeth.antonio tere.garcia administracion.ventas daniela.hernandez"
           - "gerencia finanzas qa.arquitecto qa.soporte qa.diseno"
     env:
       MODO: ${{ inputs.modo }}

@@ -33,10 +33,13 @@ enum InicioVertientesRules {
         return (numero, palabra)
     }
 
-    /// Las tarjetas del Inicio: las de Módulos sin Comercial, máximo tres.
-    static func cuadros(_ todos: [ModulosRules.CuadroVertiente]) -> [ModulosRules.CuadroVertiente] {
+    /// Las tarjetas del Inicio: las de Módulos sin Comercial, máximo tres. Quien solo lleva clientes comerciales la ve primero y
+    /// en lugar de Operativo.
+    static func cuadros(_ todos: [ModulosRules.CuadroVertiente], comercialPrimero: Bool = false) -> [ModulosRules.CuadroVertiente] {
+        let fuera: ModulosRules.Vertiente = comercialPrimero ? .operativo : .comercial
         // Sin pantalla que abrir desde Inicio (Clientes no es un módulo extra) no hay tarjeta.
-        Array(todos.filter { $0.vertiente != .comercial && ($0.modulo == nil || $0.modulo?.extra != nil) }.prefix(3))
+        let quedan = todos.filter { $0.vertiente != fuera && ($0.modulo == nil || $0.modulo?.extra != nil) }
+        return Array((quedan.filter { $0.vertiente == .comercial } + quedan.filter { $0.vertiente != .comercial }).prefix(3))
     }
 }
 
@@ -52,7 +55,10 @@ struct InicioVertientes: View {
 
     private var cuadros: [ModulosRules.CuadroVertiente] {
         let visibles = ModulosRules.visibles(extras: extras, tieneClientes: tieneClientes)
-        return InicioVertientesRules.cuadros(ModulosRules.vertientes(visibles: visibles))
+        return InicioVertientesRules.cuadros(
+            ModulosRules.vertientes(visibles: visibles),
+            comercialPrimero: ClientSector.soloComercial(SessionStore.shared.currentUser?.email)
+        )
     }
 
     var body: some View {

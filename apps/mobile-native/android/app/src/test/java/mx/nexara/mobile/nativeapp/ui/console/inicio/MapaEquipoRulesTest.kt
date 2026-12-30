@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.access.ClientSectors
+import mx.nexara.mobile.nativeapp.access.OrgEmails
 import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
 import mx.nexara.mobile.nativeapp.data.api.GpsUserDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
@@ -47,6 +49,14 @@ class MapaEquipoRulesTest {
         assertEquals(listOf("Proyectos", "Servicios"), areas(CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS))
         assertTrue(areas(CoreExtraModule.PROYECTOS).isEmpty())
         assertTrue(areas(CoreExtraModule.VIATICOS).isEmpty())
+    }
+
+    @Test fun `quien solo lleva clientes comerciales ve Comercial primero`() {
+        val extras = listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO)
+        val todas = ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false))
+        assertEquals(listOf("Comercial", "Proyectos", "Servicios"), InicioVertientesRules.cuadros(todas, comercialPrimero = true).map { it.vertiente.titulo })
+        assertTrue(ClientSectors.soloComercial(OrgEmails.DANIELA))
+        listOf(OrgEmails.CEO, OrgEmails.DAVID, OrgEmails.LUIS, null).forEach { assertTrue(!ClientSectors.soloComercial(it)) }
     }
 
     @Test fun `la cifra del area es la primera que no vale cero`() {

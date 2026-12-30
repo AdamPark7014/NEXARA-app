@@ -30,7 +30,8 @@ MODULOS = {
     "qa.arquitecto": ["Proyectos", "Documentos", "Cotizaciones"],
     "lizeth.antonio": ["Aprobaciones", "Vehículos", "Viáticos", "Almacén"],
     "tere.garcia": ["Aprobaciones", "Supervisión", "Desempeño", "Nómina", "Usuarios"],
-    "administracion.ventas": ["Comercial", "Cotizaciones", "Aprobaciones", "Facturación", "Gastos"],
+    "administracion.ventas": ["Aprobaciones", "Herramientas", "Almacén"],
+    "daniela.hernandez": ["Comercial", "Cotizaciones", "Facturación", "Gastos"],
     "gerencia": ["Ventas", "Aprobaciones", "Nómina", "Gastos", "Facturación", "Usuarios", "Control"],
     "finanzas": ["Facturación", "Gastos", "Viáticos"],
 }

@@ -46,7 +46,7 @@ jobs:
           - "qa.campo qa.soporte qa.diseno"
           - "operaciones direccion.operaciones"
           - "qa.arquitecto lizeth.antonio"
-          - "tere.garcia administracion.ventas"
+          - "tere.garcia administracion.ventas daniela.hernandez"
           - "gerencia finanzas"
     services:
       postgres:

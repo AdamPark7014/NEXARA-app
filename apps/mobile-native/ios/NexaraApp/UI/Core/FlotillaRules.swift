@@ -140,7 +140,7 @@ enum FlotillaRules {
             return instante(v.proximaDevolucion).map { $0 < ahora } == true ? "Sin regresar" : nil
         }
         if v.apartadaPara?.isEmpty == false {
-            return instante(v.apartadaDesde).map { $0 < ahora } == true ? "No la ha recogido" : nil
+            return sinRecoger(inicio: instante(v.apartadaDesde), ahora: ahora) ? "Sin recoger" : nil
         }
         return nil
     }
@@ -179,7 +179,6 @@ enum FlotillaRules {
             return EstadoMostrado(texto: textoEnUso, tono: .marca)
         }
         if v.apartadaPara?.isEmpty == false {
-            if sinRecoger(inicio: PrestamosReglas.instante(v.apartadaDesde), ahora: NxClock.now) { return EstadoMostrado(texto: "Sin recoger", tono: .aviso) }
             return EstadoMostrado(texto: "Por recoger", tono: .info)
         }
         if v.pedidaPor?.isEmpty == false { return EstadoMostrado(texto: "Por aprobar", tono: .aviso) }

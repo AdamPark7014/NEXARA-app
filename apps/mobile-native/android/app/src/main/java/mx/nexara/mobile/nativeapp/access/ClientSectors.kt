@@ -67,6 +67,9 @@ object ClientSectors {
         return SECTOR_MATRIX[OrgEmails.norm(email)].orEmpty()
     }
 
+    /** Lleva solo clientes comerciales (la encargada comercial): lo suyo empieza por Comercial. */
+    fun soloComercial(email: String?): Boolean = forEmail(email) == listOf(ClientSector.COMERCIAL)
+
     /** `canSeeClientesModule` de la web: solo por correo, también para super admin. */
     fun canSeeModule(email: String?): Boolean = forEmail(email).isNotEmpty()
 }

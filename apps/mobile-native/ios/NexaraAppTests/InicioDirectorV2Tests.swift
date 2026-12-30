@@ -401,6 +401,15 @@ final class InicioDirectorV2Tests: XCTestCase {
         XCTAssertEqual(InicioVertientesRules.frase(.operativo), "Tareas de la oficina")
     }
 
+    func testQuienSoloLlevaClientesComercialesVeComercialPrimero() {
+        let todas = ModulosRules.vertientes(visibles: ModulosRules.visibles(extras: [.proyectos, .servicios, .operativo], tieneClientes: false))
+        XCTAssertEqual(InicioVertientesRules.cuadros(todas).map(\.vertiente), [.proyectos, .servicios, .operativo])
+        XCTAssertEqual(InicioVertientesRules.cuadros(todas, comercialPrimero: true).map(\.vertiente), [.comercial, .proyectos, .servicios])
+        XCTAssertTrue(ClientSector.soloComercial(CoreOrg.danielaEmail))
+        XCTAssertFalse(ClientSector.soloComercial(CoreOrg.davidEmail))
+        XCTAssertFalse(ClientSector.soloComercial(nil))
+    }
+
     func testElMotivoDelEquipoSeDiceUnaSolaVez() {
         let atrasada = InicioV2Rules.MotivoExcepcion.atrasada
         XCTAssertEqual(InicioV2Rules.detalleExcepcion(atrasada, "Atrasada · 45 min"), "Atrasada · 45 min")

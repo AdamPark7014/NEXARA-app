@@ -147,7 +147,9 @@ class FlotillaYPermisoTest {
         assertEquals("Sin regresar", FlotillaRules.atraso(tarde, ahora))
         val apartada = VehiculoFlotaDto(apartadaPara = "Eva", apartadaDesde = "2026-12-29T17:00:00.000Z", apartadaHasta = "2026-12-29T23:00:00.000Z")
         assertEquals("Apartada para Eva · hasta hoy, 17:00", FlotillaRules.quienLoTrae(apartada, ahora))
-        assertEquals("No la ha recogido", FlotillaRules.atraso(apartada, ahora))
+        // Mismas palabras y misma gracia de 15 minutos que en «Asignar» y en el préstamo de quien la apartó.
+        assertEquals("Sin recoger", FlotillaRules.atraso(apartada, ahora))
+        assertEquals(null, FlotillaRules.atraso(apartada, java.time.Instant.parse("2026-12-29T17:10:00Z")))
         assertEquals("Libre", FlotillaRules.quienLoTrae(VehiculoFlotaDto(disponible = true)))
         assertEquals("En taller", FlotillaRules.quienLoTrae(VehiculoFlotaDto(disponible = false, estatus = "En taller")))
     }

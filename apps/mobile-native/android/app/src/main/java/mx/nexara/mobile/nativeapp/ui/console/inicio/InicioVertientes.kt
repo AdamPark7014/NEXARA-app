@@ -44,10 +44,17 @@ object InicioVertientesRules {
         ModulosRules.Vertiente.OPERATIVO -> "Tareas de la oficina"
     }
 
-    /** Las de Módulos sin Comercial (vive dentro de Operativo), máximo tres, y solo las que tienen pantalla que abrir. */
-    fun cuadros(todos: List<ModulosRules.CuadroVertiente>): List<ModulosRules.CuadroVertiente> = todos
-        .filter { it.vertiente != ModulosRules.Vertiente.COMERCIAL && (it.modulo == null || it.modulo.extra != null) }
-        .take(3)
+    /**
+     * Las de Módulos, máximo tres, y solo las que tienen pantalla que abrir. Comercial vive dentro de Operativo y no lleva tarjeta,
+     * salvo para quien solo lleva clientes comerciales: ahí va primero y en lugar de Operativo.
+     */
+    fun cuadros(todos: List<ModulosRules.CuadroVertiente>, comercialPrimero: Boolean = false): List<ModulosRules.CuadroVertiente> {
+        val fuera = if (comercialPrimero) ModulosRules.Vertiente.OPERATIVO else ModulosRules.Vertiente.COMERCIAL
+        return todos
+            .filter { it.vertiente != fuera && (it.modulo == null || it.modulo.extra != null) }
+            .sortedByDescending { it.vertiente == ModulosRules.Vertiente.COMERCIAL }
+            .take(3)
+    }
 
     /** «3 en obra»: la primera cifra que no vale cero. */
     fun cifra(cifras: List<InicioCifrasRules.Cifra>?): String? = InicioCifrasRules.principal(cifras)?.let { "${it.valor} ${it.etiqueta}" }

@@ -33,6 +33,10 @@
   - Resumen de Viáticos (Android e iOS): sin nada que le toque a quien mira, ya no queda el hueco del punto a la izquierda.
   - iPad: los botones de ancho completo quedan centrados con su tope de 440, como ya hacía Android; antes se iban a la izquierda. El pie de una cotización cabe en un renglón. En «¿Quién va?», quien convoca sale con su foto. Android ya hacía las tres cosas; web, no aplica.
   - Semilla de las capturas: el cliente de las facturas es `salesClient` (con `client` habría tronado) y hay una falta que espera a Recursos Humanos.
+  - Inicio de quien solo lleva clientes comerciales (Daniela): la primera área es Comercial, luego Proyectos y Servicios; antes salía Operativo y Comercial no aparecía (`ClientSectors.soloComercial`, Android e iOS). A los demás no les cambia. Web: no se tocó.
+  - Unidad apartada que nadie recoge: dice «Sin recoger» en todas las listas y tras 15 minutos de gracia; dirección veía «No la ha recogido» al minuto uno (Android e iOS).
+  - Capturas: el perfil de ventas de prueba mezclaba a dos personas. Ahora `administracion.ventas` es de campo y lleva herramientas y almacén, y `daniela.hernandez` es la encargada comercial, con los roles que tienen de verdad. Son 12 perfiles. Semilla sin correr.
+  - iPad: las hojas que se abren en el panel derecho llevan el título a la izquierda, como los demás detalles, y una equis para salir; antes, título al centro y «Cancelar» o «Cerrar». Android ya lo hacía; iPhone y web, sin cambio.
   - Calificación con capturas nuevas (sobre la doceava): iPhone 8.1 (antes 7.3), iPad 7.7 (antes 7.3).
   - Sin cambio, a propósito: «la jornada se pierde al pasar la medianoche» en capturas. En producción todo se cierra a las 23:30; solo toca a un turno de noche, en el mapa y el perfil. Capturar lejos de esa hora.
   - Pruebas: API `me/que-sigue` 40, supervisión 45 y `mis-vehiculos` en verde; web `vehiculos-prestamos` 10. Las de Android e iOS, escritas sin correr.
