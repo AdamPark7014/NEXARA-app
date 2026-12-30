@@ -3,6 +3,7 @@ import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumber, IsObj
 import { MARGEN_MODOS, margenDeEntrada, margenModoDeEntrada, type MargenModo } from '../cotizacion-totals.js';
 import { CotizacionItemDto } from './cotizacion-item.dto.js';
 import { SEGMENTOS } from '../terminos-segmento.js';
+import { DESTINOS_COTIZACION } from '../destino-cotizacion.js';
 
 export class CreateCotizacionDto {
   /**
@@ -90,6 +91,11 @@ export class CreateCotizacionDto {
   @IsOptional()
   @IsBoolean()
   clienteSinAlta?: boolean;
+
+  /** PROYECTO | SERVICIO | OPERATIVO. Sin él, la que toca por el puesto de quien cotiza. */
+  @IsOptional()
+  @IsIn(DESTINOS_COTIZACION)
+  area?: string;
 
   @IsOptional()
   @IsInt()

@@ -8,6 +8,7 @@ import { FolioColor } from "@/components/cotizaciones/folio";
 import { Ico } from "@/components/cotizaciones/iconos";
 import { clienteDe, tonoDeInsignia } from "@/components/cotizaciones/ListaCotizaciones";
 import { CajaMargen } from "@/components/cotizaciones/Margen";
+import SeccionDeCotizacion from "@/components/cotizaciones/SeccionDeCotizacion";
 import { Persona } from "@/components/cotizaciones/persona";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
@@ -31,7 +32,7 @@ import { conRegreso } from "@/lib/regreso";
 import { esPeligrosa, etiquetaDeAccion, iconoDeAccion, useAccionesDeCotizacion, useCostosDeHoy } from "../_editor/acciones";
 import s from "./panel.module.css";
 
-const LISTA = "/erp/cotizaciones";
+const FICHA = "/erp/cotizaciones";
 /** Partidas a la vista antes de «Ver las N». */
 const PARTIDAS_A_LA_VISTA = 6;
 const CARAS = 5;
@@ -40,7 +41,7 @@ const CARAS = 5;
  * La cotización elegida, al lado de la lista (maqueta del 24-12-2026): en qué paso va, sus partidas, cuánto deja contra
  * la meta, quién la ve y el siguiente paso. Editarla o ver su historial es en su pantalla («Abrir completa»).
  */
-export default function PanelCotizacion({ fila, onCambio }: { fila: CotizacionRow; /** `sigue`: cambió y se sigue viendo; si no, se fue (se mandó o se borró). */ onCambio: (sigue: boolean) => void }) {
+export default function PanelCotizacion({ fila, lista = FICHA, onCambio }: { fila: CotizacionRow; /** La pantalla desde la que se abre, para regresar a ella. */ lista?: string; /** `sigue`: cambió y se sigue viendo; si no, se fue (se mandó o se borró). */ onCambio: (sigue: boolean) => void }) {
   const { token } = useUser();
   const [detalle, setDetalle] = useState<CotizacionDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +75,7 @@ export default function PanelCotizacion({ fila, onCambio }: { fila: CotizacionRo
       <Abierta
         detalle={detalle}
         fila={fila}
+        lista={lista}
         aviso={error}
         // Lo que contesta una acción no trae margen, firma ni quién la ve: se pide completa.
         alActualizar={(d) => {
@@ -135,12 +137,14 @@ function Pasos({ pasos }: { pasos: Etapa[] }) {
 function Abierta({
   detalle,
   fila,
+  lista,
   aviso,
   alActualizar,
   alSalir,
 }: {
   detalle: CotizacionDetalle;
   fila: CotizacionRow;
+  lista: string;
   aviso: string | null;
   alActualizar: (d: CotizacionDetalle) => void;
   alSalir: () => void;
@@ -150,7 +154,7 @@ function Abierta({
   const { ejecutar, correr, abrirMandar, dialogos, ocupado, error, setError, faltas } = useAccionesDeCotizacion({
     detalle,
     alActualizar,
-    regreso: LISTA,
+    regreso: lista,
     alMandar: alSalir,
   });
   const costos = useCostosDeHoy(detalle, veCostos);
@@ -225,7 +229,7 @@ function Abierta({
           <Desplegable etiqueta="Más acciones" tituloBoton="Más acciones" boton={<Ico nombre="more" size={18} />} claseBoton={s.mas}>
             {(cerrar) => (
               <>
-                <OpcionDeMenu href={conRegreso(`${LISTA}/${detalle.id}`, LISTA)} icono={<Ico nombre="eye" />}>
+                <OpcionDeMenu href={conRegreso(`${FICHA}/${detalle.id}`, lista)} icono={<Ico nombre="eye" />}>
                   Abrir completa
                 </OpcionDeMenu>
                 {enMenu.map((a) => (
@@ -250,8 +254,17 @@ function Abierta({
         {vigencia ? `Vigente hasta el ${vigencia}` : "Sin vigencia"}
         {detalle.elaboro?.nombre && detalle.elaboro.id !== user?.id ? ` · la hizo ${detalle.elaboro.nombre}` : ""}
         {" · "}
-        <Link href={conRegreso(`${LISTA}/${detalle.id}`, LISTA)}>Abrir completa</Link>
+        <Link href={conRegreso(`${FICHA}/${detalle.id}`, lista)}>Abrir completa</Link>
       </p>
+      <div className={s.sub}>
+        Sección:{" "}
+        <SeccionDeCotizacion
+          id={detalle.id}
+          seccion={fila.seccion ?? detalle.seccion ?? "SIN_DESTINO"}
+          enProyecto={fila.mandadaA?.tipo === "PROYECTO"}
+          alCambiar={(seccion) => alActualizar({ ...detalle, seccion })}
+        />
+      </div>
 
       {error || aviso ? (
         <Alert tone="danger" role="alert" onDismiss={error ? () => setError(null) : undefined}>

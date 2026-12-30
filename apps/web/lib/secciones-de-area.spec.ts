@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { vaEnColumna } from "./ancho-de-ruta";
 import { rotuloDeRuta } from "./rotulo-de-ruta";
-import { seccionesDeComercial, seccionesDeProyectos } from "./secciones-de-area";
+import { seccionesDeComercial, seccionesDeProyectos, seccionesDeServicios } from "./secciones-de-area";
 
 const CEO = { roleKey: "ceo", isSuperAdmin: true };
 const VENDE = { roleKey: "vendedor" };
@@ -9,13 +9,11 @@ const RH = { roleKey: "rh" };
 const ids = (s: { id: string }[]) => s.map((x) => x.id);
 
 describe("secciones de cada área", () => {
-  it("Proyectos: la pantalla que la pinta cambia aquí; la otra lleva dirección", () => {
+  it("Proyectos: sus pestañas cambian aquí; Cotizaciones abre las suyas dentro de la sala", () => {
     const enProyectos = seccionesDeProyectos(CEO, { aqui: "proyectos", cuentas: { proyectos: 6 } });
     expect(ids(enProyectos)).toEqual(["proyectos", "cotizaciones", "clientes"]);
-    expect(enProyectos.map((x) => x.href)).toEqual([undefined, "/erp/cotizaciones", undefined]);
+    expect(enProyectos.map((x) => x.href)).toEqual([undefined, "/erp/proyectos/cotizaciones", undefined]);
     expect(enProyectos.map((x) => x.count)).toEqual([6, undefined, undefined]);
-    const enCotizaciones = seccionesDeProyectos(CEO, { aqui: "cotizaciones" });
-    expect(enCotizaciones.map((x) => x.href)).toEqual(["/erp/proyectos", undefined, "/erp/proyectos?vista=clientes"]);
   });
 
   it("Proyectos: sin Cotizaciones ni padrón, solo queda la lista", () => {
@@ -28,8 +26,27 @@ describe("secciones de cada área", () => {
     expect(seccionesDeComercial(CEO, { aqui: "prospectos" }).map((x) => x.href)).toEqual([
       undefined,
       "/erp/operativo?area=comercial&vista=comercial",
+      "/erp/operativo/cotizaciones",
       "/erp/operativo?area=comercial&vista=clientes",
     ]);
+  });
+
+  it("desde las cotizaciones de una sala se regresa a sus otras secciones", () => {
+    expect(seccionesDeProyectos(CEO, { aqui: "cotizaciones" }).map((x) => x.href)).toEqual(["/erp/proyectos", undefined, "/erp/proyectos?vista=clientes"]);
+    expect(seccionesDeServicios(CEO, { aqui: "cotizaciones" }).map((x) => x.href)).toEqual(["/erp/servicios", "/erp/servicios?vista=abiertos", undefined]);
+    expect(ids(seccionesDeComercial(CEO, { aqui: "cotizaciones" }))).toEqual(["prospectos", "ventas", "cotizaciones", "clientes"]);
+  });
+
+  it("Servicios: quien no gestiona solo tiene sus tickets; quien gestiona, también las cotizaciones", () => {
+    expect(ids(seccionesDeServicios(CEO, { aqui: "servicios", gestion: false }))).toEqual(["mios"]);
+    expect(ids(seccionesDeServicios(CEO, { aqui: "servicios", conMios: true }))).toEqual(["clientes", "abiertos", "mios", "cotizaciones"]);
+  });
+
+  it("si la empresa le esconde Cotizaciones, la pestaña no sale en ninguna sala", () => {
+    const ocultos = new Set(["erp-cotizaciones"]);
+    expect(ids(seccionesDeProyectos(CEO, { aqui: "proyectos", ocultos }))).not.toContain("cotizaciones");
+    expect(ids(seccionesDeServicios(CEO, { aqui: "servicios", ocultos }))).not.toContain("cotizaciones");
+    expect(ids(seccionesDeComercial(CEO, { aqui: "operativo", ocultos }))).not.toContain("cotizaciones");
   });
 });
 
@@ -44,6 +61,7 @@ describe("renglón sobre el título y ancho de la pantalla", () => {
   it("las portadas van en la columna; las fichas y capturas, a todo el ancho", () => {
     expect(vaEnColumna("/erp/ventas/")).toBe(true);
     expect(vaEnColumna("/erp/ventas?vista=embudo")).toBe(true);
+    expect(vaEnColumna("/erp/servicios/cotizaciones")).toBe(true);
     expect(vaEnColumna("/erp/proyectos/25")).toBe(false);
     expect(vaEnColumna(undefined)).toBe(false);
   });

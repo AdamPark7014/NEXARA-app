@@ -20,6 +20,20 @@ export const SEGMENTO_LABEL: Record<Segmento, string> = {
   SERVICIO: "Servicio",
 };
 
+/** Las secciones de Cotizaciones: lo que falta mandar y las áreas a las que ya se mandó. `OPERATIVO` es un cliente final, o sea Comercial. */
+export const SECCIONES = ["SIN_DESTINO", "PROYECTO", "SERVICIO", "OPERATIVO"] as const;
+export type SeccionCotizacion = (typeof SECCIONES)[number];
+
+/** Las que se pueden elegir; «Sin destino» es la falta de todas. */
+export type AreaDeCotizacion = Exclude<SeccionCotizacion, "SIN_DESTINO">;
+
+export const SECCION_LABEL: Record<SeccionCotizacion, string> = {
+  SIN_DESTINO: "Sin destino",
+  PROYECTO: "Proyectos",
+  SERVICIO: "Servicios",
+  OPERATIVO: "Comercial",
+};
+
 export const ESTADOS = ["BORRADOR", "ENVIADA", "APROBADA", "RECHAZADA", "VENCIDA"] as const;
 export type EstadoCotizacion = (typeof ESTADOS)[number];
 
@@ -225,6 +239,8 @@ export type CotizacionRow = {
   margenReservado?: boolean;
   /** Solo en «Mandadas»: dónde quedó. */
   mandadaA?: { tipo: "PROYECTO" | "SERVICIO" | "OPERATIVO"; id: number; nombre: string } | null;
+  /** En qué sección vive. La decide la API (`seccion-cotizacion.ts`). */
+  seccion?: SeccionCotizacion;
   revision?: number;
   /** El folio sigue la nomenclatura (`NEX-LJ75100126-0007…`). Los viejos (`NXR-2026-…`) no. */
   conNomenclatura?: boolean;
@@ -268,6 +284,9 @@ export type CotizacionDetalle = {
   bloqueada: boolean;
   segmento: Segmento;
   segmentoEtiqueta: string;
+  /** En qué sección vive (Proyectos, Servicios, Comercial o sin destino). */
+  seccion?: SeccionCotizacion;
+  proyectoId?: number | null;
   revision: number;
   folioBase?: string | null;
   folioEnviado?: string | null;
@@ -397,9 +416,17 @@ export function actividadesParaCotizar(token: string) {
   return cotFetch<ActividadParaCotizar[]>("cotizaciones/para-cotizar", token);
 }
 
-/** Las que ya se mandaron a su proyecto, servicio o cliente final: no estorban en la lista de trabajo, pero se les sigue la pista. */
-export function listarCotizacionesMandadas(token: string) {
-  return cotFetch<CotizacionRow[]>("cotizaciones/mandadas", token);
+/**
+ * Todas las vivas, cada una con su `seccion` (Adam, 30-12-2026: «en el módulo de puras cotizaciones es de todas divididas»).
+ * Lo vencido vive en el archivo.
+ */
+export function listarTodasLasCotizaciones(token: string) {
+  return cotFetch<CotizacionRow[]>("cotizaciones/todas", token);
+}
+
+/** Cambia de qué área es, sin mandarla a ningún proyecto ni cliente. */
+export function cambiarAreaDeCotizacion(token: string, id: number, area: AreaDeCotizacion) {
+  return cotFetch<{ id: number; area: AreaDeCotizacion | null }>(`cotizaciones/${id}/area`, token, { method: "POST", body: JSON.stringify({ area }) });
 }
 
 /** Las cuatro cifras de arriba, con lo que ve quien pregunta. */
@@ -449,6 +476,8 @@ export function obtenerCotizacion(token: string, id: number) {
 export type GuardarCotizacion = {
   /** El nombre aún no es un cliente del padrón: se guarda como texto, sin darlo de alta. */
   clienteSinAlta?: boolean;
+  /** Solo al crear: la sección desde la que se empezó. Sin ella, la de quien cotiza. */
+  area?: AreaDeCotizacion;
   segmento?: Segmento;
   salesClientId?: number | null;
   clientName?: string | null;

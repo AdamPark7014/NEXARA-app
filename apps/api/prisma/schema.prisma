@@ -3108,6 +3108,8 @@ model Cotizacion {
   /// A dónde se mandó (Adam, 13-12-2026: «en cuanto una cotización se manda a algún proyecto o servicio… se quita
   /// del módulo de cotizaciones; solo es para borradores»). PROYECTO | SERVICIO | OPERATIVO; vacío = sigue en Cotizaciones.
   destino           String?                  @db.VarChar(12)
+  /// PROYECTO | SERVICIO | OPERATIVO: de qué área es aunque aún no tenga destino (`seccion-cotizacion.ts`).
+  area              String?                  @db.VarChar(12)
   destinoAt         DateTime?
   destinoPorId      Int?
   proyectoId        Int?

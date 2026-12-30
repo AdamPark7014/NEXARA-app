@@ -1,9 +1,9 @@
 import { erpFetch } from "@/lib/erp-api";
 
 /**
- * Cotizaciones solo guarda borradores (paquete C, 14-12-2026). Cuando una cotización se manda, sale de la lista
- * y vive en su destino: un proyecto, un cliente de servicio o un cliente final de Operativo.
- * `destino: null` la regresa a Cotizaciones (deshacer un envío equivocado).
+ * Mandar una cotización la deja dentro de su destino: un proyecto, un cliente de servicio o un cliente final de
+ * Operativo. En Cotizaciones se sigue viendo, en la sección de su destino (Adam, 30-12-2026).
+ * `destino: null` la saca de ahí (deshacer un envío equivocado).
  */
 export type DestinoCotizacion = "PROYECTO" | "SERVICIO" | "OPERATIVO";
 

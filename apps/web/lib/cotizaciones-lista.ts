@@ -8,7 +8,7 @@
  * Los filtros y las agrupaciones son del lado del cliente porque la API entrega la lista de trabajo
  * completa (hasta `TOPE_LISTA_CORE`) y solo filtra por texto.
  */
-import { ESTADOS, ESTADO_LABEL, formatoMoneda, type CotizacionRow, type EstadoCotizacion, type MargenDeCotizacion } from "./cotizaciones-api";
+import { ESTADOS, ESTADO_LABEL, SECCIONES, SECCION_LABEL, formatoMoneda, type CotizacionRow, type EstadoCotizacion, type MargenDeCotizacion, type AreaDeCotizacion, type SeccionCotizacion } from "./cotizaciones-api";
 
 const ZONA = "America/Mexico_City";
 const DIA = 24 * 60 * 60 * 1000;
@@ -90,20 +90,25 @@ export function diasParaVencer(row: Pick<CotizacionRow, "validUntil">, ahora = n
   return d === null ? null : -d;
 }
 
+/** Ganada que todavía no tiene proyecto. La de Servicios o Comercial, y la que ya se mandó a algún lado, no lo necesita. */
+export function faltaSuProyecto(row: Pick<CotizacionRow, "estado" | "proyectoId" | "mandadaA" | "seccion">): boolean {
+  return row.estado === "APROBADA" && !row.proyectoId && !row.mandadaA && row.seccion !== "SERVICIO" && row.seccion !== "OPERATIVO";
+}
+
 /** ¿Es de las que alguien tiene que atender ya? Enviada por vencer o ganada sin proyecto. */
 export function pideAtencion(row: CotizacionRow, ahora = new Date()): boolean {
   if (row.estado === "ENVIADA") {
     const faltan = diasParaVencer(row, ahora);
     return faltan !== null && faltan <= DIAS_POR_VENCER;
   }
-  return row.estado === "APROBADA" && !row.proyectoId;
+  return faltaSuProyecto(row);
 }
 
 /**
  * El texto de la columna «Seguimiento», calculado de las fechas reales de la fila:
  * «Sin enviar», «Enviada hoy 09:12», «Vence en 2 días», «Falta crear el proyecto»…
  */
-export type EntradaSeguimiento = Pick<CotizacionRow, "estado" | "sentAt" | "validUntil" | "aceptadaAt" | "updatedAt" | "proyectoId">;
+export type EntradaSeguimiento = Pick<CotizacionRow, "estado" | "sentAt" | "validUntil" | "aceptadaAt" | "updatedAt" | "proyectoId" | "mandadaA" | "seccion">;
 
 export function seguimientoDe(row: EntradaSeguimiento, ahora = new Date()): SeguimientoFila {
   switch (row.estado) {
@@ -121,7 +126,7 @@ export function seguimientoDe(row: EntradaSeguimiento, ahora = new Date()): Segu
       const cuando = row.aceptadaAt ?? row.updatedAt ?? null;
       const dias = cuando ? diasDesdeHoy(cuando, ahora) : null;
       const fecha = cuando ? `Ganada el ${diaMes(cuando, dias !== null && dias >= 0 && dias < 7)}` : "Ganada";
-      if (!row.proyectoId) return { texto: "Falta crear el proyecto", aviso: true, reloj: false, detalle: fecha };
+      if (faltaSuProyecto(row)) return { texto: "Falta crear el proyecto", aviso: true, reloj: false, detalle: fecha };
       return { texto: fecha, aviso: false, reloj: false };
     }
     case "RECHAZADA": {
@@ -192,7 +197,7 @@ export function textoDeSuma(suma: SumaImportes | null): string | null {
 
 /** Lo ganado que todavía no tiene proyecto: cuántas y cuánto suman. */
 export function ganadasSinProyecto(rows: ReadonlyArray<CotizacionRow>): { cuantas: number; suma: SumaImportes | null } {
-  const filas = rows.filter((r) => r.estado === "APROBADA" && !r.proyectoId);
+  const filas = rows.filter(faltaSuProyecto);
   return { cuantas: filas.length, suma: sumarImportes(filas) };
 }
 
@@ -338,7 +343,7 @@ export function pasaFiltros(row: CotizacionRow, f: FiltrosLista, ahora = new Dat
     (!f.segmento || row.segmento === f.segmento) &&
     enPeriodo(row, f.periodo, ahora) &&
     (!f.responsables.length || (row.elaboro ? f.responsables.includes(row.elaboro.id) : false)) &&
-    (!f.soloSinProyecto || (row.estado === "APROBADA" && !row.proyectoId)) &&
+    (!f.soloSinProyecto || faltaSuProyecto(row)) &&
     (!f.pendiente || estaPendiente(row, f.pendiente, ahora, plazos)) &&
     textoCoincide(row, f.q)
   );
@@ -379,6 +384,7 @@ export function ordenar<T extends Pick<CotizacionRow, "total" | "createdAt" | "i
 }
 
 export const AGRUPACIONES = [
+  { id: "area", label: "Área" },
   { id: "ninguna", label: "Sin agrupar" },
   { id: "semana", label: "Semana" },
   { id: "cliente", label: "Cliente" },
@@ -414,6 +420,30 @@ function semanaDe(row: CotizacionRow, ahora: Date): { clave: string; titulo: str
   return { clave: "antes", titulo: "Antes", orden: 0 };
 }
 
+export function esSeccion(valor: unknown): valor is SeccionCotizacion {
+  return (SECCIONES as readonly unknown[]).includes(valor);
+}
+
+export function esAreaDeCotizacion(valor: unknown): valor is AreaDeCotizacion {
+  return esSeccion(valor) && valor !== "SIN_DESTINO";
+}
+
+export function seccionDe(row: Pick<CotizacionRow, "seccion">): SeccionCotizacion {
+  return row.seccion ?? "SIN_DESTINO";
+}
+
+/** Cuántas hay en cada sección. */
+export function contarPorSeccion(rows: ReadonlyArray<CotizacionRow>): Record<SeccionCotizacion, number> {
+  const c = Object.fromEntries(SECCIONES.map((x) => [x, 0])) as Record<SeccionCotizacion, number>;
+  for (const r of rows) c[seccionDe(r)] += 1;
+  return c;
+}
+
+/** Las de una misma área juntas, sin perder el orden que ya traían: así una página no parte las áreas. */
+export function juntarPorArea(rows: ReadonlyArray<CotizacionRow>): CotizacionRow[] {
+  return SECCIONES.flatMap((x) => rows.filter((r) => seccionDe(r) === x));
+}
+
 /** Las filas en grupos con su subtotal. `ninguna` deja un solo grupo sin título. */
 export function agrupar(rows: ReadonlyArray<CotizacionRow>, por: Agrupacion, ahora = new Date()): GrupoDeFilas[] {
   if (por === "ninguna") return rows.length ? [{ clave: "todas", titulo: "", filas: [...rows], suma: sumarImportes(rows) }] : [];
@@ -428,6 +458,10 @@ export function agrupar(rows: ReadonlyArray<CotizacionRow>, por: Agrupacion, aho
     } else if (por === "cliente") {
       titulo = r.clienteEmpresa || r.clienteNombre || "Sin cliente";
       clave = titulo.trim().toLowerCase();
+    } else if (por === "area") {
+      clave = seccionDe(r);
+      titulo = SECCION_LABEL[seccionDe(r)];
+      orden = -SECCIONES.indexOf(seccionDe(r));
     } else {
       clave = r.estado;
       titulo = ESTADO_LABEL[r.estado] ?? r.estado;

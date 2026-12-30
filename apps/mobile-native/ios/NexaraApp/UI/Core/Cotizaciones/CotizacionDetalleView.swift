@@ -691,9 +691,44 @@ struct CotizacionDetalleView: View {
             Task { await cargar(refresco: true) }
         }
 
+        seccion(cotizacion)
+
         otrasAcciones(cotizacion)
 
         PlantillaYVersiones(cotizacionId: cotizacionId, cambio: cotizacion.updatedAt) { aviso = $0 }
+    }
+
+    /// De qué sección es, y cambiarla ahí mismo. La que ya vive en un proyecto es de Proyectos y solo se lee. Una API vieja no la manda.
+    @ViewBuilder
+    private func seccion(_ cotizacion: CotizacionDetalle) -> some View {
+        if let valor = cotizacion.seccion {
+            let area = CotizacionesRules.Area.de(valor)
+            if cotizacion.hilo?.proyecto != nil {
+                NxAgrupada { NxFila(titulo: "Sección", subtitulo: area.etiqueta, chevron: false) }
+            } else {
+                Menu {
+                    ForEach(CotizacionesRules.Area.elegibles) { a in
+                        Button {
+                            if a != area { cambiarSeccion(a) }
+                        } label: {
+                            if a == area { Label(a.etiqueta, systemImage: "checkmark") } else { Text(a.etiqueta) }
+                        }
+                    }
+                } label: {
+                    NxAgrupada { NxFila(titulo: "Sección", subtitulo: area.etiqueta, chevron: true) }
+                }
+                .buttonStyle(.plain)
+                .disabled(actuando)
+                .accessibilityIdentifier("cotizacion-seccion")
+            }
+        }
+    }
+
+    private func cambiarSeccion(_ area: CotizacionesRules.Area) {
+        ejecutar(hecho: CotizacionesRules.avisoDeArea(area), fallo: "No se pudo cambiar la sección") {
+            try await CotizacionesRepository.shared.cambiarArea(id: cotizacionId, area: area)
+            return nil
+        }
     }
 
     /// Lo que la web ofrece en el seguimiento y el teléfono no tenía: pasarla a un compañero, marcarla como revisada,

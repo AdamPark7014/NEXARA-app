@@ -36,7 +36,7 @@ struct ServiciosView: View {
 
     /// A dónde lleva lo que se acaba de crear.
     private enum Destino: Hashable, Identifiable {
-        case ticket(Int), cliente(Int)
+        case ticket(Int), cliente(Int), cotizaciones
         var id: Self { self }
     }
 
@@ -109,6 +109,7 @@ struct ServiciosView: View {
             case .ticket(let id):
                 ServicioTicketView(ticketId: id, alCambiar: recargar, fichaDelCliente: clienteDelTicket).nxBrandNavBar(title: "Ticket", modulo: CoreExtraModule.servicios.rawValue)
             case .cliente(let id): fichaDeCliente(id)
+            case .cotizaciones: CotizacionesView(sala: .servicio).nxBrandNavBar(title: "Cotizaciones", modulo: CoreExtraModule.servicios.rawValue)
             }
         }
     }
@@ -135,10 +136,16 @@ struct ServiciosView: View {
             } ?? [],
             pastillas: ServiciosRules.Vista.allCases.map { v in
                 PastillaDeConsulta(etiqueta: v.rawValue, conteo: conteo(v), seleccionada: v == vista, onClick: { cambiar(a: v) })
-            },
+            } + deCotizaciones,
             consulta: $consulta,
             placeholder: vista == .clientes ? "Buscar cliente" : "Folio, cliente, sucursal o persona"
         )
+    }
+
+    /// Las cotizaciones de Servicios, junto a sus tickets y clientes.
+    private var deCotizaciones: [PastillaDeConsulta] {
+        guard CoreNavigation.canOpenExtra(SessionStore.shared.currentUser, .cotizaciones) else { return [] }
+        return [PastillaDeConsulta(etiqueta: "Cotizaciones", seleccionada: false) { destino = .cotizaciones }]
     }
 
     private func conteo(_ v: ServiciosRules.Vista) -> Int? {

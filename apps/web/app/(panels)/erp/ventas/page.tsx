@@ -14,6 +14,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { montoCorto } from "@/lib/direccion-api";
 import { sinActividades } from "@/lib/platform-accounts";
 import { seccionesDeComercial } from "@/lib/secciones-de-area";
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { canUserAccessPath } from "@/lib/user-access";
 import { quienEs } from "@/lib/operativo-api";
 import {
@@ -70,6 +71,7 @@ const VACIO: Record<EstadoProspectos, Record<VistaVentas, { title: string; descr
  */
 export default function VentasPage() {
   const { user, token } = useUser();
+  const { hidden: ocultos } = useHiddenModuleIds();
   // Dirección no prospecta: abre viendo al equipo.
   const soloSupervisa = sinActividades(user);
   const [seccion, setSeccion] = useState<Seccion>("embudo");
@@ -269,7 +271,7 @@ export default function VentasPage() {
           <FranjaVertiente
             clave="comercial"
             activa="prospectos"
-            secciones={seccionesDeComercial(user, { aqui: "prospectos", cuentas: { prospectos: resumen ? (resumen.equipo?.prospectos ?? resumen.prospectosMios) : null } })}
+            secciones={seccionesDeComercial(user, { aqui: "prospectos", ocultos, cuentas: { prospectos: resumen ? (resumen.equipo?.prospectos ?? resumen.prospectosMios) : null } })}
           />
         }
         title={seccion === "embudo" ? "Embudo de ventas" : "Prospectos"}

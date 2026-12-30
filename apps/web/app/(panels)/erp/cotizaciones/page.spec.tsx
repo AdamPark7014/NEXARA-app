@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CotizacionesPage from "./page";
+import ModuloCotizaciones from "./_componentes/ModuloCotizaciones";
 
 /**
  * La lista en tarjetas con el detalle al lado (maqueta del 24-12-2026): el folio se lee, se filtra con facetas, fichas
@@ -118,7 +119,6 @@ type Llamada = { url: string; metodo: string; cuerpo: unknown };
 /** Una API que contesta cada ruta de la página y deja ver qué se le pidió. */
 function api({
   lista = FILAS as unknown,
-  mandadas = [] as unknown,
   resumen = RESUMEN as unknown,
   detalle = {} as Record<string, unknown>,
   otras = {} as Record<string, () => Response>,
@@ -134,10 +134,9 @@ function api({
       if (url.includes("cotizaciones/companeros")) return json([{ id: 9, nombre: "Ana Karen Ruiz", email: "ana@x.mx", puesto: "Ventas" }]);
       if (init?.method === "POST") return json({ id: 1 });
       if (url.includes("cotizaciones/resumen")) return json(resumen);
-      if (url.includes("cotizaciones/mandadas")) return json(mandadas);
       if (url.includes("costos-de-hoy")) return json([]);
       const id = Number(url.match(/cotizaciones\/core\/(\d+)/)?.[1]);
-      if (id) return json(detalleDe(([...deHoy, ...(mandadas as [])] as Array<{ id: number }>).find((f) => f.id === id) ?? { id }, detalle));
+      if (id) return json(detalleDe((deHoy as Array<{ id: number }>).find((f) => f.id === id) ?? { id }, detalle));
       return json(deHoy);
     }),
   );
@@ -168,7 +167,7 @@ describe("lista de cotizaciones", () => {
     render(<CotizacionesPage />);
 
     const plaza = await tarjeta("Plaza Norte");
-    expect(llamadas.some((l) => l.url.endsWith("cotizaciones/core"))).toBe(true);
+    expect(llamadas.some((l) => l.url.endsWith("cotizaciones/todas"))).toBe(true);
     expect(within(plaza).getByRole("link")).toHaveAttribute("href", "/erp/cotizaciones/7");
     expect(within(plaza).getByText("Enviada")).toBeInTheDocument();
     expect(within(plaza).getByText("Renovación del CCTV")).toBeInTheDocument();
@@ -322,18 +321,55 @@ describe("lista de cotizaciones", () => {
     expect(screen.queryByRole("link", { name: /Nueva cotización/ })).not.toBeInTheDocument();
   });
 
-  it("si ya las mandaste todas, no dice que nunca hiciste una: lleva a las mandadas", async () => {
-    api({ lista: [], mandadas: [fila(30, { clienteNombre: "IPADE", mandadaA: { tipo: "PROYECTO", id: 4, nombre: "Renovación CCTV" } })] });
+  it("trae las de todas las áreas, divididas por sección, y cada pestaña deja solo las suyas", async () => {
+    api({
+      lista: [
+        ...FILAS,
+        fila(30, { clienteNombre: "IPADE", seccion: "PROYECTO", mandadaA: { tipo: "PROYECTO", id: 4, nombre: "Renovación CCTV" } }),
+        fila(31, { clienteNombre: "Hotel Atlixco", seccion: "SERVICIO" }),
+      ],
+    });
     const user = userEvent.setup();
     render(<CotizacionesPage />);
-    expect(await screen.findByText("Nada en trabajo")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ver las mandadas" }));
     expect(within(await tarjeta("IPADE")).getByText("En el proyecto Renovación CCTV")).toBeInTheDocument();
+    expect(enLista("Hotel Atlixco")).toBeInTheDocument();
+    expect(enLista("Hotel Centro")).toBeInTheDocument();
+    const secciones = within(screen.getByRole("tablist", { name: "Secciones de Cotizaciones" }));
+    await user.click(secciones.getByText("Proyectos"));
+    expect(enLista("IPADE")).toBeInTheDocument();
+    expect(enLista("Hotel Atlixco")).not.toBeInTheDocument();
+    expect(enLista("Hotel Centro")).not.toBeInTheDocument();
+    await user.click(secciones.getByText("Comercial"));
+    expect(screen.getByText("Nada en Comercial")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ver todas" }));
+    expect(await tarjeta("Hotel Centro")).toBeInTheDocument();
+  });
+
+  it("dentro de una sala solo salen las suyas, y la nueva nace ahí", async () => {
+    api({ lista: [...FILAS, fila(30, { clienteNombre: "IPADE", seccion: "PROYECTO" }), fila(31, { clienteNombre: "Hotel Atlixco", seccion: "SERVICIO" })] });
+    render(<ModuloCotizaciones sala="SERVICIO" />);
+    const suya = await tarjeta("Hotel Atlixco");
+    expect(enLista("IPADE")).not.toBeInTheDocument();
+    expect(enLista("Hotel Centro")).not.toBeInTheDocument();
+    expect(within(suya).getByRole("link").getAttribute("href")).toContain(encodeURIComponent("/erp/servicios/cotizaciones"));
+    expect(screen.getByRole("link", { name: /Nueva cotización/ })).toHaveAttribute("href", "/erp/cotizaciones/nueva?area=SERVICIO");
+    expect(screen.queryByRole("tablist", { name: "Secciones de Cotizaciones" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Resumen de cotizaciones")).not.toBeInTheDocument();
+  });
+
+  it("se cambia de sección desde el detalle", async () => {
+    const { llamadas } = api({ lista: [fila(30, { clienteNombre: "IPADE", seccion: "PROYECTO" })] });
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await tarjeta("IPADE");
+    await user.click(await within(panel()).findByRole("button", { name: /Cambiar de sección/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Servicios" }));
+    await waitFor(() => expect(llamadas.find((l) => l.url.endsWith("cotizaciones/30/area"))).toMatchObject({ metodo: "POST", cuerpo: { area: "SERVICIO" } }));
   });
 
   it("si falla al cargar, dice por qué y reintenta", async () => {
     let falla = true;
-    api({ otras: { "cotizaciones/core$": () => (falla ? json({ message: "El servidor no respondió" }, 500) : json(FILAS)) } });
+    api({ otras: { "cotizaciones/todas$": () => (falla ? json({ message: "El servidor no respondió" }, 500) : json(FILAS)) } });
     const user = userEvent.setup();
     render(<CotizacionesPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("El servidor no respondió");
@@ -396,16 +432,17 @@ describe("las cifras de arriba", () => {
     expect(enLista("Hotel Centro")).toBeInTheDocument();
   });
 
-  it("si las que esperan ya están mandadas, la cifra abre esa lista", async () => {
+  it("«esperan seguimiento» incluye las que ya están en su destino", async () => {
     api({
       resumen: { ...RESUMEN, esperanSeguimiento: { trabajo: 0, mandadas: 2 } },
-      mandadas: [fila(30, { clienteNombre: "IPADE", sentAt: hace(8), mandadaA: { tipo: "OPERATIVO", id: 4, nombre: "IPADE" } })],
+      lista: [FILAS[1], fila(30, { clienteNombre: "IPADE", sentAt: hace(8), seccion: "OPERATIVO", mandadaA: { tipo: "OPERATIVO", id: 4, nombre: "IPADE" } })],
     });
     const user = userEvent.setup();
     render(<CotizacionesPage />);
-    await tarjeta("Plaza Norte");
+    await tarjeta("Hotel Centro");
     await user.click(await screen.findByRole("button", { name: "Ver las 2 que esperan seguimiento" }));
     expect(within(await tarjeta("IPADE")).getByText("En el cliente final IPADE")).toBeInTheDocument();
+    expect(enLista("Hotel Centro")).not.toBeInTheDocument();
   });
 
   it("avisa de lo ganado sin proyecto y lo enseña", async () => {

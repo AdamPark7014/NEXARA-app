@@ -79,7 +79,7 @@ export default function MandarA({ id, folio, onCerrar, onMandada }: { id: number
       }
     >
       <p style={{ margin: 0, color: "var(--ui-fg-2)" }}>
-        Sale de Cotizaciones y queda dentro de su destino. Si te equivocas, se regresa desde ahí.
+        Queda dentro de su destino y se sigue viendo en Cotizaciones. Si te equivocas, se regresa desde ahí.
       </p>
       {error ? (
         <Alert tone="danger" role="alert">

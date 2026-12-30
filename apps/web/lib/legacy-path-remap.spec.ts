@@ -53,6 +53,9 @@ describe('normalizeLegacyPath · bookmarks viejos → ruta canónica', () => {
     expect(normalizeLegacyPath('/erp/documentos/nuevo')).toBe('/erp/documentos/nuevo');
   });
 
+  it('las cotizaciones de cada sala abren su lista, no la ficha de un ticket', () => {
+    for (const sala of ['proyectos', 'servicios', 'operativo']) expect(normalizeLegacyPath(`/erp/${sala}/cotizaciones`)).toBe(`/erp/${sala}/cotizaciones`);
+  });
   it('las cotizaciones de Core se quedan en /erp', () => {
     // Antes `/erp/cotizaciones` se remapeaba a `/crm/quotes` y, en superficie Core, acababa
     // rebotando a la pizarra: la página nueva del contrato del viernes era inalcanzable.

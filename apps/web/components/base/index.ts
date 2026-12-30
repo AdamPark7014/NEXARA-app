@@ -57,7 +57,7 @@ export {
   type RowKey,
   type SelectionContext,
 } from "../ui/DataTable";
-export { FranjaVertiente, type SeccionDeVertiente } from "./FranjaVertiente";
+export { FranjaSecciones, FranjaVertiente, type SeccionDeVertiente } from "./FranjaVertiente";
 export { DeQue, type QueEs } from "./DeQue";
 export { ANCHO_CON_DETALLE, ListaDeTarjetas, MaestroDetalle, TarjetaFila, useConDetalle } from "./MaestroDetalle";
 export { useFilaAbierta } from "./useFilaAbierta";

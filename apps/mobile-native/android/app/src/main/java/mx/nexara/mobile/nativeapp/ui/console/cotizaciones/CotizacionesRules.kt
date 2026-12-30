@@ -387,6 +387,39 @@ object CotizacionesRules {
 
     // ── Secciones por semana (dirección v2) ──────────────────────────────────
 
+    /**
+     * En qué sección vive una cotización (Adam, 30-12-2026): el módulo las trae todas, divididas; cada sala, solo las
+     * suyas. La decide el servidor (`seccion-cotizacion.ts`); el nombre es el valor que viaja.
+     */
+    enum class Area(val etiqueta: String) {
+        SIN_DESTINO("Sin destino"),
+        PROYECTO("Proyectos"),
+        SERVICIO("Servicios"),
+        OPERATIVO("Comercial"),
+        ;
+
+        companion object {
+            /** Las que se pueden elegir: «Sin destino» es la falta de todas. */
+            val ELEGIBLES = entries - SIN_DESTINO
+
+            fun de(valor: String?): Area = entries.firstOrNull { it.name == valor?.trim()?.uppercase() } ?: SIN_DESTINO
+        }
+    }
+
+    /** Las de una sección; `null` = todas. */
+    fun deArea(filas: List<CotizacionResumenDto>, area: Area?): List<CotizacionResumenDto> =
+        if (area == null) filas else filas.filter { Area.de(it.seccion) == area }
+
+    fun conteosPorArea(filas: List<CotizacionResumenDto>): Map<Area, Int> = filas.groupingBy { Area.de(it.seccion) }.eachCount()
+
+    /** Divididas por sección, en el orden de [Area] y sin las vacías. */
+    fun porArea(filas: List<CotizacionResumenDto>): List<Pair<Area, List<CotizacionResumenDto>>> {
+        val grupos = filas.groupBy { Area.de(it.seccion) }
+        return Area.entries.mapNotNull { a -> grupos[a]?.let { a to it } }
+    }
+
+    fun avisoDeArea(area: Area): String = "Ahora es de ${area.etiqueta}."
+
     enum class Seccion(val titulo: String) { ESTA_SEMANA("Esta semana"), ANTES("Antes") }
 
     /**

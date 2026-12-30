@@ -38,8 +38,23 @@ export function FranjaVertiente<T extends string>({
   }, [clave, area.nombre, seccion]);
   useEffect(() => () => anunciarArea(null), []);
 
+  return <FranjaSecciones etiqueta={`Secciones de ${area.nombre}`} secciones={secciones} activa={activa} onElegir={onElegir} />;
+}
+
+/** Las mismas pestañas para un módulo que cruza las áreas (Cotizaciones): no anuncia ninguna en la barra de arriba. */
+export function FranjaSecciones<T extends string>({
+  etiqueta,
+  secciones,
+  activa,
+  onElegir,
+}: {
+  etiqueta: string;
+  secciones: ReadonlyArray<SeccionDeVertiente<T>>;
+  activa: T;
+  onElegir?: (id: T) => void;
+}) {
   return (
-    <div className={s.secciones} role="tablist" aria-label={`Secciones de ${area.nombre}`} data-scroll-x>
+    <div className={s.secciones} role="tablist" aria-label={etiqueta} data-scroll-x>
       {secciones.map((x) => {
         const on = x.id === activa;
         const dentro = (

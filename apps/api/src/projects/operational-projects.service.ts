@@ -1051,7 +1051,7 @@ export class OperationalProjectsService {
       });
       const cotizaciones = await tx.cotizacion.updateMany({
         where: { companyId: tenantId, proyectoId: id },
-        data: { proyectoId: null, clienteFinalId: comercial.id, destino: 'OPERATIVO' },
+        data: { proyectoId: null, clienteFinalId: comercial.id, destino: 'OPERATIVO', area: null },
       });
       const documentos = await tx.documento.updateMany({
         where: { companyId: tenantId, proyectoId: id },

@@ -22,6 +22,8 @@ private final class FinDemoEstado {
     var decididas: Set<Int> = []
     /// Cotizaciones que cambiaron de estado en esta sesión (`marcar-enviada`, `aprobar`, `ganar`, `rechazar`).
     var estadosDeCotizacion: [Int: String] = [:]
+    /// Las que cambiaron de sección en esta sesión.
+    var areas: [Int: String] = [:]
     /// El motivo con el que se marcó como perdida («La perdimos») en esta sesión.
     var motivosDePerdida: [Int: String] = [:]
     /// A quién se le pasó una cotización en esta sesión («Pasar a un compañero»), con su nota.
@@ -544,6 +546,12 @@ extension DemoStore {
         if method == "POST", parts.count >= 3, let id = Int(parts[1]),
            let semilla = finCotizaciones.first(where: { $0.id == id }) {
             switch parts[2] {
+            case "area":
+                guard let area = json["area"] as? String, ["PROYECTO", "SERVICIO", "OPERATIVO"].contains(area) else {
+                    return finFallo(400, "Elige Proyectos, Servicios o Comercial.")
+                }
+                FinDemoEstado.shared.areas[id] = area
+                return finRespuesta(dj(["id": id, "area": area]))
             case "marcar-enviada":
                 guard semilla.estado == "BORRADOR" || semilla.estado == "ENVIADA" else {
                     return finFallo(400, "No se puede pasar de \(finEstadoEtiqueta(semilla.estado)) a Enviada.")
@@ -621,7 +629,8 @@ extension DemoStore {
         if parts.count == 2, parts[1] == "companeros" {
             return finRespuesta([101, 103, 108].map { finPersona($0) })
         }
-        // cotizaciones/core · cotizaciones/core/:id
+        // cotizaciones/todas · cotizaciones/core · cotizaciones/core/:id
+        if parts.count == 2, parts[1] == "todas" { return finRespuesta(finCotizaciones.map { finCotizacionResumen($0) }) }
         if parts.count >= 2, parts[1] == "core" {
             if parts.count == 2 { return finRespuesta(finCotizaciones.map { finCotizacionResumen($0) }) }
             guard let id = Int(parts[2]), let semilla = finCotizaciones.first(where: { $0.id == id }) else {
@@ -732,7 +741,17 @@ extension DemoStore {
             "elaboro": finElaboro(s),
             "intervinieron": finParticipantes(s),
             "actividades": finActividades(s),
+            "seccion": FinDemoEstado.shared.areas[s.id] ?? finSeccion(s.segmento),
         ])
+    }
+
+    private func finSeccion(_ segmento: String) -> String {
+        switch segmento {
+        case "OBRA", "LICITACION": return "PROYECTO"
+        case "SERVICIO": return "SERVICIO"
+        case "COMERCIAL": return "OPERATIVO"
+        default: return "SIN_DESTINO"
+        }
     }
 
     private func finCotizacionDetalle(_ s: FinCotizacionSemilla) -> DemoJSON {

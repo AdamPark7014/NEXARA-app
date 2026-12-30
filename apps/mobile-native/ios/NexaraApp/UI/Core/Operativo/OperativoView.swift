@@ -4,7 +4,7 @@ import SwiftUI
 /// Operativo (Tareas) y área Comercial (Clientes, Ventas y Prospectos), lo vencido arriba. Aquí mismo se crean ventas y tareas,
 /// y se dan de alta, corrigen y archivan clientes finales, como en la web.
 struct OperativoView: View {
-    private enum Destino: Hashable { case proyecto(Int), actividad(Int), cotizacion(Int), documentos }
+    private enum Destino: Hashable { case proyecto(Int), actividad(Int), cotizacion(Int), documentos, cotizaciones }
 
     @ObservedObject private var session = SessionStore.shared
     @StateObject private var modelo = OperativoModelo()
@@ -50,6 +50,7 @@ struct OperativoView: View {
         case .proyecto(let id): ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
         case .actividad(let id): ActivityCoreDetailView(activityId: id).nxBrandNavBar()
         case .cotizacion(let id): CotizacionDetalleView(cotizacionId: id).nxBrandNavBar(title: "Cotización")
+        case .cotizaciones: CotizacionesView(sala: .operativo).nxBrandNavBar(title: "Cotizaciones", modulo: CoreExtraModule.operativo.rawValue)
         case .documentos: DocumentosView().nxBrandNavBar(title: "Documentos")
         }
     }
@@ -85,11 +86,17 @@ struct OperativoView: View {
     private var filtros: some View {
         let area = OperativoRules.area(de: vista)
         if area.vistas.count > 1 {
-            FilaDePastillasDeConsulta(pastillas: area.vistas.map(pastilla), alBorde: true)
+            FilaDePastillasDeConsulta(pastillas: area.vistas.map(pastilla) + deCotizaciones, alBorde: true)
         }
         if vista == .clientes && (!buscar.isEmpty || (modelo.clientes?.count ?? 0) > 8) {
             NxSearchField(text: $buscar, placeholder: "Cliente, contacto, teléfono o RFC")
         }
+    }
+
+    /// Las cotizaciones de Comercial, junto a sus ventas y clientes.
+    private var deCotizaciones: [PastillaDeConsulta] {
+        guard OperativoRules.area(de: vista) == .comercial, abre(.cotizaciones) else { return [] }
+        return [PastillaDeConsulta(etiqueta: "Cotizaciones", seleccionada: false) { destino = .cotizaciones }]
     }
 
     private func pastilla(_ v: OperativoRules.Vista) -> PastillaDeConsulta {

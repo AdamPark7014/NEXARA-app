@@ -15,8 +15,8 @@ export const META_MARGEN: number = VALORES_POR_OMISION_COTIZACION.marginPercent;
 /** Un borrador que lleva más de esto sin moverse es «viejo». */
 export const DIAS_BORRADOR_VIEJO = 15;
 
-/** Cuál de las tres listas: lo que se está trabajando, lo que ya se mandó a su destino o lo vencido. */
-export type ListaDeCotizaciones = 'trabajo' | 'mandadas' | 'archivo';
+/** Cuál lista: todo lo vivo, lo que sigue sin destino, lo que ya se mandó al suyo o lo vencido. */
+export type ListaDeCotizaciones = 'todas' | 'trabajo' | 'mandadas' | 'archivo';
 
 type Partida = PartidaParaMargen & PartidaAgrupable;
 

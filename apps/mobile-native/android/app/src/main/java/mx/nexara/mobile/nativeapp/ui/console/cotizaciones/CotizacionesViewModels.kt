@@ -39,6 +39,10 @@ class CotizacionesViewModel(app: Application) : AndroidViewModel(app) {
     private val _filtro = MutableStateFlow(CotizacionesRules.Filtro.TODAS)
     val filtro: StateFlow<CotizacionesRules.Filtro> = _filtro
 
+    /** La sección elegida en el módulo; null = todas. En una sala la fija la pantalla. */
+    private val _area = MutableStateFlow<CotizacionesRules.Area?>(null)
+    val area: StateFlow<CotizacionesRules.Area?> = _area
+
     private val _consulta = MutableStateFlow("")
     val consulta: StateFlow<String> = _consulta
 
@@ -62,6 +66,8 @@ class CotizacionesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cambiarFiltro(nuevo: CotizacionesRules.Filtro) { _filtro.value = nuevo }
 
+    fun cambiarArea(nueva: CotizacionesRules.Area?) { _area.value = nueva }
+
     fun buscar(texto: String) { _consulta.value = texto }
 
     private fun lanzar(refresco: Boolean) {
@@ -71,7 +77,7 @@ class CotizacionesViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
-                val datos = repo.lista()
+                val datos = repo.todas()
                 _state.update {
                     it.copy(
                         cargando = false,
@@ -245,6 +251,9 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     fun crearProyecto(onListo: () -> Unit) = accionConAviso("No se pudo crear el proyecto", onListo) {
         CotizacionSeguimientoRules.avisoDeProyecto(repo.ganar(cotizacionId))
     }
+
+    fun cambiarSeccion(area: CotizacionesRules.Area, onListo: () -> Unit) =
+        accion(CotizacionesRules.avisoDeArea(area), "No se pudo cambiar la sección", onListo) { repo.cambiarArea(cotizacionId, area) }
 
     fun perder(motivo: String, onListo: () -> Unit) =
         accion(CotizacionSeguimientoRules.AVISO_PERDIDA, "No se pudo marcar como perdida", onListo) { repo.rechazar(cotizacionId, motivo) }

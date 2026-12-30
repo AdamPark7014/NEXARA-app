@@ -43,7 +43,7 @@ internal fun SeccionMandarA(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionHeader(title = "¿Para qué es?")
         Text(
-            "Antes de que salga, di a dónde va. Al mandarla sale de Cotizaciones y queda en su destino.",
+            "Antes de que salga, di a dónde va. Queda dentro de su destino y se sigue viendo en Cotizaciones.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )

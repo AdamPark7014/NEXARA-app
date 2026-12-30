@@ -78,6 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.console.clients.ClientsListScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.NewClientScreen
 import mx.nexara.mobile.nativeapp.ui.console.control.ControlScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionDetalleScreen
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionScreen
 import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturaDetalleScreen
@@ -198,8 +199,19 @@ internal object ConsoleRoutes {
     const val ArchivoCotizaciones = "console/cotizaciones-archivo"
     const val ArchivoProyectos = "console/proyectos-archivo"
 
+    /** Las cotizaciones de cada sala, solo las suyas (Adam, 30-12-2026). El módulo Cotizaciones las trae todas. */
+    const val CotizacionesDeProyectos = "console/proyectos-cotizaciones"
+    const val CotizacionesDeServicios = "console/servicios-cotizaciones"
+    const val CotizacionesDeComercial = "console/operativo-cotizaciones"
+
+    /** Toda pantalla que lista cotizaciones: al crear o cambiar una se releen. */
+    val LISTAS_DE_COTIZACIONES = listOf(Cotizaciones, CotizacionesDeProyectos, CotizacionesDeServicios, CotizacionesDeComercial)
+
     /** Marca en la lista de Cotizaciones: se creó o cambió una y toca releerla. */
     const val COTIZACIONES_CHANGED_KEY = "cotizaciones_cambiaron"
+
+    /** En «Nueva cotización»: la sala desde la que se empezó. */
+    const val AREA_DE_COTIZACION_KEY = "area_de_cotizacion"
 
     /** Una cotización por dentro (`/erp/cotizaciones/:id`). */
     const val CotizacionDetalle = "console/cotizaciones/{id}"
@@ -396,7 +408,9 @@ internal object ConsoleRoutes {
         Facturas, FacturaDetalle, NuevaFactura, EditarFactura -> CoreExtraModule.FACTURAS.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
         // Los recibos propios no son un módulo: van sin tinta, igual que en iPhone.
-        Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
+        Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial, CotizacionesDeProyectos -> CoreExtraModule.PROYECTOS.key
+        CotizacionesDeServicios -> CoreExtraModule.SERVICIOS.key
+        CotizacionesDeComercial -> CoreExtraModule.OPERATIVO.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
         Reuniones, NuevaReunion, EditarReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key
         else -> CoreExtraModule.entries.firstOrNull { forExtra(it) == ruta }?.key
@@ -419,6 +433,7 @@ internal object ConsoleRoutes {
         ClientDetail, NewClient,
         ProyectoDetalle, ReunionDetalle, NuevaReunion, EditarReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
+        CotizacionesDeProyectos, CotizacionesDeServicios, CotizacionesDeComercial,
         FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
         VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, Incidencias, MiGente, Organigrama,
@@ -768,6 +783,14 @@ fun ConsoleNavHost(
             .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.FACTURAS_CHANGED_KEY, true)
     }
 
+    /** Lo mismo con las de cotizaciones: el módulo y las tres salas. */
+    val cotizacionesCambiaron: () -> Unit = {
+        ConsoleRoutes.LISTAS_DE_COTIZACIONES.forEach { ruta ->
+            runCatching { navController.getBackStackEntry(ruta) }
+                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+        }
+    }
+
     val openActivity: (Long, String?) -> Unit = { id, tab ->
         navController.navigate(ConsoleRoutes.activity(id, tab)) { launchSingleTop = true }
     }
@@ -827,7 +850,7 @@ fun ConsoleNavHost(
     val claveDeModulo = ConsoleRoutes.moduloDe(currentRoute)
     val tintaDeModulo = claveDeModulo?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark) }
     // El dibujo de color del módulo: lo llevan la cabecera y los estados vacíos.
-    val dibujoDeModulo = if (currentRoute == ConsoleRoutes.Operativo && OperativoRules.areaVisible.value == OperativoRules.Area.COMERCIAL) "comercial" else claveDeModulo
+    val dibujoDeModulo = if (currentRoute == ConsoleRoutes.CotizacionesDeComercial || currentRoute == ConsoleRoutes.Operativo && OperativoRules.areaVisible.value == OperativoRules.Area.COMERCIAL) "comercial" else claveDeModulo
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
@@ -1044,6 +1067,7 @@ fun ConsoleNavHost(
                     onEditar = { navController.navigate(ConsoleRoutes.editarCotizacion(it)) { launchSingleTop = true } },
                     recargar = recargar,
                     onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
+                    onCambioDeSeccion = cotizacionesCambiaron,
                     onAbrirProyecto = if (CoreExtraModule.PROYECTOS in extras) ({ pid -> nav.navigate(ConsoleRoutes.proyectoDetalle(pid)) { launchSingleTop = true } }) else null,
                 )
             }
@@ -1610,6 +1634,7 @@ fun ConsoleNavHost(
                             onOpenProyecto = { id ->
                                 abrir(ConsoleRoutes.proyectoDetalle(id))
                             },
+                            onCotizaciones = if (CoreExtraModule.COTIZACIONES in extras) ({ navController.navigate(ConsoleRoutes.CotizacionesDeProyectos) { launchSingleTop = true } }) else null,
                             onArchivo = { navController.navigate(ConsoleRoutes.ArchivoProyectos) { launchSingleTop = true } },
                         )
                     }
@@ -1701,7 +1726,9 @@ fun ConsoleNavHost(
                 }
             }
             nxComposable(ConsoleRoutes.Servicios, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.SERVICIOS in extras) mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosScreen()
+                if (CoreExtraModule.SERVICIOS in extras) mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosScreen(
+                    onCotizaciones = if (CoreExtraModule.COTIZACIONES in extras) ({ navController.navigate(ConsoleRoutes.CotizacionesDeServicios) { launchSingleTop = true } }) else null,
+                )
             }
             nxComposable(ConsoleRoutes.Operativo, style = NxNavAnimStyle.Push) { entry ->
                 if (CoreExtraModule.OPERATIVO in extras) {
@@ -1722,6 +1749,7 @@ fun ConsoleNavHost(
                         } else {
                             null
                         },
+                        onCotizaciones = if (CoreExtraModule.COTIZACIONES in extras) ({ navController.navigate(ConsoleRoutes.CotizacionesDeComercial) { launchSingleTop = true } }) else null,
                         onAbrirDocumentos = if (CoreExtraModule.DOCUMENTOS in extras) {
                             { navController.navigate(ConsoleRoutes.Documentos) { launchSingleTop = true } }
                         } else {
@@ -1734,6 +1762,7 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.Ventas, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.VENTAS in extras) {
                     mx.nexara.mobile.nativeapp.ui.console.ventas.VentasScreen(
+                        onCotizaciones = if (CoreExtraModule.COTIZACIONES in extras) ({ navController.navigate(ConsoleRoutes.CotizacionesDeComercial) { launchSingleTop = true } }) else null,
                         onAbrirProyecto = { id -> navController.navigate(ConsoleRoutes.proyectoDetalle(id)) { launchSingleTop = true } },
                     )
                 }
@@ -1859,7 +1888,13 @@ fun ConsoleNavHost(
             // módulo igual que el resto de «Más»; el permiso de verdad
             // (`cotizaciones.access`) lo decide el API, y su 403 se enseña tal
             // cual.
-            nxComposable(ConsoleRoutes.Cotizaciones, style = NxNavAnimStyle.Push) { entry ->
+            // El módulo trae todas, divididas por sección; las otras tres rutas son las salas, cada una solo con las suyas.
+            listOf(
+                ConsoleRoutes.Cotizaciones to null,
+                ConsoleRoutes.CotizacionesDeProyectos to CotizacionesRules.Area.PROYECTO,
+                ConsoleRoutes.CotizacionesDeServicios to CotizacionesRules.Area.SERVICIO,
+                ConsoleRoutes.CotizacionesDeComercial to CotizacionesRules.Area.OPERATIVO,
+            ).forEach { (ruta, sala) -> nxComposable(ruta, style = NxNavAnimStyle.Push) { entry ->
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
                     .collectAsState()
@@ -1875,18 +1910,23 @@ fun ConsoleNavHost(
                 ) { abrir ->
                     if (CoreExtraModule.COTIZACIONES in extras) {
                         CotizacionesScreen(
+                            sala = sala,
                             onAbrirCotizacion = { id ->
                                 abrir(ConsoleRoutes.cotizacionDetalle(id))
                             },
                             // «Nueva» en la barra: un flujo corto (cliente, partidas, guardar) que deja un borrador con folio.
-                            onNueva = { navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true } },
+                            onNueva = {
+                                navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true }
+                                // Desde una sala nace en su sección.
+                                if (sala != null) navController.currentBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.AREA_DE_COTIZACION_KEY, sala.name)
+                            },
                             onArchivo = { navController.navigate(ConsoleRoutes.ArchivoCotizaciones) { launchSingleTop = true } },
                             recargar = recargar,
                             onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
                         )
                     }
                 }
-            }
+            } }
             nxComposable(ConsoleRoutes.ArchivoCotizaciones, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     mx.nexara.mobile.nativeapp.ui.console.archivo.ArchivoScreen(
@@ -1895,13 +1935,13 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxHoja(ConsoleRoutes.NuevaCotizacion) {
+            nxHoja(ConsoleRoutes.NuevaCotizacion) { entry ->
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     NuevaCotizacionScreen(
+                        area = entry.savedStateHandle.get<String>(ConsoleRoutes.AREA_DE_COTIZACION_KEY)?.let(CotizacionesRules.Area::de),
                         onCreada = { id ->
                             // La lista se relee y la cotización recién guardada se abre en su ficha (sin dejar el formulario en la pila).
-                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Cotizaciones) }
-                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+                            cotizacionesCambiaron()
                             navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) {
                                 popUpTo(ConsoleRoutes.NuevaCotizacion) { inclusive = true }
                                 launchSingleTop = true
@@ -1919,8 +1959,7 @@ fun ConsoleNavHost(
                         onCreada = {
                             // La ficha y la lista se releen: cambiaron el total, el cliente o el estado.
                             navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
-                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Cotizaciones) }
-                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+                            cotizacionesCambiaron()
                             navController.popBackStack()
                         },
                         onSalir = { navController.popBackStack() },
@@ -2159,7 +2198,7 @@ private fun tituloDeRuta(ruta: String?): String = when (ruta) {
     ConsoleRoutes.Almacen -> "Almacén"
     ConsoleRoutes.Herramientas -> "Herramientas"
     ConsoleRoutes.Material -> "Material"
-    ConsoleRoutes.Cotizaciones -> "Cotizaciones"
+    ConsoleRoutes.Cotizaciones, ConsoleRoutes.CotizacionesDeProyectos, ConsoleRoutes.CotizacionesDeServicios, ConsoleRoutes.CotizacionesDeComercial -> "Cotizaciones"
     ConsoleRoutes.CotizacionDetalle -> "Cotización"
     ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
     ConsoleRoutes.EditarCotizacion -> "Editar cotización"

@@ -5,7 +5,7 @@ import Foundation
 ///
 /// | Pantalla            | Endpoint                          |
 /// |---------------------|-----------------------------------|
-/// | Lista               | `GET cotizaciones/core`           |
+/// | Lista               | `GET cotizaciones/todas`          |
 /// | Detalle             | `GET cotizaciones/core/:id`       |
 /// | PDF de la propuesta | `GET cotizaciones/:id/pdf`        |
 /// | PDF interno         | `GET cotizaciones/:id/pdf/internal` |
@@ -161,7 +161,13 @@ struct CotizacionActividad: Decodable, Hashable {
 
 // MARK: - Lista
 
-/// Una fila de `GET cotizaciones/core` (`listaCore`).
+/// A dónde se mandó (`mandadaA`): proyecto, cliente de servicio o cliente final.
+struct CotizacionMandadaA: Decodable, Hashable {
+    var tipo: String?
+    var nombre: String?
+}
+
+/// Una fila de `GET cotizaciones/todas` (`listaCore`).
 struct CotizacionResumen: Decodable, Hashable {
     var id: Int?
     var folio: String?
@@ -190,12 +196,15 @@ struct CotizacionResumen: Decodable, Hashable {
     var elaboro: CotizacionPersona?
     var intervinieron: [CotizacionParticipante]?
     var actividades: [CotizacionActividad]?
+    /// `SIN_DESTINO` · `PROYECTO` · `SERVICIO` · `OPERATIVO`: la decide el servidor.
+    var seccion: String?
+    var mandadaA: CotizacionMandadaA?
 
     private enum CodingKeys: String, CodingKey {
         case id, folio, conNomenclatura, necesitaRefolio, folioNomenclatura, folioConsecutivo
         case projectName, createdAt, updatedAt, clienteNombre, clienteEmpresa
         case segmento, segmentoEtiqueta, estado, estadoEtiqueta, total, currency
-        case issueDate, validUntil, sentAt, revision, elaboro, intervinieron, actividades
+        case issueDate, validUntil, sentAt, revision, elaboro, intervinieron, actividades, seccion, mandadaA
     }
 
     init(from decoder: Decoder) throws {
@@ -224,6 +233,8 @@ struct CotizacionResumen: Decodable, Hashable {
         elaboro = CotizacionLectura.objeto(c, .elaboro, CotizacionPersona.self)
         intervinieron = CotizacionLectura.lista(c, .intervinieron, CotizacionParticipante.self)
         actividades = CotizacionLectura.lista(c, .actividades, CotizacionActividad.self)
+        seccion = CotizacionLectura.texto(c, .seccion)
+        mandadaA = CotizacionLectura.objeto(c, .mandadaA, CotizacionMandadaA.self)
     }
 
     /// Clave estable para la lista: el id; sin id, folio y fecha.
@@ -558,6 +569,8 @@ struct CotizacionDetalle: Decodable, Hashable {
     var updatedAt: String? = nil
     /// Proyecto, factura y cobro de lo que ya salió de esta cotización.
     var hilo: CotizacionHilo? = nil
+    /// En qué sección vive, como en la lista.
+    var seccion: String? = nil
     var opciones: CotizacionOpciones? = nil
     /// Las partidas tal como se capturaron (con descuento e IVA por línea); `grupos` trae las mismas ya agrupadas.
     var items: [CotizacionPartida]? = nil
@@ -575,7 +588,7 @@ struct CotizacionDetalle: Decodable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case autorizacion, margen, objetivo, alcanceBloques, planos, terminosBase
-        case salesClientId
+        case salesClientId, seccion
         case margenReservado, marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
         case id, folio, folioBase, quoteNumber, conNomenclatura, necesitaRefolio, revision
@@ -646,6 +659,7 @@ struct CotizacionDetalle: Decodable, Hashable {
         aceptadaAt = CotizacionLectura.texto(c, .aceptadaAt)
         updatedAt = CotizacionLectura.texto(c, .updatedAt)
         hilo = CotizacionLectura.objeto(c, .hilo, CotizacionHilo.self)
+        seccion = CotizacionLectura.texto(c, .seccion)
         opciones = CotizacionLectura.objeto(c, .opciones, CotizacionOpciones.self)
         opcionesCrudas = CotizacionLectura.objeto(c, .opciones, AsistenteJson.self)
         objetivo = CotizacionLectura.texto(c, .objetivo)
@@ -675,12 +689,13 @@ final class CotizacionesRepository {
 
     private init() {}
 
-    /// La lista completa, sin `search`.
+    /// Todas las vivas, sin `search`, cada una con su `seccion` (Adam, 30-12-2026: «en cada destino deben venir las
+    /// propias y en el módulo de puras cotizaciones es de todas divididas»).
     ///
     /// El filtro y la búsqueda se hacen en el teléfono (`CotizacionesRules`): la
     /// lista de Core cabe de sobra en memoria y filtrar sin red es instantáneo.
     func lista() async throws -> [CotizacionResumen] {
-        let data = try await ApiClient.shared.get("cotizaciones/core")
+        let data = try await ApiClient.shared.get("cotizaciones/todas")
         if let filas = try? JSONDecoder().decode([CotizacionResumen].self, from: data) {
             return filas
         }
@@ -696,7 +711,7 @@ final class CotizacionesRepository {
     /// Cuántas filas se piden a la búsqueda del servidor: la lanzadera «Módulos» enseña cinco por grupo.
     static let limiteDeBusqueda = 20
 
-    /// La búsqueda de folios y clientes por el servidor: `GET cotizaciones/core?search=<texto>&limit=20`
+    /// La búsqueda de folios y clientes por el servidor: `GET cotizaciones/todas?search=<texto>&limit=20`
     /// (`listaCore` busca, sin importar mayúsculas, en folio, cliente y empresa, igual que la lista de la web).
     /// La usa la lanzadera «Módulos», donde la lista completa no está cargada. La lista de Cotizaciones sigue
     /// filtrando en el teléfono (`lista()`). Sin texto no pregunta nada; sin red o con error, lanza: quien la
@@ -705,7 +720,7 @@ final class CotizacionesRepository {
         let consulta = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !consulta.isEmpty else { return [] }
         let data = try await ApiClient.shared.get(
-            "cotizaciones/core",
+            "cotizaciones/todas",
             query: ["search": consulta, "limit": String(Self.limiteDeBusqueda)]
         )
         if let filas = try? JSONDecoder().decode([CotizacionResumen].self, from: data) {
@@ -716,6 +731,14 @@ final class CotizacionesRepository {
             return try ApiClient.decodeList(data)
         }
         throw CotizacionesErrorLegible(mensaje: "No se pudieron leer las cotizaciones que mandó el servidor.")
+    }
+
+    /// Cambia de qué sección es, sin mandarla a ningún lado. Solo con señal.
+    func cambiarArea(id: Int, area: CotizacionesRules.Area) async throws {
+        struct Body: Encodable { let area: String }
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/area", body: Body(area: area.rawValue))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// El archivo: lo vencido, fuera de la lista (Adam, 18-12-2026). Misma fila que la lista.

@@ -74,12 +74,14 @@ internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
 /**
  * Cotizaciones (`/erp/cotizaciones`) en el teléfono (dirección v2, punto 7). Sin bloque de KPI gigante: una
  * tira de dos cifras. Lista agrupada sin borde: el cliente es el título, el monto va a la derecha en columna
- * tabular con el estado debajo en chip, y «Vence en 2 días» en ámbar cuando aplica. Secciones «Esta semana» y
- * «Antes». «Nueva» en la barra abre el flujo corto de borrador (cliente y partidas); el editor completo sigue en la computadora.
+ * tabular con el estado debajo en chip, y «Vence en 2 días» en ámbar cuando aplica. El módulo trae todas, divididas en
+ * Sin destino, Proyectos, Servicios y Comercial; dentro de una sala ([sala]) o sección, «Esta semana» y «Antes». «Nueva» en la barra abre el flujo corto de borrador (cliente y partidas); el editor completo sigue en la computadora.
  */
 @Composable
 fun CotizacionesScreen(
     onAbrirCotizacion: (Long) -> Unit,
+    /** Dentro de una sala: solo las suyas. null = el módulo, con todas divididas por sección. */
+    sala: CotizacionesRules.Area? = null,
     /** «Nueva» en la barra: abre el flujo corto de «Nueva cotización». null = no se ofrece. */
     onNueva: (() -> Unit)? = null,
     /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
@@ -94,6 +96,8 @@ fun CotizacionesScreen(
     val state by vm.state.collectAsState()
     val filtro by vm.filtro.collectAsState()
     val consulta by vm.consulta.collectAsState()
+    val elegida by vm.area.collectAsState()
+    val area = sala ?: elegida
 
     LaunchedEffect(Unit) { vm.arrancar() }
     LaunchedEffect(recargar) {
@@ -109,12 +113,18 @@ fun CotizacionesScreen(
         if (onNueva != null) BotonNueva(onNueva)
     }
 
-    val todas = state.datos.orEmpty()
+    val recibidas = state.datos.orEmpty()
+    val porArea = remember(recibidas) { CotizacionesRules.conteosPorArea(recibidas) }
+    val todas = remember(recibidas, area) { CotizacionesRules.deArea(recibidas, area) }
     val visibles = remember(todas, filtro, consulta) { CotizacionesRules.aplicar(todas, filtro, consulta) }
     val conteos = remember(todas) { CotizacionesRules.conteos(todas) }
     val cifras = remember(todas) { CotizacionesRules.cifras(todas) }
     val hoy = remember { NxReloj.hoy() }
-    val secciones = remember(visibles) { CotizacionesRules.porSemana(visibles) }
+    // Con todas a la vista se dividen por sección; dentro de una, por semana.
+    val secciones = remember(visibles, area) {
+        if (area == null) CotizacionesRules.porArea(visibles).map { (a, filas) -> "${a.etiqueta} · ${filas.size}" to filas }
+        else CotizacionesRules.porSemana(visibles).map { (s, filas) -> s.titulo to filas }
+    }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
@@ -132,15 +142,32 @@ fun CotizacionesScreen(
                         val suyo = if (clave.startsWith("ganadas")) CotizacionesRules.Filtro.APROBADAS else CotizacionesRules.Filtro.POR_CERRAR
                         vm.cambiarFiltro(if (filtro == suyo) CotizacionesRules.Filtro.TODAS else suyo)
                     },
-                    pastillas = CotizacionesRules.Filtro.entries.map { opcion ->
-                        NxPastilla(
-                            etiqueta = opcion.etiqueta,
-                            conteo = conteos[opcion],
-                            seleccionada = opcion == filtro,
-                            onClick = { vm.cambiarFiltro(opcion) },
-                        )
+                    pastillas = if (sala != null) {
+                        CotizacionesRules.Filtro.entries.map { opcion ->
+                            NxPastilla(etiqueta = opcion.etiqueta, conteo = conteos[opcion], seleccionada = opcion == filtro, onClick = { vm.cambiarFiltro(opcion) })
+                        }
+                    } else {
+                        // Una sola fila: primero de qué sección y, tras la raya, en qué estado van. Otro toque lo quita.
+                        buildList {
+                            add(
+                                NxPastilla(etiqueta = "Todas", conteo = recibidas.size, seleccionada = area == null && filtro == CotizacionesRules.Filtro.TODAS, onClick = {
+                                    vm.cambiarArea(null)
+                                    vm.cambiarFiltro(CotizacionesRules.Filtro.TODAS)
+                                }),
+                            )
+                            CotizacionesRules.Area.entries.forEach { a ->
+                                add(NxPastilla(etiqueta = a.etiqueta, conteo = porArea[a] ?: 0, seleccionada = a == area, onClick = { vm.cambiarArea(a.takeIf { it != area }) }))
+                            }
+                            CotizacionesRules.Filtro.entries.filter { it != CotizacionesRules.Filtro.TODAS }.forEachIndexed { i, opcion ->
+                                add(
+                                    NxPastilla(etiqueta = opcion.etiqueta, conteo = conteos[opcion], seleccionada = opcion == filtro, grupoNuevo = i == 0, onClick = {
+                                        vm.cambiarFiltro(if (opcion == filtro) CotizacionesRules.Filtro.TODAS else opcion)
+                                    }),
+                                )
+                            }
+                        }
                     },
-                    consulta = consulta.takeIf { state.hayDatos && todas.isNotEmpty() },
+                    consulta = consulta.takeIf { state.hayDatos && recibidas.isNotEmpty() },
                     onConsulta = vm::buscar,
                     placeholderBusqueda = "Cliente, folio o persona",
                 )
@@ -161,12 +188,12 @@ fun CotizacionesScreen(
 
             if (state.hayDatos) {
                 if (visibles.isEmpty()) {
-                    item(key = "vacio") { VacioDeCotizaciones(todas.isEmpty(), esDireccion, consulta, filtro, vm) }
+                    item(key = "vacio") { VacioDeCotizaciones(recibidas.isEmpty(), area.takeIf { todas.isEmpty() }, sala != null, esDireccion, consulta, filtro, vm) }
                 } else {
-                    secciones.forEach { (seccion, filas) ->
-                        item(key = "seccion-${seccion.name}") {
-                            NxGrupo(titulo = seccion.titulo) {
-                                if (seccion == secciones.first().first) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(filas.firstOrNull()?.id, abrir = onAbrirCotizacion)
+                    secciones.forEach { (titulo, filas) ->
+                        item(key = "seccion-$titulo") {
+                            NxGrupo(titulo = titulo) {
+                                if (titulo == secciones.first().first) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(filas.firstOrNull()?.id, abrir = onAbrirCotizacion)
                                 filas.forEachIndexed { i, cotizacion ->
                                     FilaDeCotizacion(
                                         cotizacion = cotizacion,
@@ -217,6 +244,9 @@ internal fun EsqueletoDeCotizaciones() {
 @Composable
 private fun VacioDeCotizaciones(
     sinRegistros: Boolean,
+    /** La sección que no tiene ninguna; null si el vacío es de la búsqueda o del estado. */
+    areaVacia: CotizacionesRules.Area?,
+    enSala: Boolean,
     esDireccion: Boolean,
     consulta: String,
     filtro: CotizacionesRules.Filtro,
@@ -226,6 +256,13 @@ private fun VacioDeCotizaciones(
         sinRegistros -> NxEmptyState(
             title = "Sin cotizaciones",
             subtitle = CotizacionesRules.vacioSinRegistros(esDireccion),
+            icon = IconosModulo.Cotizaciones,
+        )
+        areaVacia != null -> NxEmptyState(
+            title = if (areaVacia == CotizacionesRules.Area.SIN_DESTINO) "Nada sin destino" else "Sin cotizaciones de ${areaVacia.etiqueta}",
+            subtitle = if (areaVacia == CotizacionesRules.Area.SIN_DESTINO) "Todas dicen ya de qué sección son." else "Aquí salen solo las de ${areaVacia.etiqueta}.",
+            actionLabel = if (enSala) null else "Ver todas",
+            onAction = if (enSala) null else ({ vm.cambiarArea(null) }),
             icon = IconosModulo.Cotizaciones,
         )
         consulta.isNotBlank() -> NxEmptyState(

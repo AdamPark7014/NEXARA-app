@@ -64,6 +64,8 @@ private sealed interface HojaVentas {
 fun VentasScreen(
     vm: VentasViewModel = viewModel(),
     onAbrirProyecto: (Long) -> Unit = {},
+    /** Las cotizaciones de Comercial; null = quien mira no abre Cotizaciones. */
+    onCotizaciones: (() -> Unit)? = null,
 ) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
@@ -97,7 +99,7 @@ fun VentasScreen(
             VentasRules.Seccion.entries.map { s ->
                 val n = if (s == VentasRules.Seccion.PROSPECTOS) state.resumen?.prospectosMios else state.resumen?.oportunidades
                 MorePastilla(etiqueta = s.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = s == state.seccion) { vm.cambiarSeccion(s) }
-            },
+            } + listOfNotNull(onCotizaciones?.let { abrir -> MorePastilla(etiqueta = "Cotizaciones", seleccionada = false) { abrir() } }),
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

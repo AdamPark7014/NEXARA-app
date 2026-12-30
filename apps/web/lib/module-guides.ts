@@ -583,7 +583,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     id: 'erp-operativo',
     summary: `Clientes finales y tareas del día a día que no son de un proyecto ni de un servicio.`,
     audience: `Dirección, coordinación y el personal que hace las tareas.`,
-    how: `Cada tarea va a un cliente final o es interna; su cotización sale de Cotizaciones con «Mandar a… Operativo».`,
+    how: `Cada tarea va a un cliente final o es interna; su cotización se le liga con «Mandar a… Operativo».`,
     steps: [
       `Da de alta el cliente final`,
       `Crea la tarea y asígnala`,

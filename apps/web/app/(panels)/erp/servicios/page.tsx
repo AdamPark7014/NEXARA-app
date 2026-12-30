@@ -34,6 +34,8 @@ import {
   useFilaAbierta,
 } from "@/components/base";
 import { toast } from "@/components/Toast";
+import { seccionesDeServicios } from "@/lib/secciones-de-area";
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useUser } from "@/components/UserContext";
 import { useFiltrosEnUrl } from "@/lib/regreso";
 import { mensajeError, serviciosApi, type Panel, type ResumenTickets, type TicketFila } from "@/lib/servicios-api";
@@ -49,7 +51,8 @@ type Lista = "abiertos" | "terminados";
 const TOPE = 300;
 
 export default function ServiciosPage() {
-  const { token } = useUser();
+  const { user, token } = useUser();
+  const { hidden: ocultos } = useHiddenModuleIds();
   const conDetalle = useConDetalle();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [resumen, setResumen] = useState<ResumenTickets | null>(null);
@@ -155,13 +158,13 @@ export default function ServiciosPage() {
     </Button>
   );
 
-  const secciones = gestion
-    ? [
-        { id: "clientes" as const, label: "Clientes", count: panel?.clientes.length },
-        { id: "abiertos" as const, label: "Tickets", count: resumen?.abiertos },
-        ...(panel?.misTickets.length || seccion === "mios" ? [{ id: "mios" as const, label: "Los míos", count: panel?.misTickets.length }] : []),
-      ]
-    : [{ id: "mios" as const, label: "Mis tickets", count: panel?.misTickets.length }];
+  const secciones = seccionesDeServicios(user, {
+    aqui: "servicios",
+    gestion,
+    conMios: Boolean(panel?.misTickets.length) || seccion === "mios",
+    cuentas: { clientes: panel?.clientes.length, abiertos: resumen?.abiertos, mios: panel?.misTickets.length },
+    ocultos,
+  });
 
   const cargandoTickets = !recibidos && !error;
 
@@ -174,6 +177,7 @@ export default function ServiciosPage() {
           secciones={secciones}
           activa={seccion}
           onElegir={(v) => {
+            if (v === "cotizaciones") return;
             setSeccion(v);
             setBuscar("");
           }}

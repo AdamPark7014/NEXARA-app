@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, ButtonLink, Historial } from "@/components/base";
 import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import { Ico } from "@/components/cotizaciones/iconos";
+import SeccionDeCotizacion from "@/components/cotizaciones/SeccionDeCotizacion";
 import { Persona } from "@/components/cotizaciones/persona";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
@@ -190,7 +191,7 @@ export default function DetalleCotizacion({
             {movil && ETIQUETA_TELEFONO[a] ? ETIQUETA_TELEFONO[a] : etiquetaDeAccion(a, detalle)}
           </Button>
         ))}
-        {/* «Mandar a…» siempre está: Cotizaciones es solo para borradores (paquete C, 14-12). */}
+        {/* «Mandar a…» siempre está: la deja dentro de su proyecto, servicio o cliente final. */}
         {(
           <Desplegable
             etiqueta="Más acciones"
@@ -314,6 +315,17 @@ export default function DetalleCotizacion({
                       Sin vincular
                     </span>
                   ) : null}
+                </dd>
+              </div>
+              <div className={s.campo}>
+                <dt>Sección</dt>
+                <dd>
+                  <SeccionDeCotizacion
+                    id={detalle.id}
+                    seccion={detalle.seccion ?? "SIN_DESTINO"}
+                    enProyecto={Boolean(detalle.proyectoId || detalle.hilo?.proyecto)}
+                    alCambiar={(seccion) => alActualizar({ ...detalle, seccion })}
+                  />
                 </dd>
               </div>
               {responsable ? (

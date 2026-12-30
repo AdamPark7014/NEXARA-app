@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { Badge, Checkbox, ListaDeTarjetas, TarjetaFila, type Tone } from "@/components/base";
 import type { CotizacionRow, EstadoCotizacion } from "@/lib/cotizaciones-api";
 import { montoSinCentavos, pideAtencion, seguimientoDe, textoDeSuma, tonoDeEstado, type GrupoDeFilas, type TonoChip } from "@/lib/cotizaciones-lista";
+import { conRegreso } from "@/lib/regreso";
 import { FolioColor, folioEnPalabras } from "./folio";
 import { Ico } from "./iconos";
 import { MargenChico } from "./Margen";
@@ -68,6 +69,7 @@ function Contenido({ row, meta, minimo, ahora, casilla }: { row: CotizacionRow; 
  */
 export default function ListaCotizaciones({
   grupos,
+  desde,
   agrupada,
   meta,
   minimo,
@@ -80,6 +82,8 @@ export default function ListaCotizaciones({
   onColapsar,
 }: {
   grupos: GrupoDeFilas[];
+  /** La sala desde la que se abren, para regresar a ella. */
+  desde?: string;
   agrupada: boolean;
   meta: number;
   minimo: number | null;
@@ -127,7 +131,7 @@ export default function ListaCotizaciones({
                   ) : (
                     <TarjetaFila
                       key={row.id}
-                      href={`/erp/cotizaciones/${row.id}`}
+                      href={conRegreso(`/erp/cotizaciones/${row.id}`, desde)}
                       activa={elegida === row.id}
                       atencion={pideAtencion(row, ahora)}
                       onElegir={onElegir ? () => onElegir(row.id) : undefined}

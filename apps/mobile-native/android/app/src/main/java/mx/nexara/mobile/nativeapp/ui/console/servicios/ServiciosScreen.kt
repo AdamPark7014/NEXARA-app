@@ -91,7 +91,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
  * clientes con sus sucursales, accesos y viáticos ([ClienteServicioScreen]).
  */
 @Composable
-fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
+fun ServiciosScreen(
+    vm: ServiciosViewModel = viewModel(),
+    /** Las cotizaciones de esta sala; null = quien mira no abre Cotizaciones. */
+    onCotizaciones: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -138,7 +142,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
                         }
                     }
                 }
-                ListaDeServicios(state = state, vm = vm, onCliente = { clienteId = it })
+                ListaDeServicios(state = state, vm = vm, onCliente = { clienteId = it }, onCotizaciones = onCotizaciones)
             }
         }
     }
@@ -167,7 +171,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
 }
 
 @Composable
-private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, onCliente: (Long) -> Unit) {
+private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, onCliente: (Long) -> Unit, onCotizaciones: (() -> Unit)?) {
     val ahora = remember(state.mios, state.abiertos, state.terminados) { Instant.now() }
     val deClientes = state.vista == ServiciosRules.Vista.CLIENTES
     val lista = when (state.vista) {
@@ -214,7 +218,7 @@ private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, on
                                 ServiciosRules.Vista.CLIENTES -> state.clientes.size
                             }
                             NxPastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista, onClick = { vm.cambiarVista(v) })
-                        },
+                        } + listOfNotNull(onCotizaciones?.let { NxPastilla(etiqueta = "Cotizaciones", grupoNuevo = true, onClick = it) }),
                         consulta = state.consulta,
                         onConsulta = vm::buscar,
                         placeholderBusqueda = if (deClientes) "Buscar cliente" else "Folio, cliente, sucursal o persona",

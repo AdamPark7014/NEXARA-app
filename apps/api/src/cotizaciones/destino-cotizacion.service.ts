@@ -8,6 +8,7 @@ import { PERMISSIONS } from '../common/permissions.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { limpiarDestino, type DestinoEntrada } from './destino-cotizacion.js';
+import { areaValida, yaEsDeUnProyecto } from './seccion-cotizacion.js';
 import { ActividadDeCotizacionService } from './actividad-de-cotizacion.js';
 
 @Injectable()
@@ -52,10 +53,27 @@ export class DestinoCotizacionService {
     }
     await this.prisma.cotizacion.update({
       where: { id },
-      data: { ...d, destinoAt: d.destino ? new Date() : null, destinoPorId: d.destino ? actor.id : null },
+      // Lo que se elige aquí manda: el área que traía por su autor ya no cuenta.
+      data: { ...d, ...(d.destino ? { area: null } : {}), destinoAt: d.destino ? new Date() : null, destinoPorId: d.destino ? actor.id : null },
     });
     if (d.destino) await this.actividad?.moverConSuCotizacion(id).catch(() => 0);
     return { id, destino: d.destino, a };
+  }
+
+  /** Cambia de qué área es, sin mandarla a ningún lado. `null` la deja donde diga su destino. */
+  async cambiarArea(actor: Actor & { id: number }, companyId: number | null, id: number, cuerpo: { area?: unknown }) {
+    const company = requireCompanyId(companyId);
+    const pedida = cuerpo?.area ?? null;
+    const area = areaValida(pedida);
+    if (pedida !== null && !area) throw new BadRequestException('Elige si es de Proyectos, Servicios o Comercial.');
+    const cot = await this.prisma.cotizacion.findFirst({
+      where: { id, companyId: company, deletedAt: null, AND: [whereCotizacionesVisibles(actor)] },
+      select: { proyectoId: true, proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true }, take: 1 } },
+    });
+    if (!cot) throw new NotFoundException('Cotización no encontrada');
+    if (area !== 'PROYECTO' && yaEsDeUnProyecto(cot)) throw new BadRequestException('Ya está en un proyecto. Para cambiarla, mándala a otro lado.');
+    await this.prisma.cotizacion.update({ where: { id }, data: { area } });
+    return { id, area };
   }
 }
 
@@ -71,5 +89,13 @@ export class DestinoCotizacionController {
   @HttpCode(200)
   mandar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: DestinoEntrada) {
     return this.service.mandar(user, companyId, id, cuerpo);
+  }
+
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Post(':id/area')
+  @HttpCode(200)
+  cambiarArea(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: { area?: unknown }) {
+    return this.service.cambiarArea(user, companyId, id, cuerpo);
   }
 }

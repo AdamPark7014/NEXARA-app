@@ -9,6 +9,67 @@ import Foundation
 
 extension CotizacionesRules {
 
+    // MARK: Secciones
+
+    /// En qué sección vive una cotización (Adam, 30-12-2026): el módulo las trae todas, divididas; cada sala, solo las
+    /// suyas. La decide el servidor (`seccion-cotizacion.ts`). Espejo de `CotizacionesRules.Area` de Android.
+    enum Area: String, CaseIterable, Identifiable {
+        case sinDestino = "SIN_DESTINO"
+        case proyecto = "PROYECTO"
+        case servicio = "SERVICIO"
+        case operativo = "OPERATIVO"
+
+        var id: String { rawValue }
+
+        var etiqueta: String {
+            switch self {
+            case .sinDestino: return "Sin destino"
+            case .proyecto: return "Proyectos"
+            case .servicio: return "Servicios"
+            case .operativo: return "Comercial"
+            }
+        }
+
+        /// Las que se pueden elegir: «Sin destino» es la falta de todas.
+        static let elegibles: [Area] = [.proyecto, .servicio, .operativo]
+
+        /// Una sección que la app no conoce no se pierde: cae en «Sin destino».
+        static func de(_ valor: String?) -> Area {
+            Area(rawValue: (valor ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()) ?? .sinDestino
+        }
+    }
+
+    /// Un encabezado de la lista con sus filas: una sección o un periodo.
+    struct GrupoDeLista: Identifiable {
+        let titulo: String
+        let filas: [CotizacionResumen]
+
+        var id: String { titulo }
+    }
+
+    /// Las de una sección; `nil` = todas.
+    static func deArea(_ filas: [CotizacionResumen], _ area: Area?) -> [CotizacionResumen] {
+        guard let area else { return filas }
+        return filas.filter { Area.de($0.seccion) == area }
+    }
+
+    static func conteosPorArea(_ filas: [CotizacionResumen]) -> [Area: Int] {
+        Dictionary(grouping: filas, by: { Area.de($0.seccion) }).mapValues(\.count)
+    }
+
+    /// Con todas a la vista se dividen por sección, sin las vacías; dentro de una, por semana.
+    static func grupos(_ filas: [CotizacionResumen], area: Area?, hoy: Dia = CotizacionesRules.hoyEnMexico()) -> [GrupoDeLista] {
+        if area != nil {
+            return porSemana(filas, hoy: hoy).map { GrupoDeLista(titulo: $0.seccion.titulo, filas: $0.filas) }
+        }
+        return Area.allCases.compactMap { a in
+            let suyas = deArea(filas, a)
+            return suyas.isEmpty ? nil : GrupoDeLista(titulo: "\(a.etiqueta) · \(suyas.count)", filas: suyas)
+        }
+    }
+
+    static func avisoDeArea(_ area: Area) -> String { "Ahora es de \(area.etiqueta)." }
+
     // MARK: Periodos
 
     /// Los dos encabezados fijos de la lista.

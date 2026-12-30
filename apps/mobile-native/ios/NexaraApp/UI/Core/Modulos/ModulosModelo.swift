@@ -35,7 +35,7 @@ enum ModulosFuentes {
         return try? await CotizacionesRepository.shared.lista()
     }
 
-    /// La búsqueda de folios y clientes la hace el servidor (`GET cotizaciones/core?search=`), como la lista de la
+    /// La búsqueda de folios y clientes la hace el servidor (`GET cotizaciones/todas?search=`), como la lista de la
     /// web: ya no se baja la lista entera para filtrarla aquí. Sin red o con error devuelve `nil` y esta fuente
     /// simplemente no aporta resultados (no se tiran los de las demás).
     static func buscarCotizaciones(consultar: Bool, texto: String) async -> [CotizacionResumen]? {

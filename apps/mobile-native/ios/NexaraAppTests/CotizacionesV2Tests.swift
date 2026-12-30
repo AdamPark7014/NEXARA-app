@@ -342,10 +342,38 @@ final class CotizacionesV2Tests: XCTestCase {
         XCTAssertFalse(CotizacionesRules.vacioSinRegistros(esDireccion: true).localizedCaseInsensitiveContains("apru"))
     }
 
+    // MARK: Secciones (Adam, 30-12-2026: el módulo con todas divididas; cada sala, solo las suyas)
+
+    private func filasPorSeccion() throws -> [CotizacionResumen] {
+        let json = #"[{"id":1,"seccion":"OPERATIVO"},{"id":2,"seccion":"PROYECTO"},{"id":3},{"id":4,"seccion":"PROYECTO"},{"id":5,"seccion":"ALGO_NUEVO"}]"#
+        return try JSONDecoder().decode([CotizacionResumen].self, from: Data(json.utf8))
+    }
+
+    func testSinElegirSalenTodasDivididasYSinLasVacias() throws {
+        let filas = try filasPorSeccion()
+        XCTAssertEqual(CotizacionesRules.deArea(filas, nil).count, 5)
+        let grupos = CotizacionesRules.grupos(filas, area: nil)
+        XCTAssertEqual(grupos.map(\.titulo), ["Sin destino · 2", "Proyectos · 2", "Comercial · 1"])
+        XCTAssertEqual(grupos[0].filas.map(\.id), [3, 5], "una sección que la app no conoce no se pierde")
+    }
+
+    func testCadaSalaSoloTraeLasSuyas() throws {
+        let filas = try filasPorSeccion()
+        XCTAssertEqual(CotizacionesRules.deArea(filas, .proyecto).map(\.id), [2, 4])
+        XCTAssertTrue(CotizacionesRules.deArea(filas, .servicio).isEmpty)
+        XCTAssertEqual(CotizacionesRules.conteosPorArea(filas), [.operativo: 1, .proyecto: 2, .sinDestino: 2])
+        XCTAssertEqual(CotizacionesRules.Area.elegibles.map(\.etiqueta), ["Proyectos", "Servicios", "Comercial"])
+    }
+
+    func testDentroDeUnaSeccionSeVuelveALosPeriodos() throws {
+        let grupos = CotizacionesRules.grupos(CotizacionesRules.deArea(try filasPorSeccion(), .proyecto), area: .proyecto)
+        XCTAssertEqual(grupos.map(\.titulo), ["Antes"])
+    }
+
     // MARK: El demo
 
     func testElDemoTraeUnaEnviadaQueVenceEnDosDiasYElPeriodoAntes() throws {
-        let respuesta = DemoStore.shared.route(method: "GET", path: "cotizaciones/core", query: [:], body: nil)
+        let respuesta = DemoStore.shared.route(method: "GET", path: "cotizaciones/todas", query: [:], body: nil)
         XCTAssertEqual(respuesta.status, 200)
         let filas = try JSONDecoder().decode([CotizacionResumen].self, from: respuesta.data)
         XCTAssertFalse(filas.isEmpty)
@@ -363,7 +391,7 @@ final class CotizacionesV2Tests: XCTestCase {
     }
 
     func testElDemoHablaConLosNombresDeLaWeb() throws {
-        let respuesta = DemoStore.shared.route(method: "GET", path: "cotizaciones/core", query: [:], body: nil)
+        let respuesta = DemoStore.shared.route(method: "GET", path: "cotizaciones/todas", query: [:], body: nil)
         let filas = try JSONDecoder().decode([CotizacionResumen].self, from: respuesta.data)
         let ganada = try XCTUnwrap(filas.first { $0.id == 7307 })
         let perdida = try XCTUnwrap(filas.first { $0.id == 7304 })

@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 23:19 UTC · claude-code · hilo «Cotizaciones por sección» · El módulo trae todas divididas; cada sala, solo las suyas.** SIN DESPLEGAR. **Migración `20261230233000_cotizacion_area`** (una columna que acepta nulo).
+  - Adam, 30-12: «en cada destino deben venir las propias y en el modulo de puras cotizaciones es de todas divididas»; «normalmente daniela lleva suministros y david proyectos vale»; «y luis servicios». Reemplaza la regla del 14-12 (lo mandado salía del módulo).
+  - API: `cotizaciones.area`, `seccion-cotizacion.ts` (proyecto vivo → `area` → `destino` → sin destino), `GET cotizaciones/todas`, `POST cotizaciones/:id/area`. Al crearla nace en la sección del puesto (`roleKey`), o en la de la sala desde donde se hizo.
+  - Web: `/erp/cotizaciones` dividido y `/erp/{proyectos,servicios,operativo}/cotizaciones`; «Sección» se cambia en la ficha. `legacy-path-remap.ts`: el alias `quotes` mandaba la de Servicios a la ficha de un ticket.
+  - Android e iPhone: lo mismo, con entrada desde cada sala y desde Comercial.
+  - Verificado: API 13,953 pruebas bien y 1 falla solo en Windows (`upload-paths.spec`, ajena); web `tsc` y 3,041 pruebas de lib, cotizaciones y salas; web vista con datos de ejemplo a 1536 y 390 (Comercial a 390 no se alcanzó a ver). Android: compila; `CotizacionesPorAreaTest` bien. iPhone: SIN COMPILAR, lo dice la CI. Falta el capataz completo antes de desplegar.
+  - Publicar en orden: API con migración, web, apps. **Pendiente del OK de Adam:** pasar a Proyectos 11 cotizaciones anteriores de David; ningún dato de producción se tocó.
 - **2026-12-30 23:33 UTC · claude-code · chat: la sala con cliente, más limpia en el teléfono.** SIN DESPLEGAR. Sin migraciones.
   - El nombre de la conversación baja a dos renglones en la lista (web, Android y iPhone). En el encabezado de un teléfono chico el candado va junto a «N personas» y el nombre ya no se parte.
   - Web en teléfono: el redactor queda con adjuntar, emojis y enviar. «Dar formato al texto» vive en «Adjuntar o ligar»; la mención sale al escribir «@». «¿A quién le llega?» aparece al tocar el redactor (o si falta elegir, hay texto o ya se eligió) y se queda; en pantallas anchas siempre está. Las apps la muestran siempre.

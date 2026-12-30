@@ -44,6 +44,7 @@ import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionElegido
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
@@ -102,6 +103,13 @@ class CotizacionesRepository internal constructor(
      */
     suspend fun lista(): List<CotizacionResumenDto> =
         withContext(Dispatchers.IO) { api.lista() }
+
+    /** Todas las vivas, con su sección. La usan el módulo y las salas. */
+    suspend fun todas(): List<CotizacionResumenDto> = withContext(Dispatchers.IO) { api.todas() }
+
+    suspend fun cambiarArea(id: Long, area: CotizacionesRules.Area) = withContext(Dispatchers.IO) {
+        apiSinCola.cambiarArea(id, mx.nexara.mobile.nativeapp.data.api.AreaCotizacionBody(area.name)).close()
+    }
 
     suspend fun archivo(): List<CotizacionResumenDto> = withContext(Dispatchers.IO) { apiSinCola.archivo() }
 
@@ -187,11 +195,11 @@ class CotizacionesRepository internal constructor(
     }
 
     /**
-     * La búsqueda de las cotizaciones por el servidor (`cotizaciones/core?search=`, folio, cliente y quien intervino): la usa la lanzadera
+     * La búsqueda de las cotizaciones por el servidor (`cotizaciones/todas?search=`, folio, cliente y quien intervino): la usa la lanzadera
      * de Módulos, donde la lista completa no está cargada. Sin cola: un resultado viejo presentado como actual es peor que ninguno.
      */
     suspend fun buscar(texto: String): List<CotizacionResumenDto> =
-        withContext(Dispatchers.IO) { apiSinCola.lista(texto.trim().takeIf { it.isNotEmpty() }) }
+        withContext(Dispatchers.IO) { apiSinCola.todas(texto.trim().takeIf { it.isNotEmpty() }) }
 
     // ── «Nueva cotización» (todo sin cola: el folio sale del servidor y sin él no hay qué enseñar) ──
 

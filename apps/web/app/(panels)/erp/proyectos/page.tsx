@@ -604,6 +604,7 @@ export default function ProyectosPage() {
       }}
       secciones={seccionesDeProyectos(user, {
         aqui: "proyectos",
+        ocultos: modulosOcultos,
         // La sección de clientes sale cuando el padrón contestó: hay puestos que no lo pueden listar.
         conClientes: Boolean(clientes),
         cuentas: { proyectos: primeraCarga ? null : items.length, clientes: clientes?.length },

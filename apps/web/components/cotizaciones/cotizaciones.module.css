@@ -533,3 +533,29 @@
     height: 44px;
   }
 }
+
+/* La sección de una cotización: se lee como texto y se toca para cambiarla. */
+.seccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-brand-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seccion:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .seccion {
+    min-height: 44px;
+  }
+}

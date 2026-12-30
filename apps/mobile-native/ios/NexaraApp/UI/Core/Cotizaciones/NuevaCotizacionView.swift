@@ -84,7 +84,13 @@ final class NuevaCotizacionModelo: ObservableObject {
     @Published var original: R.Borrador?
     @Published var errorEdicion: String?
 
-    init(editarId: Int? = nil) { self.editarId = editarId }
+    /// La sala desde la que se empezó; `nil` = la sección de quien cotiza, que pone el servidor.
+    private let area: CotizacionesRules.Area?
+
+    init(editarId: Int? = nil, area: CotizacionesRules.Area? = nil) {
+        self.editarId = editarId
+        self.area = area
+    }
 
     var editando: Bool { editarId != nil }
     /// Hay algo escrito que se perdería al salir.
@@ -624,7 +630,9 @@ final class NuevaCotizacionModelo: ObservableObject {
             guardarCambios(id, listo: listo)
             return
         }
-        guard R.puedeGuardar(borrador), let cuerpo = R.cuerpo(borrador, valores: valores) else { return }
+        guard R.puedeGuardar(borrador), var nuevo = R.cuerpo(borrador, valores: valores) else { return }
+        nuevo.area = area?.rawValue
+        let cuerpo = nuevo
         guardando = true
         error = nil
         errorRevision = nil
@@ -706,10 +714,10 @@ struct NuevaCotizacionView: View {
     @State private var condicionMala = false
 
     /// `editarId`: editar esa cotización con la misma pantalla; `nil` = una nueva.
-    init(editarId: Int? = nil, onCreada: @escaping (Int) -> Void, onSalir: @escaping () -> Void) {
+    init(editarId: Int? = nil, area: CotizacionesRules.Area? = nil, onCreada: @escaping (Int) -> Void, onSalir: @escaping () -> Void) {
         self.onCreada = onCreada
         self.onSalir = onSalir
-        _m = StateObject(wrappedValue: NuevaCotizacionModelo(editarId: editarId))
+        _m = StateObject(wrappedValue: NuevaCotizacionModelo(editarId: editarId, area: area))
     }
 
     private enum Hoja: String, Identifiable {

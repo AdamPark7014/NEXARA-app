@@ -102,10 +102,12 @@ fun NuevaCotizacionScreen(
     onSalir: () -> Unit,
     /** Editar esta cotización con la misma pantalla; null = una nueva. */
     editarId: Long? = null,
+    /** Se empezó desde una sala: nace en su sección. */
+    area: CotizacionesRules.Area? = null,
     vm: NuevaCotizacionViewModel = viewModel(),
 ) {
     val s by vm.state.collectAsState()
-    LaunchedEffect(editarId) { if (editarId != null) vm.editar(editarId) else vm.empezarNueva() }
+    LaunchedEffect(editarId) { if (editarId != null) vm.editar(editarId) else vm.empezarNueva(area) }
     val b = s.borrador
     val haptics = rememberNxHaptics()
     var hoja by remember { mutableStateOf(Hoja.NINGUNA) }

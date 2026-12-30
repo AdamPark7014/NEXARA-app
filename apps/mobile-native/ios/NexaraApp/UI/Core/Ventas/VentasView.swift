@@ -4,6 +4,8 @@ import SwiftUI
 /// ve lo suyo y lo que nadie ha tomado; coordinación y dirección, además, al equipo. Todo se hace desde la ficha de cada uno.
 struct VentasView: View {
     @StateObject private var modelo = VentasModelo()
+    /// Las cotizaciones de Comercial (Adam, 30-12-2026: cada sala, las suyas).
+    @State private var verCotizaciones = false
 
     var body: some View {
         ScrollView {
@@ -43,6 +45,18 @@ struct VentasView: View {
             .padding(.bottom, NxSpacing.xs)
         }
         .nxAddButton("Nuevo prospecto") { modelo.hoja = .nuevo }
+        .toolbar {
+            if CoreNavigation.canOpenExtra(SessionStore.shared.currentUser, .cotizaciones) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { verCotizaciones = true } label: { Image(systemName: "doc.text") }
+                        .accessibilityLabel("Cotizaciones de Comercial")
+                        .accessibilityIdentifier("ventas-cotizaciones")
+                }
+            }
+        }
+        .navigationDestination(isPresented: $verCotizaciones) {
+            CotizacionesView(sala: .operativo).nxBrandNavBar(title: "Cotizaciones", modulo: CoreExtraModule.operativo.rawValue)
+        }
         .avisoSnackbar($modelo.aviso, abajo: NxSpacing.screenH)
         .task { await modelo.cargar() }
         .task(id: modelo.buscar) {

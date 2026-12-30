@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Avatar, Badge, Button, FranjaVertiente, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { seccionesDeComercial, type SeccionComercial } from "@/lib/secciones-de-area";
 import { canUserAccessPath } from "@/lib/user-access";
 import {
@@ -43,7 +44,7 @@ const VISTAS_DE_AREA: Record<Area, readonly Vista[]> = {
   comercial: ["clientes", "comercial", "prospectos"],
 };
 /** En la franja de Comercial, cada sección con la vista que abre aquí. */
-const VISTA_DE_COMERCIAL: Record<SeccionComercial, Vista> = { prospectos: "prospectos", ventas: "comercial", clientes: "clientes" };
+const VISTA_DE_COMERCIAL: Record<Exclude<SeccionComercial, "cotizaciones">, Vista> = { prospectos: "prospectos", ventas: "comercial", clientes: "clientes" };
 const SECCION_DE_VISTA: Partial<Record<Vista, SeccionComercial>> = { prospectos: "prospectos", comercial: "ventas", clientes: "clientes" };
 const TITULO: Partial<Record<Vista, string>> = { comercial: "Ventas", clientes: "Clientes finales", prospectos: "Prospectos", traslados: "Traslados", tarea: "Tareas" };
 const areaDeVista = (v: Vista): Area => (VISTAS_DE_AREA.comercial.includes(v) ? "comercial" : "interna");
@@ -65,6 +66,7 @@ const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAb
 
 export default function OperativoPage() {
   const { user, token } = useUser();
+  const { hidden: ocultos } = useHiddenModuleIds();
   // «Actividades» lee la pizarra: a quien no la abre (coordinación administrativa) no se le ofrece.
   const verActividades = !user || canUserAccessPath(user, "/erp/pizarra");
   const [vistaPedida, setVista] = useState<Vista>("actividades");
@@ -177,9 +179,10 @@ export default function OperativoPage() {
       <FranjaVertiente<SeccionComercial>
         clave="comercial"
         activa={SECCION_DE_VISTA[vista] ?? "clientes"}
-        onElegir={(id) => cambiarVista(VISTA_DE_COMERCIAL[id])}
+        onElegir={(id) => (id === "cotizaciones" ? undefined : cambiarVista(VISTA_DE_COMERCIAL[id]))}
         secciones={seccionesDeComercial(user, {
           aqui: "operativo",
+          ocultos,
           cuentas: { prospectos: resumen?.prospectos, ventas: resumen?.comercialAbiertas, clientes: resumen?.clientesFinales },
         })}
       />

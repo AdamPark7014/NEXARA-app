@@ -49,6 +49,17 @@ interface CotizacionesApi {
     @GET("cotizaciones/core")
     suspend fun lista(@Query("search") search: String? = null): List<CotizacionResumenDto>
 
+    /**
+     * Todas las vivas, cada una con su `seccion` (Adam, 30-12-2026: «en cada destino deben venir las propias y en el
+     * módulo de puras cotizaciones es de todas divididas»). `core` solo trae las que aún no tienen destino.
+     */
+    @GET("cotizaciones/todas")
+    suspend fun todas(@Query("search") search: String? = null): List<CotizacionResumenDto>
+
+    /** Cambia de qué sección es (`PROYECTO` · `SERVICIO` · `OPERATIVO`), sin mandarla a ningún lado. */
+    @POST("cotizaciones/{id}/area")
+    suspend fun cambiarArea(@Path("id") id: Long, @Body body: AreaCotizacionBody): ResponseBody
+
     /** El archivo: lo vencido, fuera de la lista (Adam, 18-12-2026). Misma fila que la lista. */
     @GET("cotizaciones/archivo")
     suspend fun archivo(): List<CotizacionResumenDto>
@@ -450,6 +461,8 @@ data class CrearCotizacionBody(
     val scope: String? = null,
     val note: String? = null,
     val opciones: Map<String, Any?>? = null,
+    /** La sección desde la que se empezó; sin ella, el servidor pone la de quien cotiza. */
+    val area: String? = null,
 )
 
 /** Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba. */
@@ -678,7 +691,9 @@ data class CotizacionActividadDto(
 
 // ── Lista ────────────────────────────────────────────────────────────────────
 
-/** Una fila de `GET cotizaciones/core` (`listaCore`). */
+data class AreaCotizacionBody(val area: String)
+
+/** Una fila de `GET cotizaciones/todas` (`listaCore`). */
 data class CotizacionResumenDto(
     val id: Long? = null,
     val folio: String? = null,
@@ -708,6 +723,8 @@ data class CotizacionResumenDto(
     val elaboro: CotizacionPersonaDto? = null,
     val intervinieron: List<CotizacionParticipanteDto>? = null,
     val actividades: List<CotizacionActividadDto>? = null,
+    /** `SIN_DESTINO` · `PROYECTO` · `SERVICIO` · `OPERATIVO`: la decide el servidor. */
+    val seccion: String? = null,
 )
 
 // ── Detalle ──────────────────────────────────────────────────────────────────
@@ -857,6 +874,8 @@ data class CotizacionDetalleDto(
     val planos: List<PlanoCotizacionDto>? = null,
     /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
     val hilo: CotizacionHiloDto? = null,
+    /** En qué sección vive, como en la lista. */
+    val seccion: String? = null,
     /** `PROYECTO` · `SERVICIO` · `OPERATIVO`; null = todavía es borrador sin destino. */
     val destino: String? = null,
     /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. API vieja = null = no se pide. */

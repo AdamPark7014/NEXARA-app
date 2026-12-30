@@ -1,6 +1,7 @@
 "use client";
 
 import { PersonaTocable } from "@/components/persona/PersonaTocable";
+import SeccionDeCotizacion from "@/components/cotizaciones/SeccionDeCotizacion";
 import { conRegreso, useRegreso } from "@/lib/regreso";
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -38,6 +39,7 @@ import {
   actualizarCotizacion,
   aplicarPaquete,
   crearCotizacion,
+  type AreaDeCotizacion,
   enviarCotizacion,
   formatoFecha,
   guardarComoPlantilla,
@@ -240,6 +242,7 @@ export default function EditorCotizacion({
   activityId,
   plantillaId,
   importar,
+  area,
 }: {
   inicial: CotizacionDetalle | null;
   activityId?: number | null;
@@ -247,6 +250,8 @@ export default function EditorCotizacion({
   plantillaId?: number | null;
   /** Se llegó por «Importar de mi Excel». */
   importar?: boolean;
+  /** Se empezó desde una sala: nace en su sección. Sin ella, la de quien cotiza. */
+  area?: AreaDeCotizacion | null;
 }) {
   const { token, user } = useUser();
   const regreso = useRegreso({ href: "/erp/cotizaciones", label: "Cotizaciones" });
@@ -374,6 +379,7 @@ export default function EditorCotizacion({
           ...completo,
           ...(sinCliente ? { clienteSinAlta: true } : {}),
           activityId: activityId ?? undefined,
+          ...(area ? { area } : {}),
         });
         idRef.current = creada.id;
         versionRef.current = versionTrasEscribir(null, creada);
@@ -894,6 +900,15 @@ export default function EditorCotizacion({
                     Vigencia {formatoFecha(doc.validUntil)}
                   </span>
                 ) : null}
+                <span className={styles.fichaDato}>
+                  Sección:
+                  <SeccionDeCotizacion
+                    id={detalle.id}
+                    seccion={detalle.seccion ?? "SIN_DESTINO"}
+                    enProyecto={Boolean(detalle.proyectoId || detalle.hilo?.proyecto)}
+                    alCambiar={(seccion) => setDetalle((d) => (d ? { ...d, seccion } : d))}
+                  />
+                </span>
                 <Badge tone="outline" size="sm">
                   {SEGMENTO_LABEL[doc.segmento]}
                 </Badge>

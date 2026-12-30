@@ -73,6 +73,8 @@ fun ProyectosScreen(
     vm: ProyectosViewModel = viewModel(),
     resaltarId: Long? = null,
     onOpenProyecto: (Long) -> Unit = {},
+    /** Las cotizaciones de esta sala; null = quien mira no abre Cotizaciones. */
+    onCotizaciones: (() -> Unit)? = null,
     /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
     onArchivo: (() -> Unit)? = null,
     /** Se volvió de una ficha que dejó de ser proyecto: se relee la lista. */
@@ -153,15 +155,16 @@ fun ProyectosScreen(
                                 ),
                             )
                         }
+                        onCotizaciones?.let { add(NxPastilla(etiqueta = "Cotizaciones", grupoNuevo = true, onClick = it)) }
                         if (clientes.isNotEmpty()) {
                             add(
-                                NxPastilla(etiqueta = "Clientes", conteo = clientes.size, seleccionada = verClientes && !verObra, grupoNuevo = true, onClick = {
+                                NxPastilla(etiqueta = "Clientes", conteo = clientes.size, seleccionada = verClientes && !verObra, grupoNuevo = onCotizaciones == null, onClick = {
                                     verObra = false
                                     vm.verClientes(true)
                                 }),
                             )
                         }
-                        if (vm.veObra) add(NxPastilla(etiqueta = "Obra", seleccionada = verObra, grupoNuevo = clientes.isEmpty(), onClick = { verObra = true }))
+                        if (vm.veObra) add(NxPastilla(etiqueta = "Obra", seleccionada = verObra, grupoNuevo = clientes.isEmpty() && onCotizaciones == null, onClick = { verObra = true }))
                     },
                     consulta = consulta.takeIf { enLista && todos.size > 6 },
                     onConsulta = vm::buscar,

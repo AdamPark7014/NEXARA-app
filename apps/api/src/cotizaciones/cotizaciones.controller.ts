@@ -84,6 +84,14 @@ export class CotizacionesController {
     return this.cotizacionesService.listaCore(query, companyId, user);
   }
 
+  /** Todo lo vivo, con su `seccion` y a dónde se mandó: el módulo entero o lo propio de un área. Va antes de `:id`. */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Get('todas')
+  todas(@CurrentUser() user: any, @Query() query: PaginationQueryDto, @CurrentCompanyId() companyId: number | null) {
+    return this.cotizacionesService.listaCore(query, companyId, user, 'todas');
+  }
+
   /** Las que ya se mandaron a su proyecto, servicio o cliente final: la misma fila, con a dónde. Va antes de `:id`. */
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })

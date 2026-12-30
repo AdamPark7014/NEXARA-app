@@ -12,6 +12,8 @@ struct ProyectosView: View {
     @State private var estado = CoreExtrasEstado<[ProyectoResumenFila]>()
     @State private var filtro: ProyectosRules.Filtro = .vigentes
     @State private var consulta = ""
+    /// Las cotizaciones de Proyectos (Adam, 30-12-2026: cada sala, las suyas).
+    @State private var verCotizaciones = false
     /// 0: la lista de proyectos; 1: los clientes de proyecto (como la web); 2: tiempos de obra.
     @State private var vista = 0
     /// El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo.
@@ -53,7 +55,7 @@ struct ProyectosView: View {
         let pastillasDeGrupo = ProyectosRules.gruposConPastilla(clientes)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                // Una sola fila, igual que en Android: el cliente elegido, los estados con su conteo y las otras dos vistas.
+                // Una sola fila, igual que en Android: el cliente elegido, los estados con su conteo y las otras vistas.
                 NxEncabezadoDeModulo(
                     pastillas: pastillasDeCliente + pastillasDeEstado(conteos) + pastillasDeVista(clientes.count),
                     consulta: vista == 0 && todos.count > 6 ? $consulta : nil,
@@ -138,6 +140,9 @@ struct ProyectosView: View {
         .nxDetalle(item: $abierto, id: { $0 }, vacio: "Elige un proyecto", "Aquí ves su ficha sin perder la lista.") { id in
             ProyectoDetalleView(proyectoId: id, onPasado: { Task { await cargar() } }).nxBrandNavBar(title: "Proyecto")
         }
+        .navigationDestination(isPresented: $verCotizaciones) {
+            CotizacionesView(sala: .proyecto).nxBrandNavBar(title: "Cotizaciones", modulo: CoreExtraModule.proyectos.rawValue)
+        }
         // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -167,9 +172,12 @@ struct ProyectosView: View {
         }
     }
 
-    /// Los clientes de proyecto y «Obra» (tiempos de obra, solo para quien la abre en la web).
+    /// Sus cotizaciones, los clientes de proyecto y «Obra» (tiempos de obra, solo para quien la abre en la web).
     private func pastillasDeVista(_ clientes: Int) -> [PastillaDeConsulta] {
         var lista: [PastillaDeConsulta] = []
+        if CoreNavigation.canOpenExtra(SessionStore.shared.currentUser, .cotizaciones) {
+            lista.append(PastillaDeConsulta(etiqueta: "Cotizaciones", seleccionada: false) { verCotizaciones = true })
+        }
         if clientes > 0 {
             lista.append(PastillaDeConsulta(etiqueta: "Clientes", conteo: clientes, seleccionada: vista == 1) { vista = 1 })
         }

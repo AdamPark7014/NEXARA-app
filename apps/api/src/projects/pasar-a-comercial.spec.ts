@@ -81,7 +81,7 @@ describe('OperationalProjectsService.pasarAComercial', () => {
     expect(tx.clienteFinal.create).toHaveBeenCalledWith({ data: { companyId: 1, nombre: 'IPADE', origenSalesClientId: 24, createdById: 1 } });
     expect(tx.salesClientSector.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { salesClientId: 24, sector: 'COMERCIAL', companyId: 1 } }));
     expect(tx.activity.updateMany).toHaveBeenCalledWith({ where: { companyId: 1, projectId: 16 }, data: actividadEnComercial(77) });
-    expect(tx.cotizacion.updateMany).toHaveBeenCalledWith({ where: { companyId: 1, proyectoId: 16 }, data: { proyectoId: null, clienteFinalId: 77, destino: 'OPERATIVO' } });
+    expect(tx.cotizacion.updateMany).toHaveBeenCalledWith({ where: { companyId: 1, proyectoId: 16 }, data: { proyectoId: null, clienteFinalId: 77, destino: 'OPERATIVO', area: null } });
     expect(tx.operationalProject.update).toHaveBeenCalledWith({
       where: { id: 16 },
       data: expect.objectContaining({ status: 'CANCELLED', cancelReason: 'Pasó a Comercial: cliente «IPADE»' }),

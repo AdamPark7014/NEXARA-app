@@ -65,6 +65,8 @@ fun OperativoScreen(
     onAbrirProyecto: (Long) -> Unit = {},
     onAbrirActividad: (Long) -> Unit = {},
     onAbrirCotizacion: ((Long) -> Unit)? = null,
+    /** Las cotizaciones de Comercial; null = quien mira no abre Cotizaciones. */
+    onCotizaciones: (() -> Unit)? = null,
     /** null = quien mira no abre Documentos. */
     onAbrirDocumentos: (() -> Unit)? = null,
 ) {
@@ -134,7 +136,10 @@ fun OperativoScreen(
                                 OperativoRules.Vista.PROSPECTOS -> r?.prospectos
                             }
                             NxPastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista, onClick = { vm.cambiarVista(v) })
-                        }
+                        } + listOfNotNull(
+                            onCotizaciones?.takeIf { OperativoRules.areaDe(state.vista) == OperativoRules.Area.COMERCIAL }
+                                ?.let { NxPastilla(etiqueta = "Cotizaciones", grupoNuevo = true, onClick = it) },
+                        )
                     } else {
                         emptyList()
                     },

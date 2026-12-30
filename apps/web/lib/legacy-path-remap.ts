@@ -287,6 +287,9 @@ export function remapLegacySlugs(pathname: string): string {
     return pathname;
   }
 
+  // Las cotizaciones de Servicios (30-12-2026): el alias `cotizaciones`→`quotes` las mandaba a la ficha de un ticket.
+  if (/^\/erp\/servicios\/cotizaciones\/?$/.test(pathname)) return pathname;
+
   for (const [pattern, target] of CROSS_PANEL_REMAPS) {
     const match = pathname.match(pattern);
     if (!match) continue;

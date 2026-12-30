@@ -111,6 +111,8 @@ fun CotizacionDetalleScreen(
     /** Vuelve de editar: se relee sin borrar lo que está a la vista. */
     recargar: Boolean = false,
     onRecargaConsumida: () -> Unit = {},
+    /** Cambió de sección: la lista de la que se vino se relee. */
+    onCambioDeSeccion: () -> Unit = {},
     vm: CotizacionDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -172,7 +174,9 @@ fun CotizacionDetalleScreen(
             }
 
             if (cotizacion != null) {
-                item(key = "cabeza") { CabezaDeCotizacion(cotizacion, onAbrirProyecto) }
+                item(key = "cabeza") {
+                    CabezaDeCotizacion(cotizacion, onAbrirProyecto, onSeccion = { area -> vm.cambiarSeccion(area, onCambioDeSeccion) })
+                }
 
                 // El PDF ya no ocupa un bloque de la lista: sus botones están en el dock. Aquí solo su aviso si falló.
                 state.errorPdf?.let { error ->
@@ -583,7 +587,12 @@ private fun DialogoMarcarEnviada(
  * (Borrador › Enviada › Ganada › Proyecto › Facturada) y los datos para decidir. Mismas etapas que la ficha de la web (`etapasDe`).
  */
 @Composable
-internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyecto: ((Long) -> Unit)? = null) {
+internal fun CabezaDeCotizacion(
+    cotizacion: CotizacionDetalleDto,
+    onAbrirProyecto: ((Long) -> Unit)? = null,
+    /** Cambiar de sección; null = solo se lee. */
+    onSeccion: ((CotizacionesRules.Area) -> Unit)? = null,
+) {
     val c = NxTheme.colors
     val estado = CotizacionesRules.estado(cotizacion.estado)
     val etapas = remember(cotizacion) { CotizacionesRules.etapas(cotizacion) }
@@ -654,6 +663,25 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
             )
             LineaResumen(cuando)
             LineaResumen(quienLaHizo)
+            // De qué sección es. La que ya vive en un proyecto es de Proyectos y no se cambia aquí. Una API vieja no la manda.
+            cotizacion.seccion?.let { valor ->
+                val area = CotizacionesRules.Area.de(valor)
+                var eligiendo by remember { mutableStateOf(false) }
+                if (onSeccion != null && cotizacion.hilo?.proyecto == null) LineaToque("Sección", area.etiqueta) { eligiendo = true } else Linea("Sección", area.etiqueta)
+                if (eligiendo) {
+                    mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaDeEleccion(
+                        titulo = "¿De qué sección es?",
+                        opciones = CotizacionesRules.Area.ELEGIBLES.map { it.ordinal.toLong() to it.etiqueta },
+                        vacio = "",
+                        onElegir = { (id, _) ->
+                            eligiendo = false
+                            val nueva = CotizacionesRules.Area.entries[id.toInt()]
+                            if (nueva != area) onSeccion?.invoke(nueva)
+                        },
+                        onCerrar = { eligiendo = false },
+                    )
+                }
+            }
             // Lo que salió de ella una vez ganada: el proyecto (a un toque si el rol lo abre), su factura y su cobro.
             cotizacion.hilo?.proyecto?.let { p ->
                 val id = p.id

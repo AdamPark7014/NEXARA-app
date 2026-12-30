@@ -121,6 +121,8 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private val asistenteRepo = mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository(app.applicationContext)
     private val grabador = GrabadorVoz(app.applicationContext)
     private var jobIa: Job? = null
+    /** La sala desde la que se empezó; null = la sección de quien cotiza, que pone el servidor. */
+    private var areaDeOrigen: CotizacionesRules.Area? = null
     private var jobReloj: Job? = null
 
     private val _state = MutableStateFlow(NuevaCotizacionUiState())
@@ -130,9 +132,10 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private var calculo: Job? = null
 
     /** Cotización nueva: con qué abre y de qué actividad puede salir. Una sola vez (girar el teléfono no la reinicia). */
-    fun empezarNueva() {
+    fun empezarNueva(area: CotizacionesRules.Area? = null) {
         if (_state.value.editando || empezada) return
         empezada = true
+        areaDeOrigen = area
         cargarValores()
         cargarActividades()
         cargarPlantillas()
@@ -563,7 +566,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                     pedirRevision(s.editandoId, s.borrador.revisorId, onListo)
                     return@launch
                 }
-                val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy, s.valores))
+                val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy, s.valores).copy(area = areaDeOrigen?.name))
                 val id = creada.id
                 if (id == null || id <= 0L) {
                     _state.update { it.copy(guardando = false, error = "El servidor no devolvió la cotización. Revisa la lista antes de volver a intentar.") }

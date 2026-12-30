@@ -18,7 +18,7 @@ extension CotizacionesRules.Estado {
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
 /// Encabezado de módulo único (`NxEncabezadoDeModulo`: cifras, filtros y lupa) y la lista agrupada SIN borde con
-/// los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
+/// todas divididas en Sin destino, Proyectos, Servicios y Comercial; dentro de una sala o sección, «Esta semana» y «Antes». Cada fila contesta, en
 /// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
 /// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
 /// 2 días» en ámbar, solo en las enviadas). Sin avatar ni folio: el folio vive en el detalle.
@@ -35,6 +35,11 @@ extension CotizacionesRules.Estado {
 /// `navigationDestination`. El «+» de la barra («Nueva cotización») abre el flujo corto de borrador
 /// (`NuevaCotizacionView`) en una hoja; al guardar se cierra y se abre la ficha de la cotización nueva.
 struct CotizacionesView: View {
+    /// Dentro de una sala: solo las suyas. `nil` = el módulo, con todas divididas por sección.
+    var sala: CotizacionesRules.Area?
+
+    /// La sección elegida en el módulo; `nil` = todas.
+    @State private var elegida: CotizacionesRules.Area?
     @State private var datos: [CotizacionResumen]?
     @State private var cargando = true
     @State private var error: String?
@@ -58,7 +63,8 @@ struct CotizacionesView: View {
     @State private var aviso: String?
 
     private var hayDatos: Bool { datos != nil }
-    private var todas: [CotizacionResumen] { datos ?? [] }
+    private var area: CotizacionesRules.Area? { sala ?? elegida }
+    private var todas: [CotizacionResumen] { CotizacionesRules.deArea(datos ?? [], area) }
 
     var body: some View {
         let todas = self.todas
@@ -67,7 +73,7 @@ struct CotizacionesView: View {
         // El aviso de vigencia y los periodos se calculan contra el día de hoy (en México); se fija una vez por
         // dibujo para que todas las filas cuenten igual.
         let hoy = CotizacionesRules.hoyEnMexico()
-        let grupos = CotizacionesRules.porSemana(visibles, hoy: hoy)
+        let grupos = CotizacionesRules.grupos(visibles, area: area, hoy: hoy)
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -91,24 +97,14 @@ struct CotizacionesView: View {
                 if hayDatos {
                     NxEncabezadoDeModulo(
                         cifras: cifras(todas),
-                        pastillas: todas.isEmpty ? [] : CotizacionesRules.Filtro.allCases.map { opcion in
-                            PastillaDeConsulta(
-                                etiqueta: opcion.etiqueta,
-                                conteo: conteos[opcion],
-                                seleccionada: opcion == filtro,
-                                onClick: {
-                                    NxHaptics.tick()
-                                    filtro = opcion
-                                }
-                            )
-                        },
-                        consulta: todas.isEmpty ? nil : $consulta,
+                        pastillas: (datos ?? []).isEmpty ? [] : pastillas(conteos),
+                        consulta: (datos ?? []).isEmpty ? nil : $consulta,
                         placeholder: "Cliente, folio o persona"
                     )
                     .padding(.horizontal, NxSpacing.screenH)
 
                     if visibles.isEmpty {
-                        vacio(sinRegistros: todas.isEmpty)
+                        vacio(sinRegistros: (datos ?? []).isEmpty, areaVacia: todas.isEmpty ? area : nil)
                             .padding(.horizontal, NxSpacing.screenH)
                     } else {
                         ForEach(grupos) { grupo in
@@ -122,7 +118,7 @@ struct CotizacionesView: View {
                                 .padding(.horizontal, NxSpacing.screenH)
                                 .padding(.bottom, NxSpacing.listGap)
                             } header: {
-                                CabeceraDePeriodo(titulo: grupo.seccion.titulo)
+                                CabeceraDePeriodo(titulo: grupo.titulo)
                             }
                         }
                     }
@@ -175,6 +171,7 @@ struct CotizacionesView: View {
         }
         .sheet(isPresented: $nueva) {
             NuevaCotizacionView(
+                area: sala,
                 onCreada: { id in
                     nueva = false
                     aviso = "Cotización guardada como borrador."
@@ -188,6 +185,39 @@ struct CotizacionesView: View {
             )
         }
         .avisoSnackbar($aviso)
+    }
+
+    // MARK: Filtros
+
+    /// Una sola fila: en el módulo, primero de qué sección y luego en qué estado van (otro toque lo quita); en una sala, el estado.
+    private func pastillas(_ conteos: [CotizacionesRules.Filtro: Int]) -> [PastillaDeConsulta] {
+        if sala != nil {
+            return CotizacionesRules.Filtro.allCases.map { opcion in
+                PastillaDeConsulta(etiqueta: opcion.etiqueta, conteo: conteos[opcion], seleccionada: opcion == filtro) {
+                    NxHaptics.tick()
+                    filtro = opcion
+                }
+            }
+        }
+        let porArea = CotizacionesRules.conteosPorArea(datos ?? [])
+        let ninguna = PastillaDeConsulta(etiqueta: "Todas", conteo: datos?.count, seleccionada: elegida == nil && filtro == .todas) {
+            NxHaptics.tick()
+            elegida = nil
+            filtro = .todas
+        }
+        let secciones = CotizacionesRules.Area.allCases.map { a in
+            PastillaDeConsulta(etiqueta: a.etiqueta, conteo: porArea[a] ?? 0, seleccionada: a == elegida) {
+                NxHaptics.tick()
+                elegida = a == elegida ? nil : a
+            }
+        }
+        let estados = CotizacionesRules.Filtro.allCases.filter { $0 != .todas }.map { opcion in
+            PastillaDeConsulta(etiqueta: opcion.etiqueta, conteo: conteos[opcion], seleccionada: opcion == filtro) {
+                NxHaptics.tick()
+                filtrar(opcion)
+            }
+        }
+        return [ninguna] + secciones + estados
     }
 
     // MARK: Cifras
@@ -223,7 +253,7 @@ struct CotizacionesView: View {
             }
         }
         if CotizacionesRules.puedeMarcarEnviada(cotizacion), let id = cotizacion.id {
-            NxSwipeFila(trailing: [accionEnviar(id: id, cliente: CotizacionesRules.clientePrincipal(cotizacion))]) {
+            NxSwipeFila(trailing: [accionEnviar(id: id, cliente: CotizacionesRules.clientePrincipal(cotizacion), yaMandada: cotizacion.mandadaA != nil)]) {
                 fila
             }
         } else {
@@ -231,13 +261,13 @@ struct CotizacionesView: View {
         }
     }
 
-    private func accionEnviar(id: Int, cliente: String) -> NxAccionDeslizar {
+    private func accionEnviar(id: Int, cliente: String, yaMandada: Bool) -> NxAccionDeslizar {
         NxAccionDeslizar(id: "enviar-\(id)", titulo: "Ya la envié", systemImage: "paperplane.fill", fondo: NxColors.brand) {
             medioElegido = nil
             errorEnvio = nil
             destinoEnvio = nil
             ligaEnvio = nil
-            porEnviar = CotizacionPorEnviar(id: id, cliente: cliente)
+            porEnviar = CotizacionPorEnviar(id: id, cliente: cliente, yaMandada: yaMandada)
         }
     }
 
@@ -253,7 +283,7 @@ struct CotizacionesView: View {
     private func hojaDeEnvio(_ item: CotizacionPorEnviar) -> some View {
         let falta = medioElegido == nil
             ? "Elige cómo se la mandaste al cliente"
-            : DestinoGastoRules.faltaCotizacion(destinoEnvio, ligaId: ligaEnvio?.id)
+            : item.yaMandada ? nil : DestinoGastoRules.faltaCotizacion(destinoEnvio, ligaId: ligaEnvio?.id)
         return NxSheet(
             title: "¿Cómo salió?",
             actionLabel: "Marcar como enviada",
@@ -269,18 +299,20 @@ struct CotizacionesView: View {
             }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
-                // 8.2: «Cotizaciones» solo guarda borradores; al salir al cliente se dice para qué es.
-                SeccionDestinoGasto(
-                    destino: $destinoEnvio,
-                    eleccion: $ligaEnvio,
-                    foraneo: $sinForaneoEnvio,
-                    opciones: opcionesEnvio,
-                    habilitado: !enviando,
-                    conForaneo: false,
-                    titulo: "¿Para qué es?",
-                    operativoConClienteFinal: true
-                ) { Task { await leerOpcionesEnvio() } }
-                .task { await leerOpcionesEnvio() }
+                // 8.2: al salir al cliente se dice para qué es, si todavía no está en su destino.
+                if !item.yaMandada {
+                    SeccionDestinoGasto(
+                        destino: $destinoEnvio,
+                        eleccion: $ligaEnvio,
+                        foraneo: $sinForaneoEnvio,
+                        opciones: opcionesEnvio,
+                        habilitado: !enviando,
+                        conForaneo: false,
+                        titulo: "¿Para qué es?",
+                        operativoConClienteFinal: true
+                    ) { Task { await leerOpcionesEnvio() } }
+                    .task { await leerOpcionesEnvio() }
+                }
                 Text("\(item.cliente): con eso le damos seguimiento y te avisamos antes de que venza.")
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
@@ -353,7 +385,7 @@ struct CotizacionesView: View {
     /// búsqueda, y lo útil es el botón que lo deshace. Decir «no hay cotizaciones» con treinta detrás de un filtro
     /// sería mentir.
     @ViewBuilder
-    private func vacio(sinRegistros: Bool) -> some View {
+    private func vacio(sinRegistros: Bool, areaVacia: CotizacionesRules.Area?) -> some View {
         if sinRegistros {
             NxEmptyState(
                 title: "Sin cotizaciones",
@@ -368,6 +400,17 @@ struct CotizacionesView: View {
                 onAction: {
                     NxHaptics.tick()
                     Task { await cargar(refresco: true) }
+                }
+            )
+        } else if let areaVacia {
+            NxEmptyState(
+                title: areaVacia == .sinDestino ? "Nada sin destino" : "Sin cotizaciones de \(areaVacia.etiqueta)",
+                subtitle: areaVacia == .sinDestino ? "Todas dicen ya de qué sección son." : "Aquí salen solo las de \(areaVacia.etiqueta).",
+                systemImage: "doc.text",
+                actionLabel: sala == nil ? "Ver todas" : "Actualizar",
+                onAction: {
+                    NxHaptics.tick()
+                    if sala == nil { elegida = nil } else { Task { await cargar(refresco: true) } }
                 }
             )
         } else if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -441,11 +484,13 @@ struct CotizacionDestino: Identifiable, Hashable {
 private struct CotizacionPorEnviar: Identifiable, Hashable {
     let id: Int
     let cliente: String
+    /// Ya está en su proyecto, servicio o cliente final: no se vuelve a preguntar para qué es.
+    let yaMandada: Bool
 }
 
 // MARK: - Periodo fijo
 
-/// «Esta semana» / «Antes»: queda pegado arriba mientras se recorre su grupo. El fondo es opaco para que las filas
+/// La sección o el periodo («Esta semana» / «Antes»): queda pegado arriba mientras se recorre su grupo. El fondo es opaco para que las filas
 /// no se vean pasar por debajo.
 private struct CabeceraDePeriodo: View {
     let titulo: String

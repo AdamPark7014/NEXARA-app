@@ -346,6 +346,8 @@ struct CrearCotizacionCuerpo: Encodable, Equatable {
     var scope: String? = nil
     var note: String? = nil
     var opciones: AsistenteJson? = nil
+    /// La sección desde la que se empezó; sin ella, el servidor pone la de quien cotiza.
+    var area: String? = nil
 }
 
 /// Una de mis actividades de cotización (`GET cotizaciones/para-cotizar`).

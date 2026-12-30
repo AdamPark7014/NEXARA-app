@@ -4,6 +4,7 @@ import { COTIZACION_AJENA, esSuyaLaCotizacion, sinCostoAjeno, sinSuMargen } from
 import { reglasActivas, veTodasLasCotizaciones, whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { inicioDeMesMx } from '../crm/crm-reglas.js';
 import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
+import { areaDeQuienCotiza, areaValida, seccionDe } from './seccion-cotizacion.js';
 import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino, vaASuClienteFinal, type ClienteDeLaCotizacion } from './destino-cotizacion.js';
 import {
   BadRequestException,
@@ -179,6 +180,8 @@ const normalizeStatus = (status?: string) => {
 
 /** Cuántas cotizaciones sirve `listaCore` cuando nadie pide un `limit`. */
 const TOPE_LISTA_CORE = 200;
+/** El módulo entero junta lo que falta mandar y lo mandado: el tope de las dos listas. */
+const TOPE_LISTA_TODAS = 400;
 
 @Injectable()
 export class CotizacionesService {
@@ -511,6 +514,7 @@ export class CotizacionesService {
       validUntil: this.parseDate(dto.validUntil),
       status,
       segmento: segmento as any,
+      area: areaValida(dto.area) ?? areaDeQuienCotiza(actor?.roleKey),
       folioNomenclatura: emitido?.nomenclatura ?? null,
       folioConsecutivo: emitido?.consecutivo ?? null,
       objetivo: dto.objetivo?.trim() || null,
@@ -788,6 +792,8 @@ export class CotizacionesService {
         : null,
       cadenaParticipantes: cadena,
       hilo,
+      /** En qué sección de Cotizaciones vive. */
+      seccion: seccionDe({ ...quote, proyectos: hilo.proyecto ? [hilo.proyecto] : [] }),
       /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. La web lo pone entre «lo que falta». */
       // Un cliente solo comercial no tiene a dónde elegir: al salir queda en su propio cliente final.
       faltaDestino: faltaDestinoPara(quote, exigeDestino, !!hilo?.proyecto) && !vaASuClienteFinal(await this.clienteDeLaCotizacion(quote)),
@@ -915,7 +921,7 @@ export class CotizacionesService {
         select: { total: true, currency: true, marginPercent: true, createdById: true, asignadoAId: true, items: { select: SELECT_PARTIDA_MARGEN } },
       }),
       this.db.cotizacion.count({
-        where: { ...visibles, archivadaAt: null, ...SOLO_SIN_DESTINO, status: CotizacionStatus.DRAFT, updatedAt: { lt: haceDias(DIAS_BORRADOR_VIEJO) } },
+        where: { ...visibles, archivadaAt: null, status: CotizacionStatus.DRAFT, updatedAt: { lt: haceDias(DIAS_BORRADOR_VIEJO) } },
       }),
       this.db.cotizacion.count({ where: { ...esperan, ...SOLO_SIN_DESTINO } }),
       this.db.cotizacion.count({ where: esperan }),
@@ -943,7 +949,8 @@ export class CotizacionesService {
       archivadaAt: cual === 'archivo' ? { not: null } : null,
       // Solo borradores: lo mandado a un proyecto, servicio o cliente final vive allá (`destino-cotizacion.ts`). «Mandadas»
       // es para que quien las hizo les siga la pista: no las regresa a la lista de trabajo.
-      ...(cual === 'mandadas' ? {} : SOLO_SIN_DESTINO),
+      // «Todas» es el módulo entero, dividido por sección (Adam, 30-12-2026).
+      ...(cual === 'mandadas' || cual === 'todas' ? {} : SOLO_SIN_DESTINO),
       AND: [...(actor ? [whereCotizacionesVisibles(actor)] : []), ...(cual === 'mandadas' ? [{ NOT: SOLO_SIN_DESTINO }] : [])],
       ...(query?.search
         ? {
@@ -970,7 +977,7 @@ export class CotizacionesService {
       // pedir más desde el cliente daría 400. Si algún día 200 no alcanza, la
       // respuesta tiene que dejar de ser un arreglo pelado y empezar a decir
       // cuántas hay: un tope que no se anuncia es el mismo error otra vez.
-      take: query?.limit ?? TOPE_LISTA_CORE,
+      take: query?.limit ?? (cual === 'todas' ? TOPE_LISTA_TODAS : TOPE_LISTA_CORE),
       skip: query?.skip ?? 0,
       include: {
         createdBy: {
@@ -990,7 +997,7 @@ export class CotizacionesService {
         actividades: { where: { deletedAt: null }, select: { id: true, anNumber: true }, take: 3 },
         proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true, title: true }, take: 1 },
         items: { select: SELECT_PARTIDA_MARGEN },
-        ...(cual === 'mandadas'
+        ...(cual === 'mandadas' || cual === 'todas'
           ? {
               proyecto: { select: { id: true, title: true } },
               servicioCliente: { select: { id: true, nombre: true } },
@@ -1046,7 +1053,8 @@ export class CotizacionesService {
         /** Cuánto deja sobre su costo, en %. `null` = no se puede medir (faltan costos). */
         margen: margenReservado ? null : margenDeCotizacion(quote.items ?? [], quote.marginPercent).porcentaje,
         ...(margenReservado ? { margenReservado } : {}),
-        ...(cual === 'mandadas' ? { mandadaA: aDondeSeMando(quote) } : {}),
+        ...(cual === 'mandadas' || cual === 'todas' ? { mandadaA: aDondeSeMando(quote) } : {}),
+        seccion: seccionDe(quote),
         revision: quote.revision,
         elaboro: autor
           ? {
