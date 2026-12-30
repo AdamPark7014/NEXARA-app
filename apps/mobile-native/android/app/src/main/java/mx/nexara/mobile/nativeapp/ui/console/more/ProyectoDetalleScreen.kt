@@ -358,7 +358,8 @@ fun ProyectoDetalleScreen(
                             secciones.forEach { s ->
                                 NxFilterPill(
                                     label = s.etiqueta,
-                                    count = ProyectoDetalleRules.conteo(p, s),
+                                    // «Equipo 0» con gente trabajando sonaba a error; vacía, la pestaña ya dice qué falta. Como en iPhone.
+                                    count = ProyectoDetalleRules.conteo(p, s)?.takeIf { it > 0 },
                                     selected = s == seccion,
                                     onClick = { seccionNombre = s.name },
                                 )
