@@ -49,7 +49,7 @@
 
 .sub {
   margin: 2px 0 0;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
 }
 

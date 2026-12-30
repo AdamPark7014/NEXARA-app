@@ -34,6 +34,7 @@ const sucursal = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/erp/servicios/9");
   vi.clearAllMocks();
   api.cliente.mockResolvedValue({
     id: 9,
@@ -63,6 +64,25 @@ const abrir = async () => {
   await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
   await userEvent.click(await screen.findByRole("button", { name: "Corregir" }));
 };
+
+describe("Sección de la ficha", () => {
+  it("queda en la dirección: al volver o recargar se abre la misma", async () => {
+    const { unmount } = render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    expect(window.location.search).toBe("?ver=sucursales");
+    unmount();
+    render(<FichaClienteServicio />);
+    expect(await screen.findByRole("tab", { name: /Sucursales/ })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("tab", { name: /Tickets/ }));
+    expect(window.location.search).toBe("");
+  });
+
+  it("una sección que no existe abre Tickets", async () => {
+    window.history.replaceState(null, "", "/erp/servicios/9?ver=otra");
+    render(<FichaClienteServicio />);
+    expect(await screen.findByRole("tab", { name: /Tickets/ })).toHaveAttribute("aria-selected", "true");
+  });
+});
 
 describe("Buscar una sucursal", () => {
   it("con muchas, se encuentra por número o por nombre sin acentos", async () => {

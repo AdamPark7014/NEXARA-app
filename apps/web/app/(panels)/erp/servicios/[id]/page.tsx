@@ -82,7 +82,21 @@ export default function FichaClienteServicio() {
   const personas = dePersonas.lista;
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<Pestana>("tickets");
+  const [pestana, ponerPestana] = useState<Pestana>("tickets");
+  // La sección va en la dirección: al volver de un ticket o recargar se regresa a la misma.
+  useEffect(() => {
+    const leer = () => ponerPestana(PESTANAS.find((p) => p.id === new URLSearchParams(window.location.search).get("ver"))?.id ?? "tickets");
+    leer();
+    window.addEventListener("popstate", leer);
+    return () => window.removeEventListener("popstate", leer);
+  }, []);
+  const setPestana = (p: Pestana) => {
+    ponerPestana(p);
+    const url = new URL(window.location.href);
+    if (p === "tickets") url.searchParams.delete("ver");
+    else url.searchParams.set("ver", p);
+    window.history.replaceState(window.history.state, "", url.toString());
+  };
   const [forma, setForma] = useState<Forma>(null);
   const [buscaSucursal, setBuscaSucursal] = useState("");
   const [topeSucursales, setTopeSucursales] = useState(SUCURSALES_POR_TANDA);
@@ -178,7 +192,7 @@ export default function FichaClienteServicio() {
       code={c.prefijo}
       badges={archivado ? <Badge tone="neutral">Archivado</Badge> : null}
       title={c.nombre}
-      meta={[...(c.encargado ? [{ label: `Encargado: ${c.encargado.nombre}` }] : []), { label: <EstadoAcceso acceso={c.acceso} /> }]}
+      meta={[...(c.encargado ? [{ label: `Encargado: ${c.encargado.nombre}` }] : []), ...(c.acceso.activo ? [{ label: <EstadoAcceso acceso={c.acceso} /> }] : [])]}
       primaryAction={
         archivado ? null : (
           // En «Datos y acceso» lo principal es «Guardar».
