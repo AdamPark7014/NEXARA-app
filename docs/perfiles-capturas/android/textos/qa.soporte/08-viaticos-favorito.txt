@@ -6,7 +6,7 @@ Te toca 1
 1
 $260.00
 Por comprobar
-Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00.
+Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Faltan $260.00 por comprobar.
 Volver
 Viáticos
 Pedir viático

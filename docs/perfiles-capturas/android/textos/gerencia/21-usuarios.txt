@@ -2,8 +2,8 @@ Cuentas
 Organigrama
 Incidencias
 Medidas
-Filtro: Todas 11
-Todas 11
+Filtro: Todas 12
+Todas 12
 Buscar
 Ana Solís
 Ingeniera de soporte · Operaciones
@@ -16,15 +16,15 @@ Contabilidad · Operaciones
 Fernando Lara
 Supervisor general · Operaciones
 Hugo Paredes
-Ventas · Operaciones
+Técnico instalador · Operaciones
+Irene Montes
+Encargada comercial · Operaciones
 Jorge Luna
 Arquitecto de obra · Operaciones
 Marco Ruiz
 Ingeniero de campo · Operaciones
 Pablo Nieto
 Ingeniero de campo · Operaciones
-Rosa Méndez
-Recursos Humanos · Operaciones
 Volver
 Usuarios
 Dar de alta

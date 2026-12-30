@@ -8,11 +8,11 @@ Por aprobar
 Por pagar
 0
 Sin comprobante
-Papelería, $850.00, Por aprobar, 29 dic
+Papelería, $850.00, Por aprobar, 30 dic
 Papelería
-Otro · Elena Castro
+Papelería · Elena Castro
 $850.00
-29 dic
+30 dic
 Aprobar Papelería
 Aprobar
 Volver

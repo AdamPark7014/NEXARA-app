@@ -2,19 +2,19 @@ de
 Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
-Operativo
-Tareas de la oficina
-Supervisión
-Plan de mañana y cierre del día
 Desempeño
 Cumplimiento y horas del equipo
 Centro de control
 Estado y avisos del sistema
+Operativo
+Tareas de la oficina
+Supervisión
+Plan de mañana y cierre del día
 Personas
 Hugo Paredes
 Módulos
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Inicio
 Inicio

@@ -6,12 +6,12 @@ Ver o rechazar
 Aprobar Gasolina al Plantel Norte
 Aprobar
 Permiso · Pablo Nieto
-dom 10 ene de 16:00 a 18:00 · Cita médica
+lun 11 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
+Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
@@ -27,11 +27,14 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 3 en jornada. Toca para abrir el mapa.
-3 en jornada · tu equipo
-3
+Mapa del equipo: 4 en jornada. Toca para abrir el mapa.
+4 en jornada · tu equipo
+4
 sin atrasos
 Tu día
+Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 %
 Inicio
 Inicio
 Actividades, 1 sin leer

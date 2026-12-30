@@ -1,0 +1,34 @@
+Bajo mínimo
+Inventario
+Movimientos
+Producto, clave o código
+Producto, clave o código
+Escanear con la cámara
+Pedir, comprar y más
+Material, órdenes, proveedores y almacenes
+Abrir
+4 productos
+Toca un producto para mover, apartar o cambiar su mínimo.
+Cable UTP Cat 6
+Hay 610 metros · Almacén central
+Conector RJ45 Cat 6
+Hay 200 piezas · Almacén central
+Cámara domo 4 MP
+Hay 6 piezas · Almacén central
+Tubo conduit 3/4
+Hay 45 piezas · 12 en reserva · Almacén central
+Hace falta un conteo
+Nunca se ha contado
+Programar
+Volver
+Almacén
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

@@ -1,57 +1,35 @@
 Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
-Proyectos, 1 en obra
-Proyectos
-1 en obra
-Servicios, Pólizas y tickets
-Servicios
-Comercial, Ventas y entregas
-Comercial
-Operativo, 1 tarea
-Operativo
-1 tarea
 Todos
-Cotizaciones, favorito
-Cotizaciones
-Documentos
-Documentos
-Aprobaciones, favorito
-Aprobaciones
-Supervisión
-Supervisión
+Servicios
+Servicios
 Desempeño
 Desempeño
 Almacén
 Almacén
-Herramientas
+Herramientas, favorito
 Herramientas
 Vehículos
 Vehículos
 Reuniones
 Reuniones
-Gastos
-Gastos
+Viáticos, favorito
 Viáticos
-Viáticos
-Facturación
-Facturación
 Favoritos
 Editar
-Aprobaciones, 2 por aprobar, favorito
-Aprobaciones
-2
-por aprobar
-Cotizaciones, favorito
-Cotizaciones
-Propuestas y seguimiento
+Herramientas, favorito
+Herramientas
+Préstamos, entregas y altas
+Viáticos, favorito
+Viáticos
+Pide y comprueba con tu ticket
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Inicio
 Inicio
-Actividades, 2 sin leer
-2
+Actividades
 Actividades
 Chat
 Chat

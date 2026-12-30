@@ -1,10 +1,12 @@
-Iniciar
+1 factura por timbrar
+Está hecha y no tiene folio fiscal.
+Abrir
 Accesos rápidos
 Editar
-Cotizar
-Cotizar
 Facturar
 Facturar
+Revisar viáticos
+Revisar viáticos
 Registrar gasto
 Registrar gasto
 Pedir viático
@@ -14,10 +16,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 18:52, GPS activo, llevas 22 min
-En jornada desde 18:52
+En jornada desde 03:43, GPS activo, llevas 26 min
+En jornada desde 03:43
 GPS activo
-22 min
+26 min
 hoy
 Comida
 Terminar jornada

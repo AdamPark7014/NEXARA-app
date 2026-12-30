@@ -1,11 +1,16 @@
-Evidencia: 0 de 4 pasos
-Iniciar
+Te toca
+1 factura vencida sin cobrar
+Hotel Mirador · faltan $21,460
+Abrir
+1 factura por timbrar
+Está hecha y no tiene folio fiscal.
+Abrir
 Accesos rápidos
 Editar
-Cotizar
-Cotizar
 Facturar
 Facturar
+Revisar viáticos
+Revisar viáticos
 Registrar gasto
 Registrar gasto
 Pedir viático
@@ -15,10 +20,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 18:52, GPS activo, llevas 22 min
-En jornada desde 18:52
+En jornada desde 03:43, GPS activo, llevas 26 min
+En jornada desde 03:43
 GPS activo
-22 min
+26 min
 hoy
 Comida
 Terminar jornada
@@ -30,14 +35,8 @@ Mes
 Mis pendientes
 Anotar
 Proyectos, 1 en obra
-Proyectos
-1
 Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
 Operativo, 1 tarea
-Operativo
-1
 Inicio
 Inicio
 Actividades, 1 sin leer

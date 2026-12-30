@@ -2,14 +2,16 @@ de
 Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
+Desempeño
+Cumplimiento y horas del equipo
 Operativo
 Tareas de la oficina
 Supervisión
 Plan de mañana y cierre del día
-Desempeño
-Cumplimiento y horas del equipo
 Viáticos
 Pide y comprueba con tu ticket
+Personas
+Hugo Paredes
 Módulos
 Notificaciones, 1 sin leer
 1

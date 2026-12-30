@@ -1,5 +1,3 @@
-Filtro: Todas 11
-Ana Solís
 Ingeniera de soporte · Operaciones
 Carmen Ibarra
 Viáticos y vehículos · Operaciones
@@ -10,7 +8,9 @@ Contabilidad · Operaciones
 Fernando Lara
 Supervisor general · Operaciones
 Hugo Paredes
-Ventas · Operaciones
+Técnico instalador · Operaciones
+Irene Montes
+Encargada comercial · Operaciones
 Jorge Luna
 Arquitecto de obra · Operaciones
 Marco Ruiz

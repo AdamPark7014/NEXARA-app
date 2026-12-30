@@ -1,18 +1,19 @@
 Gastos por aprobar · 1
 Papelería
-Elena Castro · $850.00 · Otro
+Elena Castro · $850.00 · Papelería · Del 30 dic
 Ver comprobante o rechazar
 Aprobar Papelería
 Aprobar
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 18:58 a 23:52 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 30 dic 03:49 a 08:43 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Herramienta por aprobar · 1
 Escalera de tijera
-Pablo Nieto · 29 dic al 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Pablo Nieto · 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -23,8 +24,6 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Requisiciones por aprobar · 1
-REQ-000001 · Cable para Plantel Norte
-Aprobar REQ-000001 · Cable para Plantel Norte
 Volver
 Aprobaciones
 Inicio

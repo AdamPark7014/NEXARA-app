@@ -2,22 +2,17 @@ de
 Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
-Operativo
-Tareas de la oficina
-Supervisión
-Plan de mañana y cierre del día
 Desempeño
 Cumplimiento y horas del equipo
 Viáticos
 Pide y comprueba con tu ticket
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Inicio
 Inicio
-Actividades, 2 sin leer
-2
+Actividades
 Actividades
 Chat
 Chat

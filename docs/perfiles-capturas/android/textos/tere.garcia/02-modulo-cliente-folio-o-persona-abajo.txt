@@ -2,10 +2,10 @@ de
 Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
-Supervisión
-Plan de mañana y cierre del día
 Desempeño
 Cumplimiento y horas del equipo
+Supervisión
+Plan de mañana y cierre del día
 Personas
 Hugo Paredes
 Módulos
