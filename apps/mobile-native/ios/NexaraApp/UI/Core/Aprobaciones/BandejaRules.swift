@@ -128,6 +128,13 @@ enum BandejaRules {
         filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0 || decisiones > 0
     }
 
+    /// Solo hay cosas de otro jefe: se dice primero que nada espera tu firma.
+    static func nadaTuyo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int, decisiones: Int, noCumplidas: Int) -> Bool {
+        guard !evidencias.deOtros.isEmpty, noCumplidas == 0 else { return false }
+        let mias = Evidencias(teTocan: evidencias.teTocan, deOtros: [])
+        return !hayAlgo(filas: filas, evidencias: mias, viaticos: viaticos, gastos: gastos, decisiones: decisiones)
+    }
+
     /// Qué se carga primero cuando algo falla: la bandeja solo cuenta como «no se pudo» si no se leyó NINGUNA fuente. Con
     /// `decisiones` (o evidencias) leídas, un 403 del flujo de aprobaciones no tumba la pantalla.
     static func fallaTodo(revisionesLeidas: Bool, firmasFallaron: Bool, decisionesLeidas: Int) -> Bool {

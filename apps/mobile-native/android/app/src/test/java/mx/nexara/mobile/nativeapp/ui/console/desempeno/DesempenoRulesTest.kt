@@ -40,6 +40,8 @@ class DesempenoRulesTest {
         assertEquals("0 de 3 que cuentan", r.faltanParaLugar(3, 0))
         assertEquals(null, r.noCuentan(DesempenoResumenDto(medidas = 2)))
         assertEquals("1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.", r.tuLugarDetalle(DesempenoResumenDto(sinMedir = 1)))
+        assertEquals("1 terminada no cuenta para el lugar: le faltan horas planeadas.", r.noCuentan(DesempenoResumenDto(sinMedir = 1, sinPlan = 1)))
+        assertEquals("2 terminadas no cuentan para el lugar: les falta tiempo registrado.", r.noCuentan(DesempenoResumenDto(sinMedir = 2, sinPlan = 0)))
         assertEquals("Cuentan las terminadas con horas planeadas y tiempo registrado.", r.tuLugarDetalle(DesempenoResumenDto()))
         assertEquals("Vas en el lugar 2 de 5", r.tuLugarTitulo(2, 5, 3, 4))
         assertEquals("jue 17 dic · Plan 2 h · Real 2 h 30 min · +25 %", r.tiemposActividad("2026-12-17", 120.0, 150.0, 25.0, "BAJO"))

@@ -57,6 +57,10 @@ function motivoDeCancelacion(crudo: string, sustituto: string | undefined, propi
   return motivo as '01' | '02' | '03' | '04';
 }
 
+/** Un ingreso en borrador, sin CFDI: lo único a lo que se le revisan los datos que pide el SAT. */
+const porTimbrarse = (f: { type: string; status: string; cfdiUuid?: string | null; isCancelled?: boolean | null }): boolean =>
+  f.type === 'ACCOUNTS_RECEIVABLE' && f.status === 'DRAFT' && !f.cfdiUuid && !f.isCancelled;
+
 /** Quita los XML: en un listado de cien facturas viajaban todos. */
 function paraPantalla<
   T extends {
@@ -2272,7 +2276,10 @@ export class AccountingService {
       }),
       this.prisma.invoice.count({ where }),
     ]);
-    return buildPaginatedResponse(data.map(paraPantalla), total, pageQuery);
+    // La lista dice cuáles borradores todavía no se pueden timbrar, igual que su ficha.
+    const cp = data.some(porTimbrarse) ? (await this.getInvoiceIssuerProfile(filters?.companyId ?? undefined)).emisorZipCode : null;
+    const filas = data.map((f) => ({ ...paraPantalla(f), faltaParaTimbrar: porTimbrarse(f) ? faltaParaTimbrar(f, cp) : [] }));
+    return buildPaginatedResponse(filas, total, pageQuery);
   }
 
   /** Cifras de arriba de Facturación. Borradores y canceladas no cuentan; las notas de crédito timbradas restan. */
@@ -2319,10 +2326,9 @@ export class AccountingService {
   /** La factura para una pantalla: sin el XML adentro (pesa y se baja aparte), con lo que se puede hacer con ella. */
   async getInvoiceFicha(id: number, companyId?: number | null) {
     const invoice = await this.getInvoice(id, companyId);
-    const porTimbrar = invoice.type === 'ACCOUNTS_RECEIVABLE' && invoice.status === 'DRAFT' && !invoice.cfdiUuid && !invoice.isCancelled;
     return {
       ...paraPantalla(invoice),
-      faltaParaTimbrar: porTimbrar
+      faltaParaTimbrar: porTimbrarse(invoice)
         ? faltaParaTimbrar(invoice, (await this.getInvoiceIssuerProfile(companyId ?? undefined)).emisorZipCode)
         : [],
       tieneXml: Boolean(invoice.cfdiUuid && (invoice.cfdiXml || invoice.pacDocumentId)),

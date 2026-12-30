@@ -129,8 +129,14 @@ object DesempenoRules {
     /** Lo terminado que no suma para el lugar, y por qué: sin esto, «1 de 1 en tiempo y forma» se desmentía con «0 de 3». */
     fun noCuentan(r: DesempenoResumenDto): String? = when {
         r.sinMedir <= 0 -> null
-        r.sinMedir == 1 -> "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado."
-        else -> "${r.sinMedir} terminadas no cuentan para el lugar: les faltan horas planeadas o tiempo registrado."
+        r.sinMedir == 1 -> "1 terminada no cuenta para el lugar: le ${queFalta(r)}."
+        else -> "${r.sinMedir} terminadas no cuentan para el lugar: les ${queFalta(r)}."
+    }
+
+    private fun queFalta(r: DesempenoResumenDto): String = when (r.sinPlan) {
+        r.sinMedir -> "faltan horas planeadas"
+        0 -> "falta tiempo registrado"
+        else -> "faltan horas planeadas o tiempo registrado"
     }
 
     fun vacioTitulo(algunoConMedidas: Boolean): String =

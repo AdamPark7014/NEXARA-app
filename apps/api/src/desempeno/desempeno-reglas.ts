@@ -166,6 +166,8 @@ export type ResumenPersona = {
   bajo: number;
   noCumplidas: number;
   sinMedir: number;
+  /** De `sinMedir`, las que no tienen horas planeadas; al resto le falta tiempo registrado. */
+  sinPlan: number;
   horasPlan: number;
   horasReales: number;
 };
@@ -176,11 +178,12 @@ export function resumir(acts: ActividadMedida[], reglas: ReglasDesempeno = REGLA
   let plan = 0;
   let real = 0;
   const r: ResumenPersona = {
-    indice: null, nivel: null, medidas: 0, alto: 0, enTiempo: 0, bajo: 0, noCumplidas: 0, sinMedir: 0, horasPlan: 0, horasReales: 0,
+    indice: null, nivel: null, medidas: 0, alto: 0, enTiempo: 0, bajo: 0, noCumplidas: 0, sinMedir: 0, sinPlan: 0, horasPlan: 0, horasReales: 0,
   };
   for (const a of acts) {
     if (a.resultado === 'SIN_PLAN' || a.resultado === 'SIN_TIEMPO') {
       r.sinMedir++;
+      if (a.resultado === 'SIN_PLAN') r.sinPlan++;
       continue;
     }
     r.medidas++;

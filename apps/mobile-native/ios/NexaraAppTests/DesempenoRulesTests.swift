@@ -40,6 +40,8 @@ final class DesempenoRulesTests: XCTestCase {
         XCTAssertEqual(DesempenoRules.tuLugarDetalle(sinTiempo), "Cuentan las terminadas con horas planeadas y tiempo registrado.")
         sinTiempo.sinMedir = 1
         XCTAssertEqual(DesempenoRules.tuLugarDetalle(sinTiempo), "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.")
+        sinTiempo.sinPlan = 0
+        XCTAssertEqual(DesempenoRules.noCuentan(sinTiempo), "1 terminada no cuenta para el lugar: le falta tiempo registrado.")
         XCTAssertEqual(DesempenoRules.lectura(r.conLugar[0].resumen), "5 actividades")
     }
 

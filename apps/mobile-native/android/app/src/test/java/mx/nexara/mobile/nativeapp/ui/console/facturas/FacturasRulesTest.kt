@@ -49,6 +49,7 @@ class FacturasRulesTest {
     @Test
     fun `el estado dice lo fiscal hasta que se timbra y luego el cobro`() {
         assertEquals("Sin timbrar", FacturasRules.estadoDeFila(borrador).first)
+        assertEquals("Faltan datos", FacturasRules.estadoDeFila(borrador.copy(faltaParaTimbrar = listOf("uso de CFDI"))).first)
         assertEquals("Enviada", FacturasRules.estadoDeFila(timbrada).first)
         assertEquals("Timbrada · PPD", FacturasRules.estadoFiscal(timbrada).first)
         assertEquals("Cancelada", FacturasRules.estadoDeFila(cancelada).first)

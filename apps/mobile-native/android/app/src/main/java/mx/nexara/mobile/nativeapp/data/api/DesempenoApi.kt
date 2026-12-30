@@ -85,6 +85,8 @@ data class DesempenoResumenDto(
     val bajo: Int = 0,
     val noCumplidas: Int = 0,
     val sinMedir: Int = 0,
+    /** De `sinMedir`, las que no tienen horas planeadas; `null` con un servidor anterior. */
+    val sinPlan: Int? = null,
     val horasPlan: Double? = null,
     val horasReales: Double? = null,
 )

@@ -102,9 +102,10 @@ enum FacturasReglas {
     /// Todavía es un borrador: ni se debe ni se cobra. Lo registrado como enviado sí, aunque su CFDI no esté aquí.
     private static func enBorrador(_ f: Factura) -> Bool { !timbrada(f) && (f.status == "DRAFT" || f.status == "STAMPING") }
 
-    /// El chip de la lista: uno solo. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro.
+    /// El chip de la lista: uno solo; al que no se puede timbrar todavía le dice por qué. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro.
     static func estadoDeFila(_ f: Factura) -> Estado {
-        cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f)) ? estadoFiscal(f) : estadoComercial(f)
+        if faltaParaTimbrar(f) != nil { return Estado(texto: "Faltan datos", tono: .warning) }
+        return cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f)) ? estadoFiscal(f) : estadoComercial(f)
     }
 
     private static let meses = [

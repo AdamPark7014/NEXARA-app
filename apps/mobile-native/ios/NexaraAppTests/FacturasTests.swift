@@ -58,6 +58,7 @@ final class FacturasTests: XCTestCase {
 
     func testElEstadoDiceLoFiscalHastaQueSeTimbraYLuegoElCobro() {
         XCTAssertEqual(R.estadoDeFila(borrador).texto, "Sin timbrar")
+        XCTAssertEqual(R.estadoDeFila(con(borrador) { $0.faltaParaTimbrar = ["uso de CFDI"] }).texto, "Faltan datos")
         XCTAssertEqual(R.estadoDeFila(timbrada).texto, "Enviada")
         XCTAssertEqual(R.estadoFiscal(timbrada).texto, "Timbrada · PPD")
         XCTAssertEqual(R.estadoDeFila(cancelada).texto, "Cancelada")

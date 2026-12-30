@@ -12,13 +12,15 @@ struct DesempenoResumen: Decodable, Equatable {
     var bajo = 0
     var noCumplidas = 0
     var sinMedir = 0
+    /// De `sinMedir`, las que no tienen horas planeadas; nada con un servidor anterior.
+    var sinPlan: Int?
     var horasPlan: Double = 0
     var horasReales: Double = 0
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case indice, nivel, medidas, alto, enTiempo, bajo, noCumplidas, sinMedir, horasPlan, horasReales
+        case indice, nivel, medidas, alto, enTiempo, bajo, noCumplidas, sinMedir, sinPlan, horasPlan, horasReales
     }
 
     init(from decoder: Decoder) throws {
@@ -31,6 +33,7 @@ struct DesempenoResumen: Decodable, Equatable {
         bajo = (try? c.decodeIfPresent(Int.self, forKey: .bajo)) ?? 0
         noCumplidas = (try? c.decodeIfPresent(Int.self, forKey: .noCumplidas)) ?? 0
         sinMedir = (try? c.decodeIfPresent(Int.self, forKey: .sinMedir)) ?? 0
+        sinPlan = try? c.decodeIfPresent(Int.self, forKey: .sinPlan)
         horasPlan = (try? c.decodeIfPresent(Double.self, forKey: .horasPlan)) ?? 0
         horasReales = (try? c.decodeIfPresent(Double.self, forKey: .horasReales)) ?? 0
     }
@@ -269,8 +272,13 @@ enum DesempenoRules {
     /// Lo terminado que no suma para el lugar, y por qué: sin esto, «1 de 1 en tiempo y forma» se desmentía con «0 de 3».
     static func noCuentan(_ r: DesempenoResumen) -> String? {
         if r.sinMedir <= 0 { return nil }
-        if r.sinMedir == 1 { return "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado." }
-        return "\(r.sinMedir) terminadas no cuentan para el lugar: les faltan horas planeadas o tiempo registrado."
+        if r.sinMedir == 1 { return "1 terminada no cuenta para el lugar: le \(queFalta(r))." }
+        return "\(r.sinMedir) terminadas no cuentan para el lugar: les \(queFalta(r))."
+    }
+
+    private static func queFalta(_ r: DesempenoResumen) -> String {
+        if r.sinPlan == r.sinMedir { return "faltan horas planeadas" }
+        return r.sinPlan == 0 ? "falta tiempo registrado" : "faltan horas planeadas o tiempo registrado"
     }
 
     static func tuLugarDetalle(_ r: DesempenoResumen) -> String {

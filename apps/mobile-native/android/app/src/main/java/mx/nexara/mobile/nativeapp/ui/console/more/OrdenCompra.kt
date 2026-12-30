@@ -345,7 +345,7 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
                         NxFormTextField(
                             value = r.precio,
                             onValueChange = { poner(f.cambiar(r.copy(precio = it.take(14)))) },
-                            label = "Precio por pieza",
+                            label = "Precio por unidad",
                             modifier = Modifier.weight(1f),
                             keyboardType = KeyboardType.Decimal,
                         )

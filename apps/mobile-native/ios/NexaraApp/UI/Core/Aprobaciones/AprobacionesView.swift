@@ -696,6 +696,13 @@ struct AprobacionesView: View {
             if !modelo.noCumplidas.isEmpty {
                 SeccionNoCumplidas(modelo: modelo)
             }
+            // Si algo no se pudo leer, no se promete que no hay nada.
+            if modelo.avisoRefresco == nil, BandejaRules.nadaTuyo(
+                filas: todas.count, evidencias: modelo.evidencias, viaticos: modelo.viaticos, gastos: modelo.gastos,
+                decisiones: modelo.decisiones.count, noCumplidas: modelo.noCumplidas.count
+            ) {
+                NxFormGroup { NxFila(titulo: "Nada espera tu aprobación") }
+            }
             ForEach(Array(BandejaRules.grupos(modelo.evidencias).enumerated()), id: \.offset) { _, grupo in
                 SeccionEvidencias(
                     evidencias: grupo,

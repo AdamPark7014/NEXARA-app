@@ -396,6 +396,11 @@ fun AprobacionesScreen(
                                 reprogramandoNoCumplidas = true
                             },
                         )
+                        // Si algo no se pudo leer, no se promete que no hay nada.
+                        val todoLeido = state.avisoRefresco == null && state.errorDecisiones == null && state.errorNoCumplidas == null
+                        if (todoLeido && BandejaRules.nadaTuyo(todas.size, state.evidencias, state.viaticos, state.gastos, DecisionesRules.total(state.decisiones), state.noCumplidas.size)) {
+                            item(key = "nada-tuyo") { NxGrupo { NxFila(principal = "Nada espera tu aprobación", negrita = false, separador = false) } }
+                        }
                         BandejaRules.grupos(state.evidencias).forEach { grupo ->
                             item(key = if (grupo.teTocan.isEmpty()) "evidencias-de-otros" else "evidencias") {
                                 SeccionEvidencias(

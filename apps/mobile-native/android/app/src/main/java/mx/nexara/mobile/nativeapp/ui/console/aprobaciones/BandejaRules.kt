@@ -111,6 +111,11 @@ object BandejaRules {
     fun hayAlgo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int, decisiones: Int = 0): Boolean =
         filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0 || decisiones > 0
 
+    /** Solo hay cosas de otro jefe: se dice primero que nada espera tu firma. */
+    fun nadaTuyo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int, decisiones: Int, noCumplidas: Int): Boolean =
+        evidencias.deOtros.isNotEmpty() && noCumplidas == 0 &&
+            !hayAlgo(filas, Evidencias(teTocan = evidencias.teTocan), viaticos, gastos, decisiones)
+
     fun textoCuenta(cuantos: Int, singular: String, plural: String): String =
         if (cuantos == 1) "1 $singular" else "$cuantos $plural"
 }

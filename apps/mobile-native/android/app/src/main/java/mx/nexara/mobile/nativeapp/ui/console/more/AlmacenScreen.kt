@@ -332,7 +332,7 @@ fun AlmacenScreen(
                     NxGrupo {
                         NxFila(
                             principal = "Pedir, comprar y más",
-                            secundario = if (masAbierto) null else "Material, órdenes, proveedores y almacenes",
+                            secundario = if (masAbierto) null else "Material, compras y lotes",
                             onClick = { masAbierto = !masAbierto },
                             fin = {
                                 Icon(

@@ -78,9 +78,10 @@ object FacturasRules {
     /** Todavía es un borrador: ni se debe ni se cobra. Lo registrado como enviado sí, aunque su CFDI no esté aquí. */
     private fun enBorrador(f: FacturaDto): Boolean = !timbrada(f) && (f.status == "DRAFT" || f.status == "STAMPING")
 
-    /** El chip de la lista: uno solo. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro. */
+    /** El chip de la lista: uno solo; al que no se puede timbrar todavía le dice por qué. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro. */
     fun estadoDeFila(f: FacturaDto): Pair<String, NxTone> =
-        if (cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f))) estadoFiscal(f) else estadoComercial(f)
+        if (faltaParaTimbrar(f) != null) "Faltan datos" to NxTone.Warning
+        else if (cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f))) estadoFiscal(f) else estadoComercial(f)
 
     private val FECHA = DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX"))
     private val FECHA_LARGA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es", "MX"))

@@ -76,6 +76,7 @@ describe('desempeño: contra lo planeado con ±10 %', () => {
     expect(r.nivel).toBe('ALTO');
     expect(r.medidas).toBe(2);
     expect(r.sinMedir).toBe(1);
+    expect(r.sinPlan).toBeLessThanOrEqual(r.sinMedir);
     expect(nivelDeIndice(95)).toBe('EN_TIEMPO');
     expect(nivelDeIndice(89)).toBe('BAJO');
   });

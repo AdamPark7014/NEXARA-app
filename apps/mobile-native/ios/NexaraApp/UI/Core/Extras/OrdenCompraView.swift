@@ -269,7 +269,7 @@ private struct HojaNuevaOrden: View {
                 )
                 .frame(width: 88)
                 CampoDelineado(
-                    etiqueta: "Precio por pieza",
+                    etiqueta: "Precio por unidad",
                     texto: renglon.precio,
                     teclado: .decimalPad,
                     habilitado: !modelo.enviando,

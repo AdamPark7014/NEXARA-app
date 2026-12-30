@@ -437,7 +437,7 @@ struct AlmacenView: View {
         NxFormGroup {
             NxFila(
                 titulo: "Pedir, comprar y más",
-                subtitulo: masAbierto ? nil : "Material, órdenes, proveedores y almacenes",
+                subtitulo: masAbierto ? nil : "Material, compras y lotes",
                 onClick: { withAnimation(.snappy) { masAbierto.toggle() } },
                 trailing: {
                     Image(systemName: masAbierto ? "chevron.up" : "chevron.down")

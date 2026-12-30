@@ -69,6 +69,16 @@ class BandejaRulesTest {
     }
 
     @Test
+    fun `con solo lo de otro jefe se dice que nada espera tu firma`() {
+        val deOtro = BandejaRules.separar(listOf(rev(1, paraTi = false)))
+        assertTrue(BandejaRules.nadaTuyo(0, deOtro, 0, 0, 0, 0))
+        assertFalse(BandejaRules.nadaTuyo(0, deOtro, 0, 0, 1, 0))
+        assertFalse(BandejaRules.nadaTuyo(0, deOtro, 0, 0, 0, 2))
+        assertFalse(BandejaRules.nadaTuyo(0, BandejaRules.separar(listOf(rev(1, paraTi = false), rev(2, paraTi = true))), 0, 0, 0, 0))
+        assertFalse(BandejaRules.nadaTuyo(0, BandejaRules.Evidencias(), 0, 0, 0, 0))
+    }
+
+    @Test
     fun `lo de lo que me toca decidir tambien cuenta para no estar vacia`() {
         val nada = BandejaRules.Evidencias()
         assertFalse(BandejaRules.hayAlgo(0, nada, 0, 0, decisiones = 0))
