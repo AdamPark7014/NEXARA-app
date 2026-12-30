@@ -138,6 +138,8 @@ data class ElementoDecisionDto(
     val id: Long? = null,
     val titulo: String? = null,
     val detalle: String? = null,
+    /** Lo que cambia la decisión («Ocupado: lo tiene Ana»); también viene dentro de `detalle`. */
+    val alerta: String? = null,
     /** Quién lo pidió. */
     val persona: String? = null,
     val monto: String? = null,

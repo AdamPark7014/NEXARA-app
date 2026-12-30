@@ -10,6 +10,8 @@ export type ElementoDecision = {
   id: number;
   titulo: string;
   detalle: string;
+  /** Lo que cambia la decisión («Ocupado: lo tiene Ana»): va aparte y en ámbar, ya fuera de `detalle`. */
+  alerta?: string | null;
   persona: string | null;
   avatarUrl?: string | null;
   monto: number | null;
@@ -68,9 +70,15 @@ export type Decisiones = {
 /** Lo que cubría la API antes de decir `cubre`. */
 const CUBRE_ANTES: ClaveDecision[] = ["gastos", "vehiculos", "herramientas", "cotizaciones"];
 
+/** El detalle sin la alerta que ya se enseña aparte: la API la manda en los dos para las versiones que no la leen. */
+export function sinAlerta(detalle: string, alerta?: string | null): string {
+  if (!alerta) return detalle;
+  return detalle === alerta ? "" : detalle.startsWith(`${alerta} · `) ? detalle.slice(alerta.length + 3) : detalle.replace(` · ${alerta}`, "");
+}
+
 export function leerDecisiones(r: { grupos?: GrupoDecision[]; cubre?: ClaveDecision[] } | null | undefined): Decisiones {
   return {
-    grupos: Array.isArray(r?.grupos) ? r.grupos.map((g) => ({ ...g, titulo: conUnVerbo(g.titulo ?? "") })) : [],
+    grupos: Array.isArray(r?.grupos) ? r.grupos.map((g) => ({ ...g, titulo: conUnVerbo(g.titulo ?? ""), elementos: (g.elementos ?? []).map((e) => (e.alerta ? { ...e, detalle: sinAlerta(e.detalle ?? "", e.alerta) } : e)) })) : [],
     cubre: Array.isArray(r?.cubre) ? r.cubre : r ? CUBRE_ANTES : [],
   };
 }

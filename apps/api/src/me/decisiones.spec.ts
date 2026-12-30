@@ -1,5 +1,5 @@
 import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, deMateriales, resumenRh, paraQueTrabajo } from './decisiones-extra';
+import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, salidaVencida, deMateriales, resumenRh, paraQueTrabajo } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -97,6 +97,13 @@ describe('«Lo que me toca decidir»', () => {
     expect(disponibilidadDeVehiculo({ ...v, vehicleId: null }, [])).toEqual({ choque: null, libre: null });
     const r = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ ...v, ...disponibilidadDeVehiculo(v, [otro({})]) }], herramientas: [], cotizaciones: [] });
     expect(r.grupos[0]!.elementos[0]!.detalle).toMatch(/^Ocupado: lo tiene Ana Solís .* · 27 dic 09:00 a 18:30 · Llevar cable$/);
+    // Lo que cambia la decisión va también aparte, para pintarlo en ámbar.
+    expect(r.grupos[0]!.elementos[0]!.alerta).toMatch(/^Ocupado: lo tiene Ana Solís hasta el /);
+    const tarde = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ ...v, vencida: salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-27T15:10:00Z')) }], herramientas: [], cotizaciones: [] });
+    expect(tarde.grupos[0]!.elementos[0]).toMatchObject({ alerta: 'La hora de salida que pide ya pasó', detalle: 'La hora de salida que pide ya pasó · 27 dic 09:00 a 18:30 · Llevar cable' });
+    expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-27T14:00:00Z'))).toBeNull();
+    expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-29T14:00:00Z'))).toBe('Las fechas que pide ya pasaron');
+    expect(salidaVencida(null, null, new Date())).toBeNull();
   });
 
   it('material: dice si el almacén alcanza, contando solo lo libre', () => {
@@ -305,6 +312,8 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(contextoDeAusencia('PERMISO', null, 0, true)).toBe('Cae en fin de semana y no tiene turno puesto');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
+    const permiso = deRh([{ id: 2, tipo: 'PERMISO', payload: {}, user: { nombre: 'Ana' }, finDeSemana: true }, { id: 3, tipo: 'PERMISO', payload: {}, user: { nombre: 'Ana' } }])[1];
+    expect(permiso.map((e) => e.alerta)).toEqual(['Cae en fin de semana y no tiene turno puesto', undefined]);
   });
 });
 

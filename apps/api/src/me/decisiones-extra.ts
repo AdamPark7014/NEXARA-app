@@ -280,6 +280,16 @@ export function resumenRh(tipo: string, payload: any): string {
   }
 }
 
+/** Lo que hay que ver antes de decidir unos días: las apps y la web lo pintan aparte, en ámbar. */
+export const SIN_TURNO_EN_FIN_DE_SEMANA = 'Cae en fin de semana y no tiene turno puesto';
+
+/** La hora de salida que pide ya pasó: aprobarlo así deja un préstamo que nadie puede recoger a tiempo. */
+export function salidaVencida(sale: unknown, regresa: unknown, ahora: Date): string | null {
+  const ya = (x: unknown) => x != null && new Date(x as string | Date).getTime() < ahora.getTime();
+  if (ya(regresa)) return 'Las fechas que pide ya pasaron';
+  return ya(sale) ? 'La hora de salida que pide ya pasó' : null;
+}
+
 /**
  * Lo que falta para decidir unos días: si cae en fin de semana, quién más de su equipo falta y cuántas vacaciones ha tomado en el año.
  * `choques` sin dato (no se pudo leer o no tiene jefe) no se anuncia como «nadie falta».
@@ -287,7 +297,7 @@ export function resumenRh(tipo: string, payload: any): string {
 export function contextoDeAusencia(tipo: string, choques?: string[] | null, tomadas = 0, finDeSemana = false, ley?: VacacionesDeLey | null): string {
   const quienes = !choques ? '' : choques.length > 2 ? `${choques.slice(0, 2).join(', ')} y ${choques.length - 2} más` : choques.join(' y ');
   return juntar(
-    finDeSemana ? 'Cae en fin de semana y no tiene turno puesto' : null,
+    finDeSemana ? SIN_TURNO_EN_FIN_DE_SEMANA : null,
     !choques ? null : !quienes ? 'Nadie más de su equipo falta' : `${choques.length === 1 ? 'También falta' : 'También faltan'} ${quienes}`,
     tipo === 'VACACIONES' && ley ? textoDeLey(ley) : tipo === 'VACACIONES' && tomadas > 0 ? `Ha tomado ${tomadas} ${tomadas === 1 ? 'día' : 'días'} de vacaciones este año` : null,
   );
@@ -317,6 +327,7 @@ export function deRh(filas: any[]): GrupoExtra {
       id: s.id,
       titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
       detalle: juntar(resumenRh(s.tipo, s.payload), contextoDeAusencia(s.tipo, s.choques, s.tomadas, s.finDeSemana, s.ley)),
+      ...(s.finDeSemana ? { alerta: SIN_TURNO_EN_FIN_DE_SEMANA } : {}),
       ...quien(s.user),
       monto: null,
       fecha: iso(s.createdAt),

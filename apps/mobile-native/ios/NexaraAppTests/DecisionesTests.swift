@@ -445,6 +445,11 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte")
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         XCTAssertEqual(DecisionesRules.lineaCorta(fila), "Persona Uno · $1,800.00 · Viáticos")
+        // La alerta va aparte y no se repite en el detalle.
+        XCTAssertEqual(ElementoDecision.sinAlerta("Ocupado: lo tiene Ana · 27 dic", "Ocupado: lo tiene Ana"), "27 dic")
+        XCTAssertEqual(ElementoDecision.sinAlerta("10 ene · Sin turno · Cita", "Sin turno"), "10 ene · Cita")
+        XCTAssertEqual(ElementoDecision.sinAlerta("Sin turno", "Sin turno"), "")
+        XCTAssertEqual(ElementoDecision.sinAlerta("27 dic", nil), "27 dic")
         XCTAssertEqual(DecisionesRules.grupoCorto("Solicitudes de RH"), "Solicitudes de RH")
         // El segundo golpe de un doble toque no deshace.
         XCTAssertFalse(DecisionesRules.yaSePuedeDeshacer(0.59))

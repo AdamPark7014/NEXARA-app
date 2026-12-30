@@ -447,6 +447,8 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
     var confirmar: String?
     /// La foto del ticket de un gasto: se mira antes de aprobar.
     var comprobante: String?
+    /// Lo que cambia la decisión («Ocupado: lo tiene Ana»): va aparte y en ámbar, ya fuera de `detalle`.
+    var alerta: String?
 
     init(
         id: Int = 0,
@@ -459,7 +461,8 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         aprobable: Bool = false,
         motivoNo: String? = nil,
         confirmar: String? = nil,
-        comprobante: String? = nil
+        comprobante: String? = nil,
+        alerta: String? = nil
     ) {
         self.id = id
         self.titulo = titulo
@@ -472,10 +475,20 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         self.motivoNo = motivoNo
         self.confirmar = confirmar
         self.comprobante = comprobante
+        self.alerta = alerta
+    }
+
+    /// El detalle sin la alerta que ya se enseña aparte: la API la manda en los dos para las versiones que no la leen.
+    static func sinAlerta(_ detalle: String, _ alerta: String?) -> String {
+        guard let alerta, !alerta.isEmpty else { return detalle }
+        if detalle == alerta { return "" }
+        if detalle.hasPrefix(alerta + " · ") { return String(detalle.dropFirst(alerta.count + 3)) }
+        guard let r = detalle.range(of: " · " + alerta) else { return detalle }
+        return detalle.replacingCharacters(in: r, with: "")
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar, comprobante
+        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar, comprobante, alerta
     }
 
     init(from decoder: Decoder) throws {
@@ -485,7 +498,9 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         }
         self.id = id
         titulo = (try? c.decode(String.self, forKey: .titulo)) ?? ""
-        detalle = (try? c.decode(String.self, forKey: .detalle)) ?? ""
+        let aviso = (try? c.decode(String.self, forKey: .alerta)).flatMap { $0.isEmpty ? nil : $0 }
+        alerta = aviso
+        detalle = Self.sinAlerta((try? c.decode(String.self, forKey: .detalle)) ?? "", aviso)
         persona = try? c.decode(String.self, forKey: .persona)
         montoCentavos = DineroApi.centavos(c.wfTexto(.monto))
         fecha = try? c.decode(String.self, forKey: .fecha)

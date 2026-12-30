@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionDe, leerDecisiones, rutaDecision, type ComoSeDecide, type GrupoDecision } from "./decisiones";
+import { accionDe, leerDecisiones, rutaDecision, sinAlerta, type ComoSeDecide, type GrupoDecision } from "./decisiones";
 import { armarBandeja, gruposDeDecision, juntarBandeja } from "./bandeja";
 
 const VIATICOS: ComoSeDecide = {
@@ -58,6 +58,13 @@ describe("Lo que me toca decidir", () => {
     expect(juntarBandeja({ grupos: [grupo("gastos", 1)] }, deModulos).map((g) => g.clave)).toEqual(["gastos", "evidencias", "viaticos", "solicitudes"]);
     expect(juntarBandeja(null, deModulos)).toHaveLength(3);
     expect(leerDecisiones(null)).toEqual({ grupos: [], cubre: [] });
+  });
+
+  it("la alerta va aparte y no se repite en el detalle", () => {
+    expect(sinAlerta("Ocupado: lo tiene Ana · 27 dic", "Ocupado: lo tiene Ana")).toBe("27 dic");
+    expect(sinAlerta("10 ene · Sin turno · Cita", "Sin turno")).toBe("10 ene · Cita");
+    expect(sinAlerta("Sin turno", "Sin turno")).toBe("");
+    expect(sinAlerta("27 dic", null)).toBe("27 dic");
   });
 
   it("de la lista de viáticos solo cuentan los que esta persona firma ahora", () => {

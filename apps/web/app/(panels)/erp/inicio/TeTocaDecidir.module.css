@@ -83,6 +83,12 @@ button.todas {
   color: var(--ui-fg-3);
 }
 
+.alerta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-warning-text);
+}
+
 .botones {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);

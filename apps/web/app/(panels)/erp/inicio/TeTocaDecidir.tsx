@@ -228,6 +228,7 @@ export default function TeTocaDecidir({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {primera.alerta ? <span className={s.alerta}>{primera.alerta}</span> : null}
           </div>
         </div>
         {seDecideAqui(primera) ? (

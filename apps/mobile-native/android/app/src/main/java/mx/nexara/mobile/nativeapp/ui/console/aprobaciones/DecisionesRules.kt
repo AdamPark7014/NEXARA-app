@@ -131,6 +131,8 @@ object DecisionesRules {
         val grupo: String = clave.tituloPorOmision,
         /** La foto del ticket: se mira antes de aprobar. */
         val comprobante: String? = null,
+        /** Lo que cambia la decisión («Ocupado: lo tiene Ana»): va aparte y en ámbar, ya fuera de [detalle]. */
+        val alerta: String? = null,
     ) {
         val llave: String get() = "$claveApi:$id"
 
@@ -181,7 +183,7 @@ object DecisionesRules {
             clave = clave,
             id = id,
             titulo = e.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: "Solicitud $id",
-            detalle = e.detalle?.trim().orEmpty(),
+            detalle = sinAlerta(e.detalle?.trim().orEmpty(), e.alerta),
             persona = e.persona?.trim()?.takeIf { it.isNotEmpty() },
             montoCentavos = AprobacionesRules.centavos(e.monto),
             fecha = e.fecha?.takeIf { it.isNotBlank() },
@@ -194,7 +196,18 @@ object DecisionesRules {
             claveApi = claveApi,
             grupo = titulo,
             comprobante = e.comprobante?.trim()?.takeIf { it.isNotEmpty() },
+            alerta = e.alerta?.trim()?.takeIf { it.isNotEmpty() },
         )
+    }
+
+    /** El detalle sin la alerta que ya se enseña aparte: la API la manda en los dos para las versiones que no la leen. */
+    fun sinAlerta(detalle: String, alerta: String?): String {
+        val quitar = alerta?.trim()?.takeIf { it.isNotEmpty() } ?: return detalle
+        return when {
+            detalle == quitar -> ""
+            detalle.startsWith("$quitar · ") -> detalle.removePrefix("$quitar · ")
+            else -> detalle.replaceFirst(" · $quitar", "")
+        }
     }
 
     /**

@@ -30,6 +30,7 @@ import {
   COMO_SE_DECIDE,
   diasDePrestamo,
   horarioDeVehiculo,
+  salidaVencida,
   juntar,
   paraQueTrabajo,
   deBajas,
@@ -66,6 +67,8 @@ export type ElementoDecision = {
   id: number;
   titulo: string;
   detalle: string;
+  /** Lo que cambia la decisión (ocupado, ya pasó, fin de semana sin turno). También va dentro de `detalle`, para las apps que no la leen. */
+  alerta?: string;
   /** Quién lo pidió. */
   persona: string | null;
   /** Su foto, si tiene. */
@@ -597,6 +600,8 @@ export class DecisionesService {
     const vehiculosMios: any[] = [];
     for (const v of vehiculos) if (await this.vehiculoEsMio(v, actor, tenantId)) vehiculosMios.push(v);
     await this.conDisponibilidad(vehiculosMios, empresa);
+    const ahora = new Date();
+    for (const v of vehiculosMios) v.vencida = salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, ahora);
 
     return { ...armarDecisiones({ actor, gastos, vehiculos: vehiculosMios, herramientas, cotizaciones, extras }), cubre: CUBRE };
   }
@@ -653,7 +658,8 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
       // El choque va primero: es lo único que cambia la decisión.
-      detalle: juntar(v.choque, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.libre),
+      detalle: juntar(v.choque ?? v.vencida, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.libre),
+      ...(v.choque || v.vencida ? { alerta: v.choque ?? v.vencida } : {}),
       ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,

@@ -216,6 +216,7 @@ export default function BandejaUnica({
                       {/* «Permiso · Ana Solís» ya dice quién. */}
                       {[e.persona && !e.titulo.includes(e.persona) ? e.persona : null, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
                     </span>
+                    {e.alerta ? <span className={s.renglonAlerta}>{e.alerta}</span> : null}
                     {e.motivoNo ? <span className={s.renglonDetalle}>{e.motivoNo}</span> : null}
                   </div>
                   <div className={s.renglonBotones}>

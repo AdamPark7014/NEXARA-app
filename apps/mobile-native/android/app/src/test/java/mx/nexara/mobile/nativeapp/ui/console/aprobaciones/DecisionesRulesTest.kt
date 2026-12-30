@@ -416,6 +416,11 @@ class DecisionesRulesTest {
         val vehiculo = e.copy(montoCentavos = null, detalle = "27 dic 09:00 a 18:00 · Plantel Norte · Entregar equipo")
         assertEquals("Persona Uno · 27 dic 09:00 a 18:00 · Plantel Norte", DecisionesRules.lineaCorta(vehiculo))
         assertEquals("Persona Uno · Viáticos", DecisionesRules.lineaCorta(vehiculo.copy(detalle = "")))
+        // La alerta va aparte y no se repite en el detalle.
+        assertEquals("27 dic", DecisionesRules.sinAlerta("Ocupado: lo tiene Ana · 27 dic", "Ocupado: lo tiene Ana"))
+        assertEquals("10 ene · Cita", DecisionesRules.sinAlerta("10 ene · Sin turno · Cita", "Sin turno"))
+        assertEquals("", DecisionesRules.sinAlerta("Sin turno", "Sin turno"))
+        assertEquals("27 dic", DecisionesRules.sinAlerta("27 dic", null))
         assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
         assertEquals("Aprobaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))

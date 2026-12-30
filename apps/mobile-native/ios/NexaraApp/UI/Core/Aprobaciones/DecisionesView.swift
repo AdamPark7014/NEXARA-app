@@ -280,6 +280,13 @@ struct RenglonDeDecision: View {
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(abierto ? nil : 6)
                         }
+                        // Lo que cambia la decisión se ve antes de tocar «Aprobar», también en Inicio.
+                        if let alerta = elemento.alerta {
+                            Text(alerta)
+                                .font(NxV2Type.secundarioFuerte)
+                                .foregroundStyle(NxColors.warningText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
                         if esperando {
                             Text(DecisionesRules.seMandaEnseguida)
@@ -413,6 +420,12 @@ struct FilaDeDecision: View {
                         Text(DecisionesRules.sinPartirFechas(secundario))
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let alerta = elemento.alerta {
+                        Text(alerta)
+                            .font(NxV2Type.secundarioFuerte)
+                            .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let motivoNo = botones.motivoNo {
@@ -570,6 +583,12 @@ struct DecisionDetalleView: View {
                             .font(NxFont.fijo(size: 28, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
+                    }
+                    if let alerta = elemento.alerta {
+                        Text(alerta)
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 NxFormGroup {

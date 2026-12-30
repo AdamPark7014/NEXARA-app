@@ -185,7 +185,7 @@ enum DecisionesRules {
 
     /// Lo que lee VoiceOver de un elemento.
     static func etiquetaVoz(_ elemento: ElementoDecision) -> String {
-        [tituloElemento(elemento), lineaSecundaria(elemento), limpio(elemento.motivoNo)]
+        [tituloElemento(elemento), limpio(elemento.alerta), lineaSecundaria(elemento), limpio(elemento.motivoNo)]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: ". ")

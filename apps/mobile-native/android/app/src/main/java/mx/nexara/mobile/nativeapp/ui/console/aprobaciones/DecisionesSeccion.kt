@@ -351,6 +351,7 @@ internal fun DetalleDeDecision(
         elemento.montoCentavos?.let {
             Text(Dinero.pesos(it), style = MaterialTheme.typography.headlineMedium, color = NxTheme.colors.fg)
         }
+        elemento.alerta?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = NxTheme.colors.warningText) }
         NxGrupo {
             val datos = listOfNotNull(
                 elemento.persona?.let { "Lo pide" to it },
