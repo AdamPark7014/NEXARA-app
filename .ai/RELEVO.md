@@ -5,6 +5,9 @@
 
 
 
+- **2026-12-30 21:55 UTC · Teléfono, bloque 19 en curso (claude-code).** SIN DESPLEGAR. Sin migraciones. El 18 cerró en verde (52840658835).
+  - Tema oscuro, las dos apps: la hoja queda más oscura que sus campos y tarjetas (antes al revés, se veían hundidos). iPhone: filo neutro en la hoja.
+  - Botón apagado con letra más tenue, las dos apps. Sin compilar en local: lo comprueba GitHub. Sigue: capturas nuevas y calificación.
 - **2026-12-30 21:50 UTC · claude-code · hilo «Sucursales de Venteks»: la sucursal en las apps sirve en campo.** SIN DESPLEGAR. Sin migraciones.
   - Al tocar una sucursal salen arriba Llamar, WhatsApp y Cómo llegar (solo con el dato; piezas comunes `ContactoBarra` y `NxContactoAcciones`) y «Levantar ticket aquí», con la sucursal ya elegida. No se ofrece si está sin servicio o el cliente está archivado. La hoja se titula «Sucursal».
   - Al buscar una sucursal se quita el nombre del cliente para que quepan más con el teclado abierto.
