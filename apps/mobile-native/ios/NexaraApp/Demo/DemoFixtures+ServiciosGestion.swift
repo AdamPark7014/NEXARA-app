@@ -46,12 +46,20 @@ final class DemoServiciosGestion: @unchecked Sendable {
     /// Una cadena con muchas sucursales inventadas: ahí se ve el buscador por número o nombre y el «Ver más».
     private static func cadena(cuantas: Int) -> [DemoJSON] {
         let lugares = ["Estación Sur", "Mercado Norte", "Plaza Álamo", "Avenida Central", "Barrio Nuevo", "Colonia Jardín"]
-        return (0..<cuantas).map { i in
-            [
-                "id": 6300 + i, "clave": String(1000 + i * 7), "nombre": "\(lugares[i % lugares.count]) \(i + 1)",
-                "direccion": "Calle \(i + 1) núm. \(i * 3 + 10)", "ciudad": i % 2 == 0 ? "Tlaxcala" : "Puebla", "activa": i != 7, "abiertos": 0, "tickets": 0,
-            ] as DemoJSON
+        var filas: [DemoJSON] = []
+        for i in 0..<cuantas {
+            var fila = DemoJSON()
+            fila["id"] = 6300 + i
+            fila["clave"] = String(1000 + i * 7)
+            fila["nombre"] = "\(lugares[i % lugares.count]) \(i + 1)"
+            fila["direccion"] = "Calle \(i + 1) núm. \(i * 3 + 10)"
+            fila["ciudad"] = i % 2 == 0 ? "Tlaxcala" : "Puebla"
+            fila["activa"] = i != 7
+            fila["abiertos"] = 0
+            fila["tickets"] = 0
+            filas.append(fila)
         }
+        return filas
     }
 }
 
