@@ -1,4 +1,5 @@
 Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
 Toca un módulo para marcarlo o quitarlo. Máximo 4 favoritos.
 Todos
 Cotizaciones, favorito
@@ -49,8 +50,8 @@ Cotizaciones, favorito
 Cotizaciones
 Propuestas y su aprobación
 Módulos
-Notificaciones, 6 sin leer
-6
+Notificaciones, 19 sin leer
+19
 Mi perfil
 Inicio
 Inicio

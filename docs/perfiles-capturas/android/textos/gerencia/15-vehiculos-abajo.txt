@@ -1,10 +1,12 @@
+Periodo anterior
 Prestados y apartados
+Asignar
 Nissan NP300 blanca
-Ana Solís · sale hoy, 03:49
+Ana Solís · sale hoy, 07:55
 Por recoger
 Toda la flotilla
-2 de 3 libres ahora
-Chevrolet Tornado · Toyota Hilux gris
+1 de 3 libre ahora
+Toyota Hilux gris · 1 pedida
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Revisión de vehículos
@@ -20,7 +22,6 @@ Falta subir su manual.
 Toyota Hilux gris: sin ficha
 Falta subir su manual.
 Flotilla
-3 en total, 0 afuera
 Volver
 Vehículos
 Agregar

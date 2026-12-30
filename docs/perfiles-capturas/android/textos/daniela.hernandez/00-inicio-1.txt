@@ -1,3 +1,6 @@
+Iniciar
+Accesos rápidos
+Editar
 Cotizar
 Cotizar
 Facturar
@@ -11,8 +14,8 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 03:44, GPS activo, llevas 21 min
-En jornada desde 03:44
+En jornada desde 07:48, GPS activo, llevas 21 min
+En jornada desde 07:48
 GPS activo
 21 min
 hoy
@@ -30,14 +33,8 @@ Cotización Accesos del Plantel Norte de Colegio Montebello
 Mis pendientes
 Anotar
 Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
 Proyectos, 1 en obra
-Proyectos
-1
 Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
 Inicio
 Inicio
 Actividades, 2 sin leer

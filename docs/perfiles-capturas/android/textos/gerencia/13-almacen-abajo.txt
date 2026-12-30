@@ -1,6 +1,7 @@
 Bajo mínimo
 Inventario
 Movimientos
+Producto, clave o código
 Pedir, comprar y más
 Material, órdenes, proveedores y almacenes
 Abrir

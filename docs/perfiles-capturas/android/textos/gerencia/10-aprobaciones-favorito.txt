@@ -6,7 +6,7 @@ Aprobar Papelería
 Aprobar
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 03:49 a 08:43 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 30 dic 07:55 a 12:49 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
 La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -24,6 +24,7 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Requisiciones por aprobar · 1
+REQ-000001 · Cable para Plantel Norte
 Volver
 Aprobaciones
 Inicio

@@ -1,7 +1,7 @@
 Resumen
 Reglas
 Empresa
-Actualizado 30 dic, 04:08
+Actualizado 30 dic, 08:11
 temas por corregir: 5
 5
 temas por corregir
@@ -19,6 +19,7 @@ Por revisar · Actividades
 Por revisar · Actividades
 1 cliente comercial sin su cliente de operación
 Por revisar · Ventas
+Datos que Nexara encontró mal.
 Volver
 Centro de control
 Inicio

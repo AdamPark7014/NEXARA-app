@@ -1,7 +1,5 @@
 Bajo mínimo
 Inventario
-Pedir compra
-Te avisamos cuando se apruebe
 Mis pedidos
 1 por aprobar
 Buscar por producto, clave o almacén
@@ -20,6 +18,7 @@ Pedir, asignar, entregar y comprobar
 Lotes y caducidad
 Nueva orden de compra
 Con proveedor y precios
+Comparar proveedores
 Volver
 Almacén
 Inicio

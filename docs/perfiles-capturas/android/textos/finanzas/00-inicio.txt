@@ -4,7 +4,7 @@ Notificaciones, 1 sin leer
 1
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 06:43
+Entrega hoy 10:49
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -30,9 +30,11 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 03:43, GPS activo, llevas 26 min
-En jornada desde 03:43
-26 min
+En jornada desde 07:49, GPS activo, llevas 23 min
+En jornada desde 07:49
+GPS activo
+23 min
+hoy
 Inicio
 Inicio
 Actividades, 1 sin leer

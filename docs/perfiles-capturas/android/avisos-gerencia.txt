@@ -72,8 +72,8 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     52 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-     33 403 GET /api/gps/team · usuario 24 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     50 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+     20 403 GET /api/gps/team · usuario 24 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/users/assignable · usuario 24 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
       1 403 GET /api/users · usuario 24 · No tienes permisos para esta acción
       1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción

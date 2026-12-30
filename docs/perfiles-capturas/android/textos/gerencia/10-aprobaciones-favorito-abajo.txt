@@ -1,4 +1,3 @@
-Herramienta por aprobar · 1
 Escalera de tijera
 Pablo Nieto · 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
@@ -24,6 +23,9 @@ Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Evidencias que revisa otro jefe
 Las aprueba su jefe. Si no está, puedes hacerlo tú.
+Instalar 4 cámaras en el acceso
+La aprueba Diego Santillán
+Pablo Nieto · enviada hace 14 min
 Volver
 Aprobaciones
 Inicio
