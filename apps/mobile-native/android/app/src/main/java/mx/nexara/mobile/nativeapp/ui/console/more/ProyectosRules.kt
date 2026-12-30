@@ -277,7 +277,7 @@ object ProyectosRules {
         val faltan = loQueFalta(proyecto)
         val salud = saludDe(proyecto)
         val conPlazo = (proyecto.resumen?.diasDeRetraso ?: 0) <= 0 && salud != Salud.TERMINADO && salud != Salud.CANCELADO
-        return listOfNotNull(faltan, plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) && !(salud == Salud.INCOMPLETO && it == proyecto.resumen?.motivo?.trim()) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
+        return listOfNotNull(faltan, plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) && !((salud == Salud.INCOMPLETO || salud == Salud.SIN_PLAN) && it == proyecto.resumen?.motivo?.trim()) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
     }
 
     /** «alcance, cronograma y 6 más»: el chip dice cuántos datos faltan; aquí, cuáles. Con uno solo ya lo dice el chip. */

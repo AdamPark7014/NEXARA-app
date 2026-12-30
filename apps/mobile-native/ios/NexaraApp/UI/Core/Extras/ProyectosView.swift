@@ -574,7 +574,7 @@ enum ProyectosRules {
         let cerrado = s == .terminado || s == .cancelado
         var partes: [String] = [loQueFalta(proyecto)].compactMap { $0 }
         let plazo = plazoTexto(proyecto)
-        let yaEnElChip = plazo == etiquetaChip(proyecto) || (s == .incompleto && plazo == proyecto.resumen?.motivo)
+        let yaEnElChip = plazo == etiquetaChip(proyecto) || ((s == .incompleto || s == .sinPlan) && plazo == proyecto.resumen?.motivo)
         if !retrasado && !cerrado && !yaEnElChip { partes.append(plazo) }
         if let hito = proximoHitoTexto(proyecto) { partes.append(hito) }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
