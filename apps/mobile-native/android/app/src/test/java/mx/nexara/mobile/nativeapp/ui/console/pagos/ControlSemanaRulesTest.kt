@@ -43,20 +43,20 @@ class ControlSemanaRulesTest {
     @Test
     fun `una falta sin decidir no se da por falta y un festivo se dice`() {
         val martes = DiaControlDto("2026-12-22", lugar = "Falta", falta = true, porDecidir = true)
-        assertEquals("Mar por decidir", ControlSemanaRules.resumenPersona(FilaControlDto(1, "Ana", dias = listOf(martes), faltas = 1)))
+        assertEquals("Sin checada mar, por decidir", ControlSemanaRules.resumenPersona(FilaControlDto(1, "Ana", dias = listOf(martes), faltas = 1)))
         assertEquals("Por decidir", ControlSemanaRules.lugar(martes))
-        assertEquals("Sin registro · se decide en Aprobaciones", ControlSemanaRules.detalleDia(martes))
+        assertEquals("Sin checada · RH decide si es falta", ControlSemanaRules.detalleDia(martes))
         val lunes = DiaControlDto("2026-12-21", lugar = "Falta", falta = true)
         val fila = FilaControlDto(1, "Ana", dias = listOf(lunes, martes), faltas = 2)
-        assertEquals("Faltó lun · mar por decidir", ControlSemanaRules.resumenPersona(fila))
+        assertEquals("Faltó lun · sin checada mar, por decidir", ControlSemanaRules.resumenPersona(fila))
         assertTrue(ControlSemanaRules.textoCierre(listOf(fila)).startsWith("Hay 1 falta por decidir."))
         // Arriba tampoco: se cuenta aparte y en su propio grupo.
         val soloMartes = FilaControlDto(2, "Eva", dias = listOf(martes), faltas = 1)
         assertEquals("2 personas · 1 falta · 2 por decidir", ControlSemanaRules.resumenEquipo(listOf(fila, soloMartes)))
         assertEquals("1 persona · 1 por decidir", ControlSemanaRules.resumenEquipo(listOf(soloMartes)))
         assertEquals(
-            listOf("Con faltas" to listOf(1L), "Por decidir" to listOf(2L), "Sin faltas" to listOf(3L)),
-            ControlSemanaRules.porFaltas(listOf(FilaControlDto(3, "Luis", faltas = 0), soloMartes, fila)).map { (t, f) -> t to f.map { it.userId } },
+            listOf("Con faltas" to listOf(1L), "Por decidir" to listOf(2L), "Sin faltas" to listOf(3L), "No checan entrada" to listOf(4L)),
+            ControlSemanaRules.porFaltas(listOf(FilaControlDto(4, "Tere", faltas = 0, noRegistraEntrada = true), FilaControlDto(3, "Luis", faltas = 0), soloMartes, fila)).map { (t, f) -> t to f.map { it.userId } },
         )
         val navidad = DiaControlDto("2026-12-25", lugar = "Descanso", festivo = FestivoDelDiaDto("Navidad"))
         assertEquals("Festivo", ControlSemanaRules.lugar(navidad))

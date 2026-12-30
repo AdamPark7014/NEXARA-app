@@ -41,7 +41,7 @@ object ControlSemanaRules {
             // «Sin registro» en su descanso sonaba a que le faltaba algo.
             d.entrada.isNullOrBlank() && d.lugar == "Descanso" && d.falta != true ->
                 d.festivo?.let { f -> "Festivo" + (f.nombre?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "") } ?: "No le tocaba trabajar"
-            d.entrada.isNullOrBlank() && d.porDecidir == true -> "Sin registro · se decide en Aprobaciones"
+            d.entrada.isNullOrBlank() && d.porDecidir == true -> "Sin checada · RH decide si es falta"
             d.entrada.isNullOrBlank() -> "Sin registro"
             d.salida.isNullOrBlank() -> "Entró ${d.entrada}, sin salida"
             else -> "${d.entrada} a ${d.salida} · ${tiempo(d.horas)}"
@@ -89,7 +89,9 @@ object ControlSemanaRules {
     fun porFaltas(filas: List<FilaControlDto>): List<Pair<String, List<FilaControlDto>>> {
         val (conFalta, resto) = filas.partition { (it.faltas ?: 0) > sinDecidir(it) }
         val (porDecidir, sinFalta) = resto.partition { sinDecidir(it) > 0 }
-        return listOf("Con faltas" to conFalta, "Por decidir" to porDecidir, "Sin faltas" to sinFalta).filter { it.second.isNotEmpty() }
+        // Quien no checa entrada no «cumplió sin faltas»: no hay con qué saberlo.
+        val (noChecan, cumplieron) = sinFalta.partition { it.noRegistraEntrada == true }
+        return listOf("Con faltas" to conFalta, "Por decidir" to porDecidir, "Sin faltas" to cumplieron, "No checan entrada" to noChecan).filter { it.second.isNotEmpty() }
     }
 
     /** Lo que se lee a la derecha del día. Una falta sin decidir todavía no es falta. */
@@ -99,7 +101,7 @@ object ControlSemanaRules {
         else -> d.lugar ?: "Sin dato"
     }
 
-    /** «Faltó lun y mié · mar por decidir»: qué días, que es lo que RH corrige. Null si no vienen los días o son más de cinco. */
+    /** «Faltó lun y mié · sin checada mar, por decidir»: qué días, que es lo que RH corrige. Null si no vienen los días o son más de cinco. */
     fun diasDeFalta(f: FilaControlDto): String? {
         val dias = f.dias.orEmpty().filter { it.falta == true }.mapNotNull { d ->
             runCatching { java.time.LocalDate.parse(d.fecha.orEmpty().take(10)) }.getOrNull()?.let { SEMANA[it.dayOfWeek.value - 1] to (d.porDecidir == true) }
@@ -108,7 +110,7 @@ object ControlSemanaRules {
         val (sinDecidir, decididas) = dias.partition { it.second }
         return listOfNotNull(
             decididas.takeIf { it.isNotEmpty() }?.let { "Faltó " + enLista(it.map { d -> d.first }) },
-            sinDecidir.takeIf { it.isNotEmpty() }?.let { enLista(it.map { d -> d.first }) + " por decidir" },
+            sinDecidir.takeIf { it.isNotEmpty() }?.let { "sin checada " + enLista(it.map { d -> d.first }) + ", por decidir" },
         ).joinToString(" · ").replaceFirstChar { it.uppercase() }
     }
 

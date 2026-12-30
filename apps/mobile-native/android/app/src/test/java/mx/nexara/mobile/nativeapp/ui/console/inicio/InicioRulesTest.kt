@@ -139,6 +139,10 @@ class InicioRulesTest {
         assertEquals(3L, InicioRules.aviso(listOf(atrasada), miId = 5L)?.activityId)
         // La que va tarde es la «de ahora» si nada está empezado: el aviso la nombraba y arriba salía otra.
         assertEquals(3L, InicioRules.actividadActual(listOf(act(7), atrasada))?.id)
+        // La que vence a las 16:45 va antes que la de las 18:15.
+        val porVencer = act(8, semaforo = "amarillo")
+        assertEquals(8L, InicioRules.actividadActual(listOf(act(7), porVencer))?.id)
+        assertEquals(3L, InicioRules.actividadActual(listOf(porVencer, atrasada))?.id)
         // Pausada por mí mismo no es aviso.
         assertNull(InicioRules.aviso(listOf(act(4, enPausa = true, estatus = "En Proceso", pausaTipo = "PAUSA", pausadaPor = MyActivityRefDto(5L, "Yo"))), miId = 5L))
         assertNull(InicioRules.aviso(emptyList(), miId = 5L))

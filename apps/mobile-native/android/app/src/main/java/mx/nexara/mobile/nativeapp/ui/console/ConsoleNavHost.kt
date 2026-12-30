@@ -907,6 +907,7 @@ fun ConsoleNavHost(
                 } else {
                     null
                 },
+                onOpenIncidencia = { id -> navController.navigate(ConsoleRoutes.incidencias("todas", id)) { launchSingleTop = true } },
                 onOpenPagos = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
                     { navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }
                 } else {
@@ -1344,6 +1345,7 @@ fun ConsoleNavHost(
                                 } else {
                                     null
                                 },
+                                onOpenIncidencia = { id -> navController.navigate(ConsoleRoutes.incidencias("todas", id)) { launchSingleTop = true } },
                                 onDecidida = alDecidir,
                             )
                             // Lo propio, como en el teléfono: el saludo decía «Todo va en orden» con trabajo sin empezar.

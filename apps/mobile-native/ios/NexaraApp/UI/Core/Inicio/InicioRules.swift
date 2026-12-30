@@ -68,14 +68,15 @@ enum InicioRules {
     }
 
     /// La actividad «de ahora»: la que tiene el reloj corriendo; si no, la que
-    /// está en pausa; si no, la primera ya empezada; si no, la que ya va tarde; si no, la #1 de la cola (el
+    /// está en pausa; si no, la primera ya empezada; si no, la que ya va tarde; si no, la que está por vencer; si no, la #1 de la cola (el
     /// orden de `me/activities` ya es el orden de trabajo). Las ya enviadas a revisión
     /// no estorban: solo son «ahora» si no queda otra.
     static func actual(_ open: [MyActivityItem]) -> MyActivityItem? {
         if let a = open.first(where: { $0.enCurso == true }) { return a }
         if let a = open.first(where: { $0.enPausa == true }) { return a }
         let porHacer = open.filter { !yaEnviada($0) }
-        return porHacer.first(where: { empezada($0) }) ?? porHacer.first(where: { atrasada($0) }) ?? porHacer.first ?? open.first
+        return porHacer.first(where: { empezada($0) }) ?? porHacer.first(where: { atrasada($0) })
+            ?? porHacer.first(where: { porVencer($0) }) ?? porHacer.first ?? open.first
     }
 
     /// Dirección ve el tablero del equipo; si además tiene una actividad suya, se le dice en un renglón (salía solo en Actividades).
@@ -93,6 +94,11 @@ enum InicioRules {
     /// Pasó su fecha límite y sigue abierta.
     static func atrasada(_ a: MyActivityItem) -> Bool {
         (a.semaforo ?? "").trimmingCharacters(in: .whitespaces).lowercased() == ActividadesSemaforo.rojo && !SesionActividad.cerrada(a.estatus)
+    }
+
+    /// Le queda poco para su hora: va antes que otra con tiempo de sobra.
+    static func porVencer(_ a: MyActivityItem) -> Bool {
+        (a.semaforo ?? "").trimmingCharacters(in: .whitespaces).lowercased() == ActividadesSemaforo.amarillo && !SesionActividad.cerrada(a.estatus)
     }
 
     /// Lo que sigue después de `actual`, en el orden de la cola y sin las ya enviadas (esperan a su jefe, no a la persona), como mucho `max`.

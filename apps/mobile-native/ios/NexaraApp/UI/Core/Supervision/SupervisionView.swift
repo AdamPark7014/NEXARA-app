@@ -217,7 +217,7 @@ struct SupervisionView: View {
         if let equipo = modelo.equipo {
             let mandadas = plan?.estado == "DEVUELTO" ? [] : (plan?.renglones ?? [])
             let gente = SupervisionReglas.gente(equipo, mandadas + modelo.mias)
-            if !gente.isEmpty {
+            if !gente.isEmpty, !SupervisionReglas.sobraLaLista(gente, yo: modelo.yo) {
                 NxFormGroup(header: SupervisionReglas.titulo(deGente: gente, yo: modelo.yo), footer: SupervisionReglas.pie(deGente: gente, yo: modelo.yo)) {
                     ForEach(Array(gente.enumerated()), id: \.element.id) { i, g in
                         if i > 0 { NxInsetDivider() }

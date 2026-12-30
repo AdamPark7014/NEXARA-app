@@ -76,13 +76,17 @@ object InicioRules {
     fun atrasada(a: MyActivityItemDto): Boolean =
         a.semaforo?.trim()?.lowercase() == ActivitySemaforo.ROJO && !SesionActividadRules.cerrada(a.estatus)
 
+    /** Le queda poco para su hora: va antes que otra con tiempo de sobra. */
+    fun porVencer(a: MyActivityItemDto): Boolean =
+        a.semaforo?.trim()?.lowercase() == ActivitySemaforo.AMARILLO && !SesionActividadRules.cerrada(a.estatus)
+
     /** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
     fun yaEnviada(a: MyActivityItemDto): Boolean =
         a.evidenceStatus == CoreActivityRules.STEP_COMPLETED && !a.estatus.orEmpty().contains("rechazada", ignoreCase = true)
 
     /**
      * La actividad «de ahora»: la que tiene el reloj corriendo; si no, la que
-     * está en pausa; si no, la primera ya empezada; si no, la que ya va tarde; si no, la #1 de la cola (el
+     * está en pausa; si no, la primera ya empezada; si no, la que ya va tarde; si no, la que está por vencer; si no, la #1 de la cola (el
      * orden de `me/activities` ya es el orden de trabajo). Las ya enviadas a revisión
      * no estorban: solo son «ahora» si no queda otra.
      */
@@ -92,7 +96,7 @@ object InicioRules {
         open.firstOrNull { it.enPausa == true }?.let { return it }
         val porHacer = open.filterNot(::yaEnviada)
         porHacer.firstOrNull { empezada(it) }?.let { return it }
-        return porHacer.firstOrNull(::atrasada) ?: porHacer.firstOrNull() ?: open.first()
+        return porHacer.firstOrNull(::atrasada) ?: porHacer.firstOrNull(::porVencer) ?: porHacer.firstOrNull() ?: open.first()
     }
 
     /** Lo que sigue después de [actual], en el orden de la cola y sin las ya enviadas (esperan a su jefe, no a la persona), como mucho [max]. */

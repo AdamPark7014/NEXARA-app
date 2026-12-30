@@ -37,7 +37,7 @@ enum ControlSemanaReglas {
                 base = "No le tocaba trabajar"
             }
         } else if entrada.isEmpty, d.porDecidir == true {
-            base = "Sin registro · se decide en Aprobaciones"
+            base = "Sin checada · RH decide si es falta"
         } else if entrada.isEmpty {
             base = "Sin registro"
         } else if salida.isEmpty {
@@ -84,8 +84,10 @@ enum ControlSemanaReglas {
         let conFalta = filas.filter { ($0.faltas ?? 0) > sinDecidir($0) }
         let resto = filas.filter { ($0.faltas ?? 0) <= sinDecidir($0) }
         let porDecidir = resto.filter { sinDecidir($0) > 0 }
-        let sinFalta = resto.filter { sinDecidir($0) == 0 }
-        let todos: [(titulo: String, filas: [FilaControl])] = [("Con faltas", conFalta), ("Por decidir", porDecidir), ("Sin faltas", sinFalta)]
+        // Quien no checa entrada no «cumplió sin faltas»: no hay con qué saberlo.
+        let sinFalta = resto.filter { sinDecidir($0) == 0 && $0.noRegistraEntrada != true }
+        let noChecan = resto.filter { sinDecidir($0) == 0 && $0.noRegistraEntrada == true }
+        let todos: [(titulo: String, filas: [FilaControl])] = [("Con faltas", conFalta), ("Por decidir", porDecidir), ("Sin faltas", sinFalta), ("No checan entrada", noChecan)]
         return todos.filter { !$0.filas.isEmpty }
     }
 
@@ -96,7 +98,7 @@ enum ControlSemanaReglas {
         return d.lugar ?? "Sin dato"
     }
 
-    /// «Faltó lun y mié · mar por decidir»: qué días, que es lo que RH corrige. nil si no vienen los días o son más de cinco.
+    /// «Faltó lun y mié · sin checada mar, por decidir»: qué días, que es lo que RH corrige. nil si no vienen los días o son más de cinco.
     static func diasDeFalta(_ f: FilaControl) -> String? {
         let lector = DateFormatter()
         lector.locale = Locale(identifier: "en_US_POSIX")
@@ -114,7 +116,7 @@ enum ControlSemanaReglas {
         let sinDecidir = dias.filter(\.porDecidir).map(\.dia)
         var partes: [String] = []
         if !decididas.isEmpty { partes.append("Faltó " + enLista(decididas)) }
-        if !sinDecidir.isEmpty { partes.append(enLista(sinDecidir) + " por decidir") }
+        if !sinDecidir.isEmpty { partes.append("sin checada " + enLista(sinDecidir) + ", por decidir") }
         let texto = partes.joined(separator: " · ")
         return texto.prefix(1).uppercased() + texto.dropFirst()
     }

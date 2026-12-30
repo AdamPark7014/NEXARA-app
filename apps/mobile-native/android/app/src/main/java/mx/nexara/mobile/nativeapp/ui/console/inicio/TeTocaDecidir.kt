@@ -443,7 +443,10 @@ internal fun revisarDecision(
     onOpenActivity: (Long, String?) -> Unit,
     onOpenCotizacion: ((Long) -> Unit)?,
     onOpenAprobaciones: (() -> Unit)?,
+    onOpenIncidencia: ((Long) -> Unit)? = null,
 ) {
+    // La incidencia se decide en su hoja: pasar antes por Aprobaciones era un rodeo.
+    if (e.clave == DecisionesRules.Clave.INCIDENCIAS && onOpenIncidencia != null) return onOpenIncidencia(e.id)
     when (DecisionesRules.destino(e.clave)) {
         DecisionesRules.Destino.COTIZACION -> onOpenCotizacion?.invoke(e.id)
         DecisionesRules.Destino.EVIDENCIA -> onOpenActivity(e.id, ActividadesUx.TAB_EVIDENCIAS)
@@ -460,6 +463,7 @@ internal fun TeTocaDecidirSuelta(
     onOpenAprobaciones: (() -> Unit)?,
     /** Solo lo de un módulo (los préstamos, en Vehículos); `null` = todo. */
     solo: DecisionesRules.Clave? = null,
+    onOpenIncidencia: ((Long) -> Unit)? = null,
     onDecidida: () -> Unit = {},
 ) {
     val vm: TeTocaDecidirViewModel = viewModel()
@@ -473,7 +477,7 @@ internal fun TeTocaDecidirSuelta(
         vm = vm,
         sin = remember(solo) { if (solo == null) emptySet() else DecisionesRules.Clave.entries.filterTo(mutableSetOf()) { it != solo } },
         abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
-        onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
+        onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones, onOpenIncidencia) },
         onDecidida = onDecidida,
     )
 }

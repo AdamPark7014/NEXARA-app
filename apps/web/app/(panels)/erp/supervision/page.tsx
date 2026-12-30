@@ -49,7 +49,7 @@ import MiPlan from "./_piezas/MiPlan";
 import PegarPlan from "./_piezas/PegarPlan";
 import PlanRecibido from "./_piezas/PlanRecibido";
 import PorMandar from "./_piezas/PorMandar";
-import TuGente from "./_piezas/TuGente";
+import TuGente, { sobraLaLista } from "./_piezas/TuGente";
 import s from "./_piezas/supervision.module.css";
 
 type Vista = "plan" | "cierre";
@@ -290,7 +290,7 @@ export default function SupervisionPage() {
   const filasDeMiPlan = [...(propio && propio.estado !== "DEVUELTO" ? propio.renglones.map((r) => borradorDe(r, true)) : []), ...mias];
   const panelPlan = delDia?.puedeCerrar ? (
     cierrePanel
-  ) : delDia?.puedeEnviar && equipo ? (
+  ) : delDia?.puedeEnviar && equipo && !sobraLaLista(equipo, filasDeMiPlan, yo) ? (
     <TuGente datos={equipo} filas={filasDeMiPlan} fecha={fecha} yo={yo} onPlanear={setPlanear} />
   ) : null;
 

@@ -219,6 +219,11 @@ struct TeTocaDecidirSeccion: View {
     private func revisar(_ fila: DecisionesRules.Fila) {
         switch DecisionesRules.destino(fila.grupo.clave) {
         case .evidencia: onOpenActivity(fila.elemento.id)
+        // La incidencia se decide en su hoja: pasar antes por Aprobaciones era un rodeo.
+        case .incidencia where fila.grupo.clave == .incidencias:
+            if let destino = DeepLinkParser.parseWebPath("/erp/hr/incidencias?id=\(fila.elemento.id)") {
+                DeepLinkCoordinator.shared.ingest(destination: destino)
+            }
         case .firmas, .incidencia: onOpenAprobaciones?()
         // La cotización la abre la propia fila (`NavigationLink`).
         case .cotizacion, .none: break

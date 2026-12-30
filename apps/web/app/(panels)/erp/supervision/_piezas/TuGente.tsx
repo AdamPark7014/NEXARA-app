@@ -7,6 +7,10 @@ import { diaDe, horaDelDia, horario, type Borrador } from "@/lib/supervision-pla
 import s from "./supervision.module.css";
 
 /** A quién le falta algo ese día: primero quien no tiene nada. */
+/** Sin nadie a cargo y sin nada ese día, la lista repetía «Tu plan» con «Sin nada todavía». */
+export const sobraLaLista = (datos: EquipoSupervision, filas: { personaId?: number | null }[], yo: number | null | undefined) =>
+  datos.equipo.every((p) => p.id === yo) && !datos.yaTienen.some((t) => t.personaId === yo) && !filas.some((r) => r.personaId === yo);
+
 export default function TuGente({
   datos,
   filas,
@@ -34,14 +38,10 @@ export default function TuGente({
   return (
     <div className={s.panel}>
       <header className={s.texto}>
-        <h2 className={s.titulo}>{soloYo ? "Tu plan" : "Tu gente"} el {diaDe(fecha)}</h2>
-        <p className={s.pista}>
-          {soloYo
-            ? "No tienes gente a cargo. Puedes planear lo tuyo."
-            : libres.length
-              ? `${libres.length} de ${datos.equipo.length} sin nada para ese día`
-              : "Todos tienen algo para ese día"}
-        </p>
+        <h2 className={s.titulo}>{soloYo ? "Lo que ya tienes" : "Tu gente"} el {diaDe(fecha)}</h2>
+        {soloYo ? null : (
+          <p className={s.pista}>{libres.length ? `${libres.length} de ${datos.equipo.length} sin nada para ese día` : "Todos tienen algo para ese día"}</p>
+        )}
       </header>
       <ul className={s.gente}>
         {orden.map(({ p, enPlan, ya }) => (

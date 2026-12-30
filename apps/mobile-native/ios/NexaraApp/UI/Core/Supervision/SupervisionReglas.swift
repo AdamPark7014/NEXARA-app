@@ -327,15 +327,18 @@ enum SupervisionReglas {
     /// Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente.
     static func soloYo(_ gente: [GenteDelDia], yo: Int?) -> Bool { gente.allSatisfy { $0.persona.id == yo } }
 
+    /// La lista sobra si es solo él y no tiene nada: «Tu plan», arriba, ya lo dice.
+    static func sobraLaLista(_ gente: [GenteDelDia], yo: Int?) -> Bool { soloYo(gente, yo: yo) && gente.allSatisfy { $0.libre } }
+
     /// Lo que se pierde al vaciar el borrador: solo lo que no se ha mandado.
     static func avisoDeVaciar(_ n: Int) -> String {
         n == 1 ? "Se quita la actividad que no has mandado." : "Se quitan las \(n) actividades que no has mandado."
     }
 
-    static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Tu plan" : "Tu gente" }
+    static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Lo que ya tienes ese día" : "Tu gente" }
 
     static func pie(deGente gente: [GenteDelDia], yo: Int?) -> String {
-        soloYo(gente, yo: yo) ? "No tienes gente a cargo. Puedes planear lo tuyo." : resumen(deGente: gente)
+        soloYo(gente, yo: yo) ? "" : resumen(deGente: gente)
     }
 
     static func resumen(deGente gente: [GenteDelDia]) -> String {

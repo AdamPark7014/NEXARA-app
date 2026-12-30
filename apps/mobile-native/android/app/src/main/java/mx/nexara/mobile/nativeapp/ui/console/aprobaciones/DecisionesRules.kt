@@ -286,9 +286,13 @@ object DecisionesRules {
      */
     fun motivoNoSeDecide(e: Elemento): String? = when {
         e.aprobable || e.clave == Clave.COTIZACIONES -> null
-        e.clave == Clave.INCIDENCIAS -> e.motivoNo ?: "Se decide en Usuarios, en Incidencias."
+        // «Revisar» la abre ahí mismo: mandar a «Usuarios, en Incidencias» era un segundo camino a lo mismo.
+        e.clave == Clave.INCIDENCIAS -> e.motivoNo
         else -> e.motivoNo ?: NO_SE_DECIDE_AQUI
     }
+
+    /** Una incidencia o un cargo no los pide nadie: son de esa persona. */
+    fun rotuloDePersona(clave: Clave): String = if (clave == Clave.INCIDENCIAS || clave == Clave.CARGOS) "De" else "Lo pide"
 
     /** Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar. */
     fun invitacion(e: Elemento): String = if (e.comprobante != null) "Ver comprobante o rechazar" else "Ver o rechazar"

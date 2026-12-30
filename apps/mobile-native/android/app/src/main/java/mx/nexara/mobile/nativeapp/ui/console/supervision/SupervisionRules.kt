@@ -283,14 +283,17 @@ object SupervisionRules {
     /** Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente. */
     fun soloYo(gente: List<GenteDelDia>, yo: Long?): Boolean = gente.all { it.persona.id == yo }
 
+    /** La lista sobra si es solo él y no tiene nada: «Tu plan», arriba, ya lo dice. */
+    fun sobraLaLista(gente: List<GenteDelDia>, yo: Long?): Boolean = soloYo(gente, yo) && gente.all { it.libre }
+
     /** Lo que se pierde al vaciar el borrador: solo lo que no se ha mandado. */
     fun avisoDeVaciar(n: Int): String =
         if (n == 1) "Se quita la actividad que no has mandado." else "Se quitan las $n actividades que no has mandado."
 
-    fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Tu plan" else "Tu gente"
+    fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Lo que ya tienes ese día" else "Tu gente"
 
     fun pieDeGente(gente: List<GenteDelDia>, yo: Long?): String =
-        if (soloYo(gente, yo)) "No tienes gente a cargo. Puedes planear lo tuyo." else resumenDeGente(gente)
+        if (soloYo(gente, yo)) "" else resumenDeGente(gente)
 
     fun resumenDeGente(gente: List<GenteDelDia>): String {
         val libres = gente.count { it.libre }

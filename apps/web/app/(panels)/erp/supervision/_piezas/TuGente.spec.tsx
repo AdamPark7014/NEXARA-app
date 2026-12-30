@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { EquipoSupervision, PersonaEquipo } from "@/lib/supervision-api";
-import TuGente from "./TuGente";
+import TuGente, { sobraLaLista } from "./TuGente";
 
 const persona = (id: number, nombre: string) => ({ id, nombre, puesto: null, avatarUrl: null }) as PersonaEquipo;
 const pintar = (equipo: PersonaEquipo[]) =>
@@ -16,9 +16,15 @@ describe("Tu gente", () => {
 
   it("sin gente a cargo habla de lo suyo y no se cuenta a sí mismo", () => {
     pintar([persona(7, "Hugo")]);
-    expect(screen.getByRole("heading", { name: /^Tu plan el/ })).toBeInTheDocument();
-    expect(screen.getByText("No tienes gente a cargo. Puedes planear lo tuyo.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Lo que ya tienes el/ })).toBeInTheDocument();
     expect(screen.queryByText(/1 de 1/)).toBeNull();
     expect(screen.getByRole("button", { name: "Planear a Hugo" })).toBeInTheDocument();
+  });
+
+  it("sin gente ni pendientes ese día la lista sobra", () => {
+    const solo = { equipo: [persona(7, "Hugo")], otros: [], yaTienen: [] } as unknown as EquipoSupervision;
+    expect(sobraLaLista(solo, [], 7)).toBe(true);
+    expect(sobraLaLista(solo, [{ personaId: 7 }], 7)).toBe(false);
+    expect(sobraLaLista({ ...solo, equipo: [persona(7, "Hugo"), persona(8, "Ana")] } as unknown as EquipoSupervision, [], 7)).toBe(false);
   });
 });

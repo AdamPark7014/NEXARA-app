@@ -176,6 +176,7 @@ fun InicioScreen(
     onOpenComidas: () -> Unit,
     /** Dirección general: a dónde lleva cada renglón de su tablero (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
+    onOpenIncidencia: ((Long) -> Unit)? = null,
     onOpenPagos: (() -> Unit)? = null,
     onOpenDesempeno: (() -> Unit)? = null,
     onOpenPersona: (Long) -> Unit = {},
@@ -265,7 +266,7 @@ fun InicioScreen(
             vm = decidirVm,
             sin = sinDecidir,
             abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
-            onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
+            onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones, onOpenIncidencia) },
             onDecidida = { vm.load(initial = false) },
         )
     }

@@ -353,7 +353,7 @@ internal fun DetalleDeDecision(
         }
         elemento.alerta?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = NxTheme.colors.warningText) }
         NxGrupo {
-            val datos = listOfNotNull(elemento.persona?.let { "Lo pide" to it }) + elemento.datos.ifEmpty {
+            val datos = listOfNotNull(elemento.persona?.let { DecisionesRules.rotuloDePersona(elemento.clave) to it }) + elemento.datos.ifEmpty {
                 // Cada dato en su renglón: en uno solo no se distinguía la fecha del motivo ni de quién más falta.
                 listOfNotNull(elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it.replace(" · ", "\n") })
             }

@@ -606,7 +606,7 @@ struct DecisionDetalleView: View {
                     }
                 }
                 NxFormGroup {
-                    if let persona = elemento.persona, !persona.isEmpty { dato("Lo pide", persona) }
+                    if let persona = elemento.persona, !persona.isEmpty { dato(DecisionesRules.rotuloDePersona(grupo.clave), persona) }
                     if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
                     if elemento.datos.isEmpty {
                         if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }

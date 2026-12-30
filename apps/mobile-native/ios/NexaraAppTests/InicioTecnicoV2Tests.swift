@@ -51,6 +51,8 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertEqual(InicioRules.actual([enviada])?.id, 1)
         let devuelta = try actividad(["id": 1, "evidenceStatus": "COMPLETED", "inicioRealAt": "2026-12-25T15:00:00Z", "estatus": "Rechazada"])
         XCTAssertEqual(InicioRules.actual([devuelta, segunda])?.id, 1)
+        let porVencer = try actividad(["id": 8, "semaforo": "amarillo"])
+        XCTAssertEqual(InicioRules.actual([segunda, porVencer])?.id, 8)
     }
 
     // MARK: Accesos rápidos

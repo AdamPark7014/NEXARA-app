@@ -120,6 +120,9 @@ enum DecisionesRules {
         botones(grupo: GrupoDecision(clave: clave), elemento: elemento, abre: abreCotizacion ? [.cotizacion] : [])
     }
 
+    /// Una incidencia o un cargo no los pide nadie: son de esa persona.
+    static func rotuloDePersona(_ clave: ClaveDecision) -> String { clave == .incidencias || clave == .cargos ? "De" : "Lo pide" }
+
     /// Lo mismo con todo lo que quien mira puede abrir desde donde está (`abre`).
     static func botones(grupo: GrupoDecision, elemento: ElementoDecision, abre: Set<Destino>) -> Botones {
         let revisar = destino(grupo.clave).map { abre.contains($0) } ?? false
