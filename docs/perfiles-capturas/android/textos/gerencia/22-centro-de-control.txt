@@ -1,12 +1,12 @@
 Resumen
 Reglas
 Empresa
-Actualizado 30 dic, 08:11
+Actualizado 30 dic, 15:37
 temas por corregir: 5
 5
 temas por corregir
 Aprobaciones detenidas
-Ninguna pasó de su plazo
+Ninguna aprobación detenida
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
@@ -19,7 +19,6 @@ Por revisar · Actividades
 Por revisar · Actividades
 1 cliente comercial sin su cliente de operación
 Por revisar · Ventas
-Datos que Nexara encontró mal.
 Volver
 Centro de control
 Inicio

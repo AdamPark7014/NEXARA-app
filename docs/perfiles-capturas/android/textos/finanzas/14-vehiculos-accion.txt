@@ -5,7 +5,7 @@ Vehículo: Elige el vehículo
 Actividad
 Conciliar gastos de la semana
 mié 30 dic · AN-0010
-Sale: 30 dic, 08:30
+Sale: 30 dic, 16:00
 Regresa: 30 dic, 18:00
 Nota (opcional)
 Elige el vehículo.

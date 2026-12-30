@@ -1,8 +1,35 @@
-Cerrar hoja
-Programar conteo
-Cancelar
+Bajo mínimo
+Inventario
+Movimientos
+Producto, clave o código
+Producto, clave o código
+Escanear con la cámara
+Un pedido de material por aprobar
+Pablo Nieto
+Pedir, comprar y más
+Cerrar
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Pedir compra
+Te avisamos cuando se apruebe
+Nuevo artículo
+Lotes y caducidad
+Almacenes
+Nueva orden de compra
+Con proveedor y precios
+Comparar proveedores
+Pide precio a varios y elige
+Proveedores
+0 registrados
+Volver
 Almacén
-Almacén central
-¿Qué día se cuenta?: 30 dic
-Notas (opcional)
-Programar
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

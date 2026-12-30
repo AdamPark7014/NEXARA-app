@@ -16,7 +16,7 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 07:55 a 12:49 · Configurar el grabador
+Pablo Nieto · 30 dic 15:21 a 20:15 · Configurar el grabador
 La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -31,7 +31,9 @@ Hoy en el equipo
 1 necesita atención
 Ver a todos
 En jornada
+Checaron entrada y siguen dentro
 10
+de 10
 Inicio
 Inicio
 Actividades

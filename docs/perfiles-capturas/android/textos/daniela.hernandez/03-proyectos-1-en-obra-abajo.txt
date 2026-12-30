@@ -1,14 +1,13 @@
 Vigentes
 1
-En riesgo
-0
-Atrasados
-0
-Datos por llenar
+Todos
+1
+Clientes
+1
 Cámaras Plantel Norte
 Colegio Montebello · Diego Santillán
 0 de 7 actividades
-Faltan 8 datos · tipo de proyecto, fecha de inicio y 6 más
+Sin fecha de fin · No tiene fecha de fin planeada: no se puede saber si va a tiempo.
 Volver
 Proyectos
 Archivo

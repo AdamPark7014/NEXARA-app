@@ -8,7 +8,7 @@ Grupo: Campo y soporte
 Sin lugar todavía
 Pablo Nieto
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más
 Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
@@ -23,7 +23,7 @@ Atendidas
 1 aprobada · 0 rechazadas
 1
 Esperando
-la más vieja 12 min
+la más vieja 6 min
 1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Volver

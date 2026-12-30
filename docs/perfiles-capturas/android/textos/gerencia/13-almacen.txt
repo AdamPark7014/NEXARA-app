@@ -4,6 +4,8 @@ Movimientos
 Producto, clave o código
 Producto, clave o código
 Escanear con la cámara
+Un pedido de material por aprobar
+Pablo Nieto
 Pedir, comprar y más
 Material, órdenes, proveedores y almacenes
 Abrir
@@ -21,9 +23,6 @@ Hay 6 piezas · Almacén central
 Tubo conduit 3/4
 Más opciones de Tubo conduit 3/4
 Hay 45 piezas · 12 en reserva · Almacén central
-Hace falta un conteo
-Nunca se ha contado
-Programar
 Volver
 Almacén
 Inicio

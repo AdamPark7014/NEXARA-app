@@ -3,7 +3,7 @@ Te toca
 Hotel Mirador · faltan $21,460
 Abrir
 1 factura por timbrar
-Está hecha y no tiene folio fiscal.
+Antes hay que completarla: le faltan 5 datos.
 Abrir
 Accesos rápidos
 Editar
@@ -20,10 +20,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 07:49, GPS activo, llevas 23 min
-En jornada desde 07:49
+En jornada desde 15:15, GPS activo, llevas 24 min
+En jornada desde 15:15
 GPS activo
-23 min
+24 min
 hoy
 Comida
 Terminar jornada
@@ -35,11 +35,8 @@ Mes
 Mis pendientes
 Anotar
 Proyectos, 1 en obra
-Proyectos
 Servicios, Pólizas y tickets
-Servicios
 Operativo, 1 tarea
-Operativo
 Inicio
 Inicio
 Actividades, 1 sin leer

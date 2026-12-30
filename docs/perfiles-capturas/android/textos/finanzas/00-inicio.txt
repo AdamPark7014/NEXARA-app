@@ -4,7 +4,7 @@ Notificaciones, 1 sin leer
 1
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 10:49
+Entrega hoy 18:15
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -13,7 +13,7 @@ Te toca
 Hotel Mirador · faltan $21,460
 Abrir
 1 factura por timbrar
-Está hecha y no tiene folio fiscal.
+Antes hay que completarla: le faltan 5 datos.
 Abrir
 Accesos rápidos
 Editar
@@ -30,11 +30,9 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 07:49, GPS activo, llevas 23 min
-En jornada desde 07:49
-GPS activo
-23 min
-hoy
+En jornada desde 15:15, GPS activo, llevas 24 min
+En jornada desde 15:15
+24 min
 Inicio
 Inicio
 Actividades, 1 sin leer

@@ -4,6 +4,8 @@ Movimientos
 Producto, clave o código
 Producto, clave o código
 Escanear con la cámara
+Un pedido de material por aprobar
+Pablo Nieto
 Pedir, comprar y más
 Material, órdenes, proveedores y almacenes
 Abrir

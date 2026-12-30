@@ -1,11 +1,10 @@
-Escalera de tijera
-Pablo Nieto · 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Pablo Nieto · 30 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
 Viáticos por aprobar · 1
 Comida del equipo
-Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B · Cámaras Plantel Norte
+Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
 Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
@@ -17,7 +16,7 @@ Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 Material por aprobar · 1
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Hay de todo en almacén · Cámaras Plantel Norte · Para el acceso
+Pablo Nieto · Hay de todo en almacén · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar

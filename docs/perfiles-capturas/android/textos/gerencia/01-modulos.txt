@@ -48,13 +48,12 @@ Editar
 Aprobaciones, 6 por aprobar, favorito
 Aprobaciones
 6
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y su aprobación
 Módulos
-Notificaciones, 17 sin leer
-17
+Notificaciones, 21 sin leer
+21
 Mi perfil
 Inicio
 Inicio
