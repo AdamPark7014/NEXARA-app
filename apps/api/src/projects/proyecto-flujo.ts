@@ -57,7 +57,7 @@ export type EntradaFlujo = {
 
 export type FlujoProyecto = {
   pasos: PasoFlujo[];
-  /** El paso que toca; `null` cuando ya se cerró o se canceló. */
+  /** El paso que toca; `null` si ya se cerró, se canceló o solo falta arrancar el trabajo. */
   actual: ClavePasoFlujo | null;
   /** Ya es un proyecto anterior (cerrado o cancelado). */
   anterior: boolean;
@@ -176,12 +176,14 @@ export function flujoDelProyecto(e: EntradaFlujo): FlujoProyecto {
   if (e.trabajoIniciado && !cerrado && !cancelado) {
     ultimoHecho = Math.max(ultimoHecho, borradores.findIndex((b) => b.clave === 'cronologia'));
   }
+  // Todo preparado pero sin arrancar: el cierre no es lo que toca («Planeado» con el último paso activo se contradecía).
+  const sinArrancar = !e.trabajoIniciado;
   let actual: ClavePasoFlujo | null = null;
   const pasos = borradores.map(({ hecho, noAplica, ...p }, i): PasoFlujo => {
     if (hecho) return { ...p, estado: 'hecho' };
     if (noAplica) return { ...p, estado: 'no_aplica' };
     if (i < ultimoHecho) return { ...p, estado: 'saltado', detalle: 'No quedó registrado' };
-    if (!cancelado && actual === null) {
+    if (!cancelado && actual === null && !(p.clave === 'cierre' && sinArrancar)) {
       actual = p.clave;
       return { ...p, estado: 'actual' };
     }

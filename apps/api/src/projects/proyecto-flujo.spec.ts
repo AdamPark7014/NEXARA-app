@@ -128,6 +128,8 @@ describe('flujoDelProyecto (3.1: del prospecto al cierre)', () => {
   it('sin trabajo iniciado el cierre no pide cerrar: dice que falta hacer el trabajo', () => {
     const etapas = [{ plannedDate: '2026-12-20' }];
     expect(paso({ etapas }, 'cierre').detalle).toBe('Falta hacer el trabajo');
+    // Y no se marca como el paso que toca: el proyecto sigue «Planeado».
+    expect(paso({ status: 'PLANNED', etapas }, 'cierre').estado).toBe('pendiente');
     expect(paso({ etapas, trabajoIniciado: true }, 'cierre').detalle).toBe('Falta cerrar el proyecto');
   });
 
