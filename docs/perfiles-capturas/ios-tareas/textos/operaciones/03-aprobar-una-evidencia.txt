@@ -12,22 +12,22 @@ Historial
 Evidencias del equipo
 Actualizar
 Diego Santillán › Pablo Nieto
-Enviaron 1 de 1 · aprobadas 1 de 1 · cerrada mar 29 dic · 16:56
+Enviaron 1 de 1 · aprobadas 1 de 1 · cerrada mar 29 dic · 19:44
 Finalizada: todo aprobado
 Pablo Nieto
 La ejecuta
 Aprobada
 100 %
-Recibió mar 29 dic · 16:47 de Diego Santillán
-Envió mar 29 dic · 16:47
-Aprobada por Diego Santillán · mar 29 dic · 16:56. ¿Encontraste algo mal?
+Recibió mar 29 dic · 19:27 de Diego Santillán
+Envió mar 29 dic · 19:27
+Aprobada por Diego Santillán · mar 29 dic · 19:44. ¿Encontraste algo mal?
 Devolver
 Devolver
 Ocultar
 Entrada
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Salida
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Devolver este paso
 Devolver este paso
 Devolver este paso
@@ -41,24 +41,24 @@ Ver en mapa
 Ver en mapa
 Ver en mapa
 Fotos en sitio (2)
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Devolver este paso
 Devolver este paso
 Foto de entrada
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Fotos en sitio
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Formulario
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Foto de salida
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Formulario
-mar 29 dic · 16:47
+mar 29 dic · 19:27
 Devolver este paso
 Devolver este paso
 Observaciones
 Cuatro cámaras funcionando y grabando.
 Revisiones (1)
 Aprobada
-Diego Santillán · mar 29 dic · 16:56
+Diego Santillán · mar 29 dic · 19:44
 Todo correcto.

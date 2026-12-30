@@ -5,9 +5,9 @@ Pablo Nieto · Hoy, martes 29 de diciembre
 Poner salida, No checó su salida
 Poner salida
 No checó su salida
-Cambiar hora de la entrada, Ahora dice 01:35
+Cambiar hora de la entrada, Ahora dice 19:58
 Cambiar hora de la entrada
-Ahora dice 01:35
+Ahora dice 19:58
 Quitar entrada, Ese día queda sin jornada
 Quitar entrada
 Ese día queda sin jornada

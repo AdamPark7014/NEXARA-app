@@ -3,12 +3,18 @@ Detalle de actividad
 Detalle de actividad
 Levantamiento del Plantel Norte
 Por empezar
-Actividad · Folio AN-0006
+Proyecto · Folio AN-0006
 Acciones de la actividad
 Acciones
 Detalle
 Evidencias
 Historial
+Colegio Montebello
+Cómo llegar
+Cómo llegar
+Contacto en sitio
+Correo
+Correo
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
@@ -23,28 +29,18 @@ Editar
 Qué hay que hacer
 Indicaciones
 Medir recorridos y ubicar cada cámara.
-Folio, AN-0006
-Folio
-AN-0006
-Responsable, Jorge Luna
-Responsable
-Jorge Luna
 Creador, Fernando Lara
 Creador
 Fernando Lara
-Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tiempo estándar
-1 h
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tipo, Preventivo
+Cliente, Colegio Montebello
+Cliente
+Colegio Montebello
+Proyecto, Cámaras Plantel Norte
+Proyecto
+Cámaras Plantel Norte
+Tipo, Levantamiento
 Tipo
-Preventivo
-Asignación, 29 dic, 01:35
-Asignación
-29 dic, 01:35
-Entrega esperada, 29 dic
-Entrega esperada
-29 dic
+Levantamiento
 Asignar a esta actividad
 Queda apartado para la persona; al terminar, comprueba su uso.
 Asignar vehículo
