@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 03:30 UTC · claude-code · hilo «Buscar mejoras»: `publicar.sh` gana `--solo-web`.** SIN DESPLEGAR, sin correr en el servidor. Sin migraciones.
+  - `publicar.sh <commit> --solo-web [--imagenes ghcr.io/adampark7014] [--solo-revisar]`: publica solo la web. Respaldo de siempre, guarda `nexara-web:prev`, construye o baja solo la web, no migra, reinicia solo la web y al final comprueba que la web quedó en el commit y que la API contesta la misma versión que antes. No acepta `--migraciones` ni `--docker`.
+  - Se detiene, con la lista por carpeta, si entre **la versión de la API en producción** y el commit cambió algo que no sea `apps/web/` o `deploy/docker/Dockerfile.web`. No cuentan: `.ai/`, `docs/`, `apps/mobile-native/`, `apps/escritorio/`, `.github/`, los `.md` de la raíz y las herramientas `deploy/{publicar,armar-imagen,revisar-imagen,huella-web}.sh`. **Sí detienen** `apps/api`, `package.json`, `package-lock.json`, `shared/`, `scripts/` y el resto de `deploy/`.
+  - **Hoy no sirve para main:** de `5aab91ee` a main hay cambios en `apps/api`, `package*.json`, `scripts/` y el compose, así que se detendría. Sirve después de una publicación completa, para cambios que de verdad sean solo de la web.
+  - Después de un `--solo-web`, API y web quedan en commits distintos y el código del servidor en el de la web. La publicación completa siguiente compara migraciones y compose contra la versión de la API, como siempre; `nexara-api:prev` sigue siendo la de la publicación completa anterior.
+  - Probado con servidor, docker y curl de mentira, 18 corridas: 4 que deben detenerse (package.json, API, migración, compose), opciones que no van, solo revisar, web que no arranca (regresa a `:prev`, API intacta), API que cambia sola, compilando aquí, con imágenes (huella distinta, sin imagen, sin imagen de API), repetir, hacia atrás, y publicación completa después con API y web en commits distintos (pide migración y `--docker`, y termina). **Sin probar en el servidor real.**
+  - Web: no aplica (solo deploy) · API: no aplica · Android: no aplica · iOS: no aplica.
+
 - **2026-12-30 02:15 UTC · claude-code · hilo «Buscar mejoras»: el armado de imágenes en GitHub ya funciona; `publicar.sh` gana `--docker <huella>`.** SIN DESPLEGAR. Sin migraciones.
   - Las 13 Variables `WEB_NEXT_PUBLIC_*` están cargadas en GitHub y su huella es la del servidor. Corrida 52659030394 sobre `929f9498`: API 229 MB y web 159 MB, revisión limpia, guardadas en `ghcr.io/adampark7014/nexara-{api,web}:<commit>`; los paquetes nacieron públicos. En el servidor bajan en 17 s y 6 s y pasan las comprobaciones de commit, máquina y huella; no quedó nada bajado y producción no cambió.
   - La primera corrida (52652695138) salió en verde con la API sin guardar: el paso mandaba su salida a `tee` sin `pipefail`. Corregido en `a4442aad` (shell bash, pipefail y exige la línea `GUARDADA=`). El rechazo del registro a la API no se repitió; causa sin confirmar.
