@@ -66,6 +66,7 @@ import { getAttendanceSectionConfig } from "@/lib/user-access";
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail, isNonEmployeeEmail } from "@/lib/platform-accounts";
 import { puedeVerUbicacionDeOtros } from "@/lib/recursos-core";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
+import { duracion } from "@/lib/actividades-panel-api";
 import { idsTrabajandoSinEntrada, etiquetaTrabajandoSinEntrada } from "@/lib/trabajando-sin-entrada";
 import { createRealtimeSocket } from "@/lib/realtime-socket";
 import {
@@ -133,6 +134,8 @@ interface ApiAttendanceUser {
   justificaciones?: FaltaJustificada[];
   /** Tramos con la ubicación del teléfono apagada o sin permiso (API del 08-10; opcional). */
   sinUbicacion?: TramoSinUbicacion[];
+  /** Minutos tarde de su entrada de ese día, contra la hora a la que se le citó (API del 30-12; opcional). */
+  minutosTarde?: number | null;
 }
 
 interface LocationRecord {
@@ -839,7 +842,8 @@ export default function ErpAsistenciasPage() {
                 <InsigniasChecada checada={c} compacta />
               </span>
             }
-            tone={tonoChecada(m.checkIn, c, "success")}
+            hint={m.minutosTarde ? `${duracion(m.minutosTarde)} tarde` : undefined}
+            tone={tonoChecada(m.checkIn, c, m.minutosTarde ? "warning" : "success")}
           />
         );
       },

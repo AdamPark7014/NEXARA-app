@@ -537,16 +537,28 @@ enum AttendanceUx {
         return "\(partes[0]) · \(partes[1].components(separatedBy: " de ")[0])"
     }
 
-    /// La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy».
+    /// «47 min tarde» · «1 h 20 min tarde»; `nil` si llegó a tiempo.
+    static func tarde(_ minutos: Int?) -> String? {
+        guard let minutos, minutos > 0 else { return nil }
+        let horas = minutos >= 60 ? "\(minutos / 60) h" : ""
+        let resto = minutos % 60 > 0 ? "\(minutos % 60) min" : ""
+        return [horas, resto, "tarde"].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// La línea de cada persona: «Entrada 08:31 · Operaciones», «Entrada 10:47 · 47 min tarde», «08:31 a 18:02», «Aún sin entrada hoy».
     static func lineaDeFila(
         estado: AttendanceEstado,
         entrada: String?,
         salida: String?,
         departamento: String,
+        fueraDeSitio: String? = nil,
         trabajandoSinEntrada: Bool,
-        esHoy: Bool
+        esHoy: Bool,
+        minutosTarde: Int? = nil
     ) -> String {
-        let depto = departamento.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Quien llegó tarde lo dice en lugar del área: es lo que se busca al revisar la lista.
+        let avisos = [tarde(minutosTarde), fueraDeSitio].compactMap { $0 }.joined(separator: " · ")
+        let depto = avisos.isEmpty ? departamento.trimmingCharacters(in: .whitespacesAndNewlines) : avisos
         let hora = AttendanceClock.parse(entrada).map { AttendanceClock.shortTime($0) }
         let partes: [String?]
         switch estado {

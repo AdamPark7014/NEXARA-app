@@ -50,6 +50,7 @@ import { buscarPorCerrar } from '../activities/por-cerrar.js';
 import { NO_CUMPLIDA_VIGENTE_DESDE } from '../activities/incumplimiento.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { HorarioService } from './horario/horario.service.js';
+import { retardosDelDia } from './retardo-del-dia.js';
 import { TURNO_DE_NOCHE_MS, parseWorkDate, workDateColumn, workDateKey, workDayBounds, workDayEnd, workDayStart } from '../common/time/workday.js';
 import { DOMAIN_EVENTS, type EntradaDeJornada, type SalidaDeJornada } from '../domain-events/domain-event.types.js';
 import { diaDeGuardia } from '../guardias/guardias-reglas.js';
@@ -3515,13 +3516,35 @@ export class AttendanceService {
       hasta: end,
     });
 
+    // Si no se pudo medir, la lista sale igual que antes: nadie aparece tarde por una lectura que falló.
+    const tarde =
+      from === to
+        ? await (async () => {
+            const jornada = (await this.parametros?.jornada(tenantId).catch(() => null)) ?? null;
+            const entradaDe = new Map(userStats.map((u) => [u.userId, u.attendances.find((a) => a.type === 'entrada')?.timestamp]));
+            const personas = accessibleUsers.map((u) => ({
+              id: u.id,
+              roleKey: u.roleKey,
+              tipoContrato: u.tipoContrato,
+              role: u.role,
+              entrada: entradaDe.get(u.id) ? new Date(entradaDe.get(u.id)!) : null,
+            }));
+            return retardosDelDia(this.prisma, tenantId, workDateKey(start), personas, jornada);
+          })().catch(() => new Map<number, number>())
+        : new Map<number, number>();
+
     return {
       rangeStart: start.toISOString().split('T')[0],
       rangeEnd: end.toISOString().split('T')[0],
       totalUsers: userStats.length,
       totalMinutesAll,
       avgMinutesPerUser: avgTime,
-      users: userStats.map((u) => ({ ...u, sinUbicacion: sinUbicacion.get(u.userId) ?? [] })),
+      users: userStats.map((u) => ({
+        ...u,
+        sinUbicacion: sinUbicacion.get(u.userId) ?? [],
+        /** Solo en la vista de un día: minutos tarde de su entrada; `null` si llegó a tiempo o no se le mide. */
+        minutosTarde: tarde.get(u.userId) ?? null,
+      })),
     };
   }
 

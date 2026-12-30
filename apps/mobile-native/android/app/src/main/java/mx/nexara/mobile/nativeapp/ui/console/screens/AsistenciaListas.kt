@@ -123,9 +123,15 @@ internal object AsistenciaEquipoListas {
         else -> "$lejos personas checaron fuera de sitio"
     }
 
-    /** La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy». */
+    /** «47 min tarde» · «1 h 20 min tarde»; `null` si llegó a tiempo. */
+    fun tarde(minutos: Int?): String? = minutos?.takeIf { it > 0 }?.let {
+        listOfNotNull("${it / 60} h".takeIf { _ -> it >= 60 }, "${it % 60} min".takeIf { _ -> it % 60 > 0 }).joinToString(" ") + " tarde"
+    }
+
+    /** La línea de cada persona: «Entrada 08:31 · Operaciones», «Entrada 10:47 · 47 min tarde», «08:31 a 18:02», «Aún sin entrada hoy». */
     fun lineaDeFila(p: AttendancePersona, ahora: Instant, esHoy: Boolean): String {
-        val lugar = fueraDeSitio(p) ?: p.departamento
+        // Quien llegó tarde lo dice en lugar del área: es lo que se busca al revisar la lista.
+        val lugar = listOfNotNull(tarde(p.minutosTarde), fueraDeSitio(p)).joinToString(" · ").ifEmpty { p.departamento }
         val entrada = parseInstante(p.entradaIso)?.let { AttendanceUx.hora(it) }
         val salida = parseInstante(p.salidaIso)?.let { AttendanceUx.hora(it) }
         val partes = when (seccionDe(p, ahora)) {

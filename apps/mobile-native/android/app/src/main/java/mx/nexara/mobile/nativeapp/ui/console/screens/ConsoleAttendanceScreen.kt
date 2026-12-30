@@ -173,6 +173,8 @@ data class AttendancePersona(
     val correcciones: List<AttendanceCorreccionDto> = emptyList(),
     /** Sin checada pero con actividad en curso (pizarra). */
     val trabajandoSinEntrada: Boolean = false,
+    /** Minutos tarde de su entrada; `null` = a tiempo o no se le mide. */
+    val minutosTarde: Int? = null,
     /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene o no se puede ver. */
     val telefono: String? = null,
     /** Id de la última entrada y salida del día: con ellos «Corregir» cambia la hora, quita o deshace (20-12-2026). */
@@ -298,6 +300,7 @@ internal fun mapPersonas(
             subtitulo = raw.roleName?.trim().orEmpty(),
             departamento = raw.department?.trim().orEmpty(),
             estado = estado,
+            minutosTarde = raw.minutosTarde,
             entradaIso = entrada?.timestamp,
             salidaIso = salida?.timestamp,
             entradaId = entrada?.id,

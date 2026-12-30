@@ -205,6 +205,8 @@ struct AttendanceTeamMember: Hashable, Identifiable {
     let days: [AttendanceTeamDay]
     let punches: [AttendancePunch]
     let justificaciones: [AttendanceJustification]
+    /// Minutos tarde de su entrada de ese día, contra la hora a la que se le citó; `nil` = a tiempo o servidor viejo.
+    let minutosTarde: Int?
 
     var id: Int { userId }
     var displayName: String {
@@ -231,6 +233,7 @@ struct AttendanceTeamMember: Hashable, Identifiable {
         days = (raw["days"] as? [[String: Any]] ?? []).map { AttendanceTeamDay(raw: $0) }
         punches = (raw["attendances"] as? [[String: Any]] ?? []).map { AttendancePunch(raw: $0) }
         justificaciones = AttendanceJustification.list(raw["justificaciones"])
+        minutosTarde = StockParse.int(raw["minutosTarde"])
     }
 
     /// Falta justificada de ese día, si la hay (`faltaDelDia` de la web).

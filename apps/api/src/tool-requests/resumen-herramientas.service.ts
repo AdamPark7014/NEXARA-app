@@ -139,10 +139,13 @@ export class ResumenHerramientasService {
       // Pedida y sin contestar: sigue en almacén, pero ya no se puede pedir (28-12-2026: decía «Disponible»).
       this.prisma.toolRequest.findMany({
         where: { ...companyWhere(tenantId), status: 'PENDING', inventoryItemId: { not: null } },
-        select: { inventoryItemId: true, startDate: true, expectedReturnDate: true },
+        select: { inventoryItemId: true, startDate: true, expectedReturnDate: true, usuario: { select: { nombre: true } } },
       }),
     ]);
-    const conSolicitud = new Map(pedidas.map((p) => [p.inventoryItemId, diasEnPalabras(p.startDate, p.expectedReturnDate)]));
+    const conSolicitud = new Map(
+      // Aquí ya se ve quién trae cada pieza: también quién la pidió («Ana, 30 dic al 2 ene»).
+      pedidas.map((p) => [p.inventoryItemId, [p.usuario?.nombre?.trim().split(/\s+/)[0], diasEnPalabras(p.startDate, p.expectedReturnDate)].filter(Boolean).join(', ')]),
+    );
     const mapa = poseedores(vivos, kits, workDateKey(ahora));
     return items.map((item) => ({ ...item, poseedor: mapa.get(item.id) ?? null, yaPedida: conSolicitud.has(item.id), pedidaPara: conSolicitud.get(item.id) ?? null }));
   }

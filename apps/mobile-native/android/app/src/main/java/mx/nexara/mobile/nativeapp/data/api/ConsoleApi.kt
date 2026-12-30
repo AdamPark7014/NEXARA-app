@@ -483,6 +483,8 @@ data class AttendanceRangeUserDto(
     val totalMinutes: Int? = null,
     val days: List<AttendanceDayDto>? = null,
     val attendances: List<AttendanceEventDto>? = null,
+    /** Minutos tarde de su entrada de ese día, contra la hora a la que se le citó; `null` = a tiempo o servidor viejo. */
+    val minutosTarde: Int? = null,
     /** Días sin checada que Christian justificó. */
     val justificaciones: List<AttendanceJustificacionDto>? = null,
 )

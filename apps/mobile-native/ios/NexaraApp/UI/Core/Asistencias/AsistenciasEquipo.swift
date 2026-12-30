@@ -335,9 +335,11 @@ private struct PersonaRow: View {
             estado: row.estado,
             entrada: row.checkIn,
             salida: row.checkOut,
-            departamento: fueraDeSitio ?? row.member.department,
+            departamento: row.member.department,
+            fueraDeSitio: fueraDeSitio,
             trabajandoSinEntrada: row.trabajandoSinEntrada,
-            esHoy: esHoy
+            esHoy: esHoy,
+            minutosTarde: row.member.minutosTarde
         )
     }
 

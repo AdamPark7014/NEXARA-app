@@ -555,6 +555,13 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(linea(.ausente, hoy: false), "No registró entrada")
         XCTAssertEqual(linea(.ausente, trabajando: true), "Con actividad en curso, sin entrada")
         XCTAssertEqual(linea(.presente), "Jornada abierta · Operaciones")
+        let tarde = AttendanceUx.lineaDeFila(
+            estado: .presente, entrada: nil, salida: nil, departamento: "Operaciones", fueraDeSitio: "Fuera de sitio",
+            trabajandoSinEntrada: false, esHoy: true, minutosTarde: 80
+        )
+        XCTAssertEqual(tarde, "Jornada abierta · 1 h 20 min tarde · Fuera de sitio")
+        XCTAssertEqual(AttendanceUx.tarde(47), "47 min tarde")
+        XCTAssertNil(AttendanceUx.tarde(0))
         XCTAssertEqual(AttendanceUx.fueraDeSitioDeFila(["Corregida", "Fuera de sitio · 8.4 km de Oficina"]), "Fuera de sitio · 8.4 km")
         XCTAssertEqual(AttendanceUx.fueraDeSitioDeFila(["Fuera de sitio"]), "Fuera de sitio")
         XCTAssertNil(AttendanceUx.fueraDeSitioDeFila(["Corregida"]))
