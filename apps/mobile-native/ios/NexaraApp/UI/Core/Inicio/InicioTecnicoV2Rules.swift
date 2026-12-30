@@ -19,8 +19,9 @@ enum InicioTecnicoV2Rules {
         case pedirMaterial = "pedir-material"
         case pedirHerramienta = "pedir-herramienta"
         case registrarViatico = "registrar-viatico"
-        case cargarGasolina = "cargar-gasolina"
+        // Pedir antes que cargar: sin una unidad fuera, «Cargar gasolina» no lleva a nada.
         case sacarVehiculo = "sacar-vehiculo"
+        case cargarGasolina = "cargar-gasolina"
         case registrarGasto = "registrar-gasto"
         case cotizar
         case facturar
@@ -158,7 +159,7 @@ enum InicioTecnicoV2Rules {
         .verProyectos, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
     ]
     private static let ordenAlmacen: [Acceso] = [
-        .verAlmacen, .pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
+        .verAlmacen, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
     ]
 
     /// Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí.

@@ -251,8 +251,9 @@ object InicioV2Rules {
         PEDIR_MATERIAL("pedir-material", "Pedir material", CoreExtraModule.ALMACEN),
         PEDIR_HERRAMIENTA("pedir-herramienta", "Pedir herramienta", CoreExtraModule.HERRAMIENTAS),
         REGISTRAR_VIATICO("registrar-viatico", "Pedir viático", CoreExtraModule.VIATICOS),
-        CARGAR_GASOLINA("cargar-gasolina", "Cargar gasolina", CoreExtraModule.VEHICULOS),
+        // Pedir antes que cargar: sin una unidad fuera, «Cargar gasolina» no lleva a nada.
         SACAR_VEHICULO("sacar-vehiculo", "Pedir vehículo", CoreExtraModule.VEHICULOS),
+        CARGAR_GASOLINA("cargar-gasolina", "Cargar gasolina", CoreExtraModule.VEHICULOS),
         REGISTRAR_GASTO("registrar-gasto", "Registrar gasto", CoreExtraModule.GASTOS),
         COTIZAR("cotizar", "Cotizar", CoreExtraModule.COTIZACIONES),
         FACTURAR("facturar", "Facturar", CoreExtraModule.FACTURAS),
@@ -307,7 +308,7 @@ object InicioV2Rules {
         Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.CARGAR_GASOLINA, Acceso.FACTURAR,
     )
     private val ORDEN_ALMACEN = listOf(
-        Acceso.VER_ALMACEN, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.CARGAR_GASOLINA, Acceso.SACAR_VEHICULO,
+        Acceso.VER_ALMACEN, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.SACAR_VEHICULO, Acceso.CARGAR_GASOLINA,
         Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.COTIZAR, Acceso.FACTURAR,
     )
 

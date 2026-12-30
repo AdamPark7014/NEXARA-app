@@ -60,7 +60,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
     func testElTecnicoSoloVeLosAccesosDeLosModulosQueAbre() {
         let disponibles = Reglas.accesosDisponibles(extras: tecnico)
         // Sin Almacén ni Gastos: ni «Pedir material» ni «Registrar gasto». El orden es el del catálogo.
-        XCTAssertEqual(disponibles, [.pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo])
+        XCTAssertEqual(disponibles, [.pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina])
         XCTAssertFalse(disponibles.contains(.pedirMaterial))
         XCTAssertFalse(disponibles.contains(.registrarGasto))
         XCTAssertTrue(Reglas.accesosDisponibles(extras: []).isEmpty)
@@ -84,7 +84,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
     func testSinNingunaEleccionRigenLosPrimerosCuatro() {
         XCTAssertEqual(
             Reglas.accesosEfectivos(guardados: nil, extras: tecnico),
-            [.pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo]
+            [.pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina]
         )
         // Quien abre todo tiene más de cuatro: salen cuatro, y en oficina primero lo de oficina.
         let todo = Reglas.accesosEfectivos(guardados: nil, extras: CoreExtraModule.allCases)
