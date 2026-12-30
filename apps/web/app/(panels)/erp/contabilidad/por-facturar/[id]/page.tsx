@@ -306,7 +306,7 @@ export default function PrepararCfdiPage() {
             aria-busy={timbrando || undefined}
             aria-describedby={motivo ? idMotivo : undefined}
           >
-            {timbrando ? "Timbrando…" : "Timbrar y enviar"}
+            {timbrando ? "Timbrando…" : rc.correo ? "Timbrar y enviar" : "Timbrar sin enviar"}
           </button>
         </>
       ) : null}
@@ -326,10 +326,10 @@ export default function PrepararCfdiPage() {
             <Link href={RUTA_BANDEJA}>Por facturar</Link> · {rev.origen?.folio ?? f.folio}
           </>
         }
-        titulo={`Factura para ${rc.nombre || "cliente sin razón social"}`}
+        titulo={rc.nombre ? `Factura para ${rc.nombre}` : `Factura ${f.folio}`}
         junto={
           <span className={m.pill}>
-            {etiquetaEstadoFactura(f.status)} · {f.folio}
+            {rc.nombre ? `${etiquetaEstadoFactura(f.status)} · ${f.folio}` : etiquetaEstadoFactura(f.status)}
           </span>
         }
         acciones={acciones}
@@ -369,7 +369,11 @@ export default function PrepararCfdiPage() {
               )}
               {puedeEditarCliente && fichaCliente ? (
                 <Link href={fichaCliente} className={m.linkDerecha}>
-                  Editar cliente
+                  {datosCompletos ? "Editar cliente" : "Completar datos fiscales"}
+                </Link>
+              ) : !datosCompletos && editable && puedeAbrir(editarConceptos) ? (
+                <Link href={editarConceptos} className={m.linkDerecha}>
+                  Completar en Facturación
                 </Link>
               ) : null}
             </div>
@@ -659,7 +663,7 @@ export default function PrepararCfdiPage() {
           <section className={m.dashed} aria-label="Después de timbrar">
             <strong>Después de timbrar</strong>
             <span>
-              El XML y el PDF se guardan en la factura y se mandan al cliente.{" "}
+              El XML y el PDF se guardan en la factura{rc.correo ? " y se mandan al cliente" : "; sin correo del cliente, no se mandan"}.{" "}
               {rev.origen ? `${rev.origen.folio} sale de la bandeja y queda «facturada».` : "La factura queda timbrada en Facturación."} Si el SAT deja una
               cancelación en trámite, se marca «cancelación pendiente», no «cancelada».
             </span>

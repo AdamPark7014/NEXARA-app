@@ -350,10 +350,11 @@
   border: 0;
 }
 
+/* Tonal: con relleno lleno competía con «Nuevo ticket», que es el botón principal de la página. */
 .botonIA {
-  border: 0;
-  color: #04140f;
-  background: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+  color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
 }
 
 .botonPrimario:active:not(:disabled),

@@ -164,7 +164,9 @@ export function flujoDelProyecto(e: EntradaFlujo): FlujoProyecto {
         ? 'Se canceló'
         : cerrado
           ? `Cerrado, ${e.actas > 0 ? 'con' : 'sin'} acta de entrega`
-          : 'Falta cerrar el proyecto',
+          : e.trabajoIniciado
+            ? 'Falta cerrar el proyecto'
+            : 'Falta hacer el trabajo',
       pestana: 'documentos',
     },
   ];

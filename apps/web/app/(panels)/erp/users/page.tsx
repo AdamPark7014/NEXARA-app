@@ -1141,7 +1141,7 @@ export default function UsersPage() {
       ),
     },
     { key: "email", label: "Correo", render: (u) => <span className={styles.tenue}>{u.email}</span> },
-    { key: "role", label: "Puesto", render: (u) => enFrase(userRoleLabel(u)) },
+    { key: "role", label: "Rol", render: (u) => enFrase(userRoleLabel(u)) },
     {
       key: "department", label: "Área",
       render: (u) => (

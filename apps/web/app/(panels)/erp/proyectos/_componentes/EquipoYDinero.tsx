@@ -36,7 +36,8 @@ export function EquipoYSuPapel({
     ...ordenados.map((m) => ({
       clave: String(m.id),
       persona: m.user,
-      hace: m.notas?.trim() || m.user.puesto || "Falta decir qué hará",
+      // El puesto no dice qué hará en ESTE proyecto: con solo el puesto, la lista de pendientes parecía equivocada.
+      hace: m.notas?.trim() || (esResp(m) ? m.user.puesto || "Lleva el proyecto" : [m.user.puesto, "falta decir qué hará"].filter(Boolean).join(" · ").replace(/^f/, "F")),
       papel: esResp(m) ? "Responsable" : m.rolEtiqueta || ROL_EQUIPO_LABEL[m.role] || "Equipo",
       resp: esResp(m),
     })),
@@ -131,7 +132,7 @@ export function DineroDelProyecto({ token, proyectoId, irA }: { token: string; p
           <p className={styles.confidencial}>
             <LockOutlinedIcon fontSize="inherit" aria-hidden="true" />
             <span>
-              <strong>Venta y margen: en la pestaña Costos.</strong> Son confidenciales.
+              <strong>Venta y margen: en Dinero, pestaña Costos.</strong> Son confidenciales.
             </span>
           </p>
           {irA ? (

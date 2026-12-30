@@ -1707,3 +1707,10 @@ select.control {
     border: 1px solid #d0d5dd;
   }
 }
+
+/* La tarjeta ya se desliza: la regla global de tableta (display: block) dejaba la tabla a media tarjeta. */
+@media (min-width: 768px) {
+  .cardScroll > .table {
+    display: table;
+  }
+}

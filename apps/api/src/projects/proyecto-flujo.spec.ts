@@ -125,6 +125,12 @@ describe('flujoDelProyecto (3.1: del prospecto al cierre)', () => {
     expect(incompleta.detalle).toBe('Faltan fechas en 2 de 3 etapas');
   });
 
+  it('sin trabajo iniciado el cierre no pide cerrar: dice que falta hacer el trabajo', () => {
+    const etapas = [{ plannedDate: '2026-12-20' }];
+    expect(paso({ etapas }, 'cierre').detalle).toBe('Falta hacer el trabajo');
+    expect(paso({ etapas, trabajoIniciado: true }, 'cierre').detalle).toBe('Falta cerrar el proyecto');
+  });
+
   it('proyecto cerrado: cierre hecho, pasa a proyectos anteriores y ya no hay paso que toque', () => {
     const f = flujoDelProyecto({ ...base, status: 'COMPLETED', actas: 1, cotizaciones: [{ id: 3, status: 'APPROVED', folio: 'NX-1' }] });
     expect(f.anterior).toBe(true);

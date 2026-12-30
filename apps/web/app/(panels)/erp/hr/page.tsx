@@ -710,7 +710,7 @@ export default function HrPage() {
   const enTelefono = useAnchoMenorQue(768);
   // Tableta vertical: con las siete columnas, situación y «Editar» quedaban fuera de la pantalla. El número baja junto al
   // puesto y el contrato se ve en la ficha (el filtro de contrato sigue).
-  const enTableta = useAnchoMenorQue(1024) && !enTelefono;
+  const enTableta = useAnchoMenorQue(1240) && !enTelefono;
   const numeroDe = (e: HrEmpleado) => e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`;
   const todasLasColumnas: Column<HrEmpleado>[] = [
     {
@@ -732,7 +732,7 @@ export default function HrPage() {
               style={enTelefono || enTableta ? { ...muted, fontWeight: 400, overflowWrap: "anywhere" } : { ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               title={`${e.puesto || e.role?.nombre || "Sin puesto asignado"} · ${e.email}`}
             >
-              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? <span style={{ whiteSpace: "nowrap" }}>{numeroDe(e)}</span> : e.email}
+              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? <span style={{ whiteSpace: "nowrap" }}>{numeroDe(e)}</span> : <span style={{ display: "inline-block", maxWidth: "100%" }}>{e.email}</span>}
             </div>
           </div>
         </div>

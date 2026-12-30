@@ -52,6 +52,7 @@ import {
 } from "@/lib/proyectos-api";
 import type { PasoConActividad } from "@/lib/proyectos-api";
 import { pasosDelFlujo } from "@/lib/flujo-proyecto";
+import { pendientesDeAhora } from "../_componentes/CompletarFicha";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
 import { cronologiaDeEtapas, tieneCronologia } from "@/lib/proyecto-cronologia";
@@ -620,7 +621,11 @@ export default function ProyectoDetallePage() {
     (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false);
   const seguras = acciones.filter((a) => !a.peligro);
   const accionesArriba = enTelefono ? seguras.filter((a) => (esPrincipal(p, a) || a.hacia === "ACTIVE") && !incompletoPara(a)) : seguras;
-  const accionesAbajo = acciones.filter((a) => !accionesArriba.includes(a));
+  // Abajo, lo que no tiene vuelta atrás (cancelar) va siempre al final.
+  const accionesAbajo = [...seguras.filter((a) => !accionesArriba.includes(a)), ...acciones.filter((a) => a.peligro)];
+  // Un botón apagado dice por qué, a la vista: el `title` no sale al tocar.
+  const apagada = papel.gestiona ? seguras.find(incompletoPara) : undefined;
+  const motivoApagada = apagada && completitud ? `Para «${apagada.etiqueta.toLowerCase()}» falta: ${pendientesDeAhora(completitud).map((f) => f.etiqueta.toLowerCase()).join(", ")}.` : null;
   const falta = faltaDeProyecto(p);
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
   // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
@@ -688,7 +693,8 @@ export default function ProyectoDetallePage() {
           ) : null
         }
         title={p.title}
-        person={p.responsable ? { id: p.responsable.id, name: p.responsable.nombre, role: "Responsable" } : undefined}
+        // En el teléfono el responsable sale en «Equipo y su papel»; arriba empujaba lo que toca fuera de la pantalla.
+        person={p.responsable && !enTelefono ? { id: p.responsable.id, name: p.responsable.nombre, role: "Responsable" } : undefined}
         meta={[
           ...(p.client?.name
             ? [
@@ -714,13 +720,14 @@ export default function ProyectoDetallePage() {
                   key={a.hacia}
                   variant={esPrincipal(p, a) && !incompleto && !avisoConBoton ? "primary" : "secondary"}
                   disabled={ocupado || incompleto}
-                  title={(a.hacia === "COMPLETED" && !completitud?.listoOk) || (a.hacia === "ACTIVE" && !completitud?.planOk) ? "Completa primero: " + completitud?.faltantes.map((f) => f.etiqueta).join(", ") : undefined}
+                  title={(a.hacia === "COMPLETED" && !completitud?.listoOk) || (a.hacia === "ACTIVE" && !completitud?.planOk) ? "Completa primero: " + (completitud ? pendientesDeAhora(completitud) : []).map((f) => f.etiqueta).join(", ") : undefined}
                   onClick={() => pedirCambio(a)}
                 >
                   {a.etiqueta}
                 </Button>
                 );
               })}
+              {motivoApagada && !enTelefono ? <p className={styles.motivo}>{motivoApagada}</p> : null}
             </div>
           ) : null
         }
@@ -936,6 +943,7 @@ export default function ProyectoDetallePage() {
                         </Button>
                       ))
                     : null}
+                  {motivoApagada && enTelefono ? <p className={styles.motivo}>{motivoApagada}</p> : null}
                 </div>
               ) : null}
             </>

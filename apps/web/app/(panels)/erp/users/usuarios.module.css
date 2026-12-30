@@ -297,3 +297,10 @@
     display: none;
   }
 }
+
+/* En el teléfono «Nuevo rol» quedaba fuera de la pantalla detrás de la liga a accesos físicos. */
+@media (max-width: 767px) {
+  .enlaceFisico {
+    order: 9;
+  }
+}

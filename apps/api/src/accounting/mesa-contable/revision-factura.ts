@@ -80,7 +80,7 @@ export function revisarFactura(f: FacturaARevisar, timbradoConectado: boolean): 
 
   const suma = Math.round(f.conceptos.reduce((s, c) => s + c.total, 0) * 100) / 100;
   if (f.conceptos.length && Math.abs(suma - f.totalAmount) > 0.01) {
-    add('cuadre', 'error', `Los conceptos suman ${suma.toFixed(2)} y la factura dice ${f.totalAmount.toFixed(2)}`);
+    add('cuadre', 'error', `Los conceptos con impuestos suman ${suma.toFixed(2)} y el total de la factura dice ${f.totalAmount.toFixed(2)}`);
   } else if (f.conceptos.length) add('cuadre', 'ok', 'Los impuestos cuadran al centavo con los conceptos');
 
   const moneda = String(f.currency || 'MXN').toUpperCase();
@@ -95,7 +95,7 @@ export function revisarFactura(f: FacturaARevisar, timbradoConectado: boolean): 
   const metodo = String(f.satPaymentMethod ?? '').toUpperCase();
   const forma = claveSat(f.satPaymentForm);
   if (metodo === 'PPD' && forma !== '99') add('forma', 'error', 'Con PPD la forma de pago tiene que ser 99 (por definir)');
-  if (metodo === 'PUE' && forma === '99') add('forma', 'error', 'Con PUE la forma de pago no puede ser 99: indica cómo pagó');
+  if (metodo === 'PUE' && forma === '99') add('forma', 'error', 'Elige la forma de pago: en una sola exhibición (PUE) hay que decir cómo pagó');
   if (metodo === 'PPD' && forma === '99') {
     add('ppd', 'aviso', 'Es PPD: cuando el cliente pague, el complemento de pago aparecerá en «Por facturar»');
   }

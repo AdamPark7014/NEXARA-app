@@ -46,7 +46,7 @@ describe("DineroDelProyecto", () => {
     await waitFor(() => expect(screen.getByText("Vas en 89 % de lo cotizado con 17 % de avance.")).toBeTruthy());
     expect(screen.getByText(/\$212,400/)).toBeTruthy();
     expect(screen.queryByText(/300,000/)).toBeNull();
-    expect(screen.getByText(/Venta y margen: en la pestaña Costos/)).toBeTruthy();
+    expect(screen.getByText(/Venta y margen: en Dinero, pestaña Costos/)).toBeTruthy();
   });
 
   it("sin cotizado lo dice en lugar de inventar un porcentaje", async () => {

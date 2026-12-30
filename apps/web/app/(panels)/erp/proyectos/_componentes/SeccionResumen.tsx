@@ -315,7 +315,7 @@ export default function SeccionResumen({
 
       {p.status !== "CANCELLED" ? <CronologiaPorDia actividades={p.activities} hoy={hoy} proyecto={p.title} irA={irA} /> : null}
 
-      {p.status !== "CANCELLED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
+      {p.status !== "CANCELLED" && p.status !== "PLANNED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
 
       <div className={styles.dosColumnas}>
         <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={soloLectura ? undefined : irA} />

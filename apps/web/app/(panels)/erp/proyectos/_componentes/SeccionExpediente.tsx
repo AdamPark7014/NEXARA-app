@@ -237,7 +237,7 @@ export default function SeccionExpediente({
           title={<>Cotizaciones del proyecto<span className={styles.conteo}>{delProyecto.length}</span></>}
           subtitle={
             conversion.porcentaje == null
-              ? "Aprobadas y no aprobadas. Todavía ninguna tiene respuesta."
+              ? delProyecto.length ? "Aprobadas y no aprobadas. Todavía ninguna tiene respuesta." : undefined
               : `${contar(conversion.aprobadas, "aprobada", "aprobadas")} de ${conversion.aprobadas + conversion.rechazadas} con respuesta: ${conversion.porcentaje} % de conversión.`
           }
           end={

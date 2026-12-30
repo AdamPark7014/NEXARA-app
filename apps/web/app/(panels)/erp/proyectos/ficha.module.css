@@ -179,10 +179,28 @@
   display: none;
 }
 
+.motivo {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+  text-align: right;
+}
+
 .zonaCierre {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-s2);
   justify-content: flex-end;
   margin-top: var(--ui-s4);
+}
+
+/* En el teléfono, uno por renglón y a todo el ancho: en dos renglones a la derecha «Cancelar» quedaba a media fila. */
+@media (max-width: 767px) {
+  .zonaCierre {
+    display: grid;
+  }
+  .motivo {
+    text-align: left;
+  }
 }

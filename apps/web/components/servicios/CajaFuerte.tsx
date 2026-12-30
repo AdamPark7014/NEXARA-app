@@ -250,7 +250,7 @@ export default function CajaFuerte({ api, tokenRestablecer, alRestablecer }: { a
                 />
               ) : null}
             </div>
-            <p className={s.tenue}>Ve todas sus sucursales, levanta tickets y administra esta caja. Apagarla apaga también sus sucursales.</p>
+            <p className={s.tenue}>Ve todas sus sucursales, levanta tickets y administra esta caja. Si apagas su acceso, se apaga también el de sus sucursales.</p>
             <Secretos
               secretos={vista.cliente.secretos}
               revelados={revelados}
@@ -345,7 +345,7 @@ function Estado({
   const pct = abierta ? Math.max(0, Math.min(100, (restante / DURACION_MS) * 100)) : 0;
   const como =
     modo === "nexara"
-      ? "Tu contraseña y un código a tu correo."
+      ? "Para ver contraseñas, abre la caja con tu contraseña y un código que te llega por correo."
       : modo === "cliente"
         ? "Con la contraseña de administración de tu caja."
         : "Con la contraseña con la que entras.";
@@ -638,9 +638,9 @@ function TarjetaSucursal({
   const conRevelado = su.secretos.some((x) => revelados[x.id]);
   const tienePortal = su.secretos.some((x) => x.tipo === "PORTAL");
   const pie = !su.activa
-    ? "Dada de baja: nadie de la sucursal puede entrar."
+    ? "Sucursal inactiva: nadie de la sucursal puede entrar."
     : !su.acceso.encendido
-      ? "Apagada: nadie de la sucursal puede entrar; sus contraseñas se conservan."
+      ? "Acceso apagado: nadie de la sucursal puede entrar; sus contraseñas se conservan."
       : ultimo
         ? `${ultimo.cambiadoPor === "NEXARA" ? "Nexara" : (ultimo.cambiadoPorNombre ?? "El cliente")} cambió ${ultimo.etiqueta.toLowerCase()} ${cuando(ultimo.cambiadoEn)}`
         : null;
@@ -972,8 +972,9 @@ function Bitacora({ eventos, sucursales }: { eventos: EventoCaja[]; sucursales: 
 
 // ── Piezas chicas ────────────────────────────────────────────────────────────
 
+// «Inactiva» es la sucursal (la misma palabra que en la pestaña Sucursales); lo demás habla solo del acceso al portal.
 function Pastilla({ activa, baja }: { activa: boolean; baja?: boolean }) {
-  return <span className={activa ? s.pastillaActiva : s.pastillaApagada}>{baja ? "DE BAJA" : activa ? "ACTIVA" : "APAGADA"}</span>;
+  return <span className={activa ? s.pastillaActiva : s.pastillaApagada}>{baja ? "INACTIVA" : activa ? "CON ACCESO" : "ACCESO APAGADO"}</span>;
 }
 
 function Interruptor({ activo, etiqueta, alCambiar }: { activo: boolean; etiqueta: string; alCambiar: (v: boolean) => Promise<void> | void }) {

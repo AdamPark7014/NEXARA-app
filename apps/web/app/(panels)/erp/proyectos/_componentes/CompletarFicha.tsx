@@ -23,6 +23,11 @@ const NIVELES = [["FICHA", "Ficha", "fichaOk"], ["PLAN", "Plan", "planOk"], ["LI
 export const pestanaDePendiente = (clave: string) => (clave === "cronograma" || clave === "trabajo_cerrado" ? "cronograma" : clave === "alcance" ? "alcance" : clave === "acta" ? "documentos" : clave === "equipo_con_papel" ? "equipo" : "actividades");
 const pestanaDe = pestanaDePendiente;
 
+/** Lo que solo se pide al entregar. Con el plan a medias no se enseña: pedía «cierra el trabajo» antes de arrancar. */
+const DE_ENTREGA = new Set(["trabajo_cerrado", "acta"]);
+export const pendientesDeAhora = (c: { planOk: boolean; faltantes: { clave: string; etiqueta: string; ayuda: string }[] }) =>
+  c.planOk ? c.faltantes : c.faltantes.filter((f) => !DE_ENTREGA.has(f.clave));
+
 const valoresDe = (p: SeccionProps["proyecto"]) => ({ title: p.title, projectType: p.projectType || "OTRO", description: p.description || "", responsableId: String(p.responsableId || ""), startDate: p.startDate?.slice(0, 10) || "", endDate: p.endDate?.slice(0, 10) || "" });
 
 export default function CompletarFicha({ proyecto: p, token, personas, ocupado, mutar, recargar, irA }: SeccionProps) {
@@ -76,7 +81,7 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
     setConflicto(null);
   };
   // Lo que falta fuera de la ficha (plan o entrega): una sola tarjeta discreta, no un aviso amarillo por renglón.
-  const extras = c.faltantes.filter((f) => !CAMPOS.some(([clave]) => clave === f.clave));
+  const extras = pendientesDeAhora(c).filter((f) => !CAMPOS.some(([clave]) => clave === f.clave));
   if (c.listoOk && c.fichaOk && c.planOk) return null;
   const titulo = !c.fichaOk ? "Primero completa la ficha" : !c.planOk ? "Al plan le falta" : "Para entregar falta";
   return <div ref={marco} className={styles.pila}>

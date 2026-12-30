@@ -788,3 +788,35 @@ button.slot:hover:not(:disabled) {
     margin-block: -8px;
   }
 }
+
+/* Teléfono acostado (844 × 390): la cabecera se comía la pantalla y lo que toca hacer quedaba fuera. */
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
+  .hero {
+    margin-bottom: 12px;
+  }
+  .heroTop {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+  }
+  .heroIco {
+    display: none;
+  }
+  .heroText {
+    flex: 1 1 0;
+  }
+  .heroMeta {
+    margin-bottom: 4px;
+  }
+  .heroTitle {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .heroActions {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 50%;
+  }
+}

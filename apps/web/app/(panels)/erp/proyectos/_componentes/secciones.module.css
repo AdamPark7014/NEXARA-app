@@ -276,6 +276,8 @@ a.tituloFila:hover {
 /* ─── Resumen ──────────────────────────────────────────────────────────── */
 
 .tablaFechas {
+  /* El marco ya se desliza: la regla global de tableta (display: block) dejaba la tabla a media tarjeta. */
+  display: table;
   width: 100%;
   border-collapse: collapse;
   font-size: var(--ui-fs-body);
@@ -768,6 +770,11 @@ a.tituloFila:hover {
 
 .filaPlan .cifraFila {
   text-align: right;
+}
+
+.filaPlanCabeza {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
 }
 
 .accionesPlan {

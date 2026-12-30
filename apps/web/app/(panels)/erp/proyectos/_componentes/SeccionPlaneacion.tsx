@@ -206,6 +206,12 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
             ) : null
           }
         >
+          <div className={`${styles.filaPlan} ${styles.filaPlanCabeza}`} aria-hidden>
+            <span>Concepto</span>
+            <span>Cantidad</span>
+            <span>Horas por unidad</span>
+            <span className={styles.cifraFila}>Total</span>
+          </div>
           <ul className={styles.lista}>
             {filas.map((f, i) => (
               <li key={i} className={styles.filaPlan}>
