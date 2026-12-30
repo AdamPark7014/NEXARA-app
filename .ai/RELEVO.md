@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-30 03:28 UTC · claude-code · hilo «Asignar con IA»: la pregunta «Sucursal», revisada en pantalla.** SIN DESPLEGAR. Sin migraciones.
+  - Si la única opción es «No es en una tienda», el campo para escribir el número o el nombre ya sale abierto (regla `campoAbierto`; también vale para «Sin traslado»). La tarjeta dice «nombre · número». API, web, Android e iPhone.
+  - Web: el mensaje propio pasa de 12 a 14 px en tableta y computadora; el campo no ofrece autollenado.
+  - Capataz: 10/10 automático, 4 pantallas, 11 tamaños, claro y oscuro (`C:/dev/datos/capataz/nexara-asignar-ia-tiendas-asignar/2026-12-29_1945`), con los ajustes que este hilo hizo a la herramienta. A ojo, sin segundo revisor, en 6 tamaños. Es la maqueta con componentes reales y datos inventados, no la plataforma con sesión.
+  - Sigue abierta: la excepción de la tarjeta de confirmar más alta que el teléfono (104 %), la decide Adam.
+  - Pruebas: API `src/ai` 1,324; web 110; tipos de la web sin errores. Android e iPhone los compila la CI de este commit.
 - **2026-12-30 03:30 UTC · claude-code · hilo «Buscar mejoras»: `publicar.sh` gana `--solo-web`.** SIN DESPLEGAR, sin correr en el servidor. Sin migraciones.
   - `publicar.sh <commit> --solo-web [--imagenes ghcr.io/adampark7014] [--solo-revisar]`: publica solo la web. Respaldo de siempre, guarda `nexara-web:prev`, construye o baja solo la web, no migra, reinicia solo la web y al final comprueba que la web quedó en el commit y que la API contesta la misma versión que antes. No acepta `--migraciones` ni `--docker`.
   - Se detiene, con la lista por carpeta, si entre **la versión de la API en producción** y el commit cambió algo que no sea `apps/web/` o `deploy/docker/Dockerfile.web`. No cuentan: `.ai/`, `docs/`, `apps/mobile-native/`, `apps/escritorio/`, `.github/`, los `.md` de la raíz y las herramientas `deploy/{publicar,armar-imagen,revisar-imagen,huella-web}.sh`. **Sí detienen** `apps/api`, `package.json`, `package-lock.json`, `shared/`, `scripts/` y el resto de `deploy/`.
