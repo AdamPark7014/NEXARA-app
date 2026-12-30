@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 14:14 UTC · claude-code · ficha de proyecto y RH en tableta.** SIN DESPLEGAR. Sin migraciones.
+  - `erp/proyectos/[id]`: un solo aviso arriba. «Toca: cierre» ya no sale junto con «programar el trabajo»: sin trabajo programado manda ese. Un solo botón principal: el del aviso, o el del encabezado si el aviso no trae.
+  - `components/base/RecordPage`: títulos largos a la misma escala que los demás; ligas del encabezado legibles en oscuro y sin encimarse al tocar. Puesto del equipo completo en teléfono.
+  - `erp/hr`: a 820 px ya caben las acciones.
+  - Verificado: tipos y todas las pruebas de la web sobre lo último de main; en pantalla a 360, 390, 820 y 1366. SIN VER en pantalla: dos retoques de última hora (número de empleado sin partirse en tableta; papel del responsable sin punto en teléfono).
+  - Capataz, seis pantallas en 11 tamaños: **8.3**, sin bloqueos (`nexara-erp\2026-12-30_0744`), medido antes de integrar lo de sucursales y esos retoques. Falta: 14 controles en la primera pantalla de la ficha en teléfono (tope 12); filas de 46 a 82 px; títulos de 30 a 40 px (maquetas aprobadas el 24-12). El segundo botón principal de servicios@1366 es error de la herramienta. NO es 10.
+  - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (pantallas de la web).
 - **2026-12-30 14:45 UTC · claude-code · hilo «Sucursales de Venteks»: elegir sucursal, segunda pasada.** SIN DESPLEGAR. Sin migraciones.
   - `components/base/Selector` y `Flotante` (los usan 11 archivos: personal, medidas, cargos, multas, usuarios, filtros, ticket): en teléfono, la lista con buscador ocupa toda la pantalla con «Cerrar»; el `title` de una opción sale debajo de su nombre y también se busca. El ticket enseña así la dirección.
   - Android: la hoja «¿Qué sucursal?» ya no cambia de alto al buscar y abre con el teclado; Tipo y Prioridad dicen qué pasa si no eliges. iOS: abre con el teclado.
