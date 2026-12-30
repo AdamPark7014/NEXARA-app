@@ -535,10 +535,10 @@ export default function MesaClientes({ token, yoId, pulso = 0, onVolver }: Props
           ) : (
             <p className={m.soloLee}>Gerencia decide quién entra a cada hilo. Si hace falta alguien más, pídeselo por aquí mismo.</p>
           )}
+          {/* Dentro del cajón: así sale encima de él y no detrás. */}
+          <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
         </Cajon>
       ) : null}
-
-      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </div>
   );
 }

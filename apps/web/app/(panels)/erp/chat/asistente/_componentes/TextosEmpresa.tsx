@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Alert, Badge, Button, EmptyState, Field, Input, Segmented, Select, Switch, Textarea } from "@/components/base";
 import Cajon from "@/components/ui/Cajon";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
@@ -306,11 +305,10 @@ export default function TextosEmpresa({ token, ambitos, tope, textosIniciales }:
               description="Apagado, el texto se conserva pero el asistente no lo usa."
             />
           </form>
+          {/* Dentro del cajón: así sale encima de él y no detrás. */}
+          <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
         </Cajon>
       ) : null}
-
-      {/* Al final del documento: así queda encima del cajón, que también vive ahí y con la misma capa. */}
-      {typeof document !== "undefined" ? createPortal(<ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />, document.body) : null}
     </div>
   );
 }

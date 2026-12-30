@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/base";
+import { DentroDeCajon } from "./Capa";
 import { apagarFondo } from "./fondoInerte";
 import { useScrollLock } from "./useScrollLock";
 import s from "./Cajon.module.css";
@@ -37,6 +38,9 @@ export default function Cajon({
     el?.focus();
     const encenderFondo = apagarFondo();
     const tecla = (e: KeyboardEvent) => {
+      // Con una confirmación abierta encima, el teclado es suyo: Esc cerraba las dos.
+      const encima = document.activeElement?.closest('[aria-modal="true"]');
+      if (encima && encima !== el) return;
       if (e.key === "Escape") {
         e.preventDefault();
         cerrar.current();
@@ -85,8 +89,10 @@ export default function Cajon({
             <CloseIcon fontSize="small" />
           </Button>
         </div>
-        <div className={s.cuerpo}>{children}</div>
-        {pie ? <footer className={s.pie}>{pie}</footer> : null}
+        <DentroDeCajon.Provider value={true}>
+          <div className={s.cuerpo}>{children}</div>
+          {pie ? <footer className={s.pie}>{pie}</footer> : null}
+        </DentroDeCajon.Provider>
       </div>
     </div>,
     document.body,

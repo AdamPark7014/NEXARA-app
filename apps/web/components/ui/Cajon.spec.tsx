@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Cajon from "./Cajon";
 import Capa from "./Capa";
+import ConfirmDialog from "./ConfirmDialog";
 
 function Pagina({ uno, dos, aviso }: { uno?: boolean; dos?: boolean; aviso?: boolean }) {
   return (
@@ -17,6 +18,8 @@ function Pagina({ uno, dos, aviso }: { uno?: boolean; dos?: boolean; aviso?: boo
     </div>
   );
 }
+
+const BORRAR = { title: "¿Borrar?", message: "No se puede deshacer.", danger: true, fn: vi.fn() };
 
 const inerte = (id: string) => screen.getByTestId(id).closest("[inert]") !== null;
 
@@ -49,5 +52,28 @@ describe("Cajon: la página de atrás", () => {
     rerender(<Pagina uno aviso />);
     expect(inerte("pagina")).toBe(true);
     expect(inerte("aviso")).toBe(false);
+  });
+
+  it("una confirmación abierta desde el cajón queda encima, y Esc cierra solo la confirmación", () => {
+    const cerrarCajon = vi.fn();
+    const cerrarAviso = vi.fn();
+    const pantalla = (abierto: boolean) => (
+      <div className="nx-app-shell">
+        <Cajon titulo="Texto" onCerrar={cerrarCajon}>
+          <ConfirmDialog state={abierto ? BORRAR : null} onClose={cerrarAviso} />
+        </Cajon>
+      </div>
+    );
+    const { rerender } = render(pantalla(false));
+    rerender(pantalla(true));
+    const aviso = screen.getByRole("alertdialog");
+    const cajon = screen.getByRole("dialog");
+    // El marco aísla sus capas: adentro quedaría detrás del cajón.
+    expect(aviso.closest(".nx-app-shell")).toBeNull();
+    expect(aviso.closest("[inert]")).toBeNull();
+    expect(cajon.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(cerrarAviso).toHaveBeenCalledTimes(1);
+    expect(cerrarCajon).not.toHaveBeenCalled();
   });
 });
