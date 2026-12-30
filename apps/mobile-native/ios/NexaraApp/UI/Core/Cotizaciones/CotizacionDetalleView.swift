@@ -30,6 +30,7 @@ struct CotizacionDetalleView: View {
 
     @ObservedObject private var session = SessionStore.shared
     @Environment(\.dynamicTypeSize) private var tamanoDeLetra
+    @Environment(\.horizontalSizeClass) private var clase
 
     @State private var cotizacion: CotizacionDetalle?
     /// La hoja abierta (SwiftUI presenta bien una sola por pantalla).
@@ -904,6 +905,25 @@ struct CotizacionDetalleView: View {
     /// nada que decidir, el PDF final. Lo demás no se ofrece.
     @ViewBuilder
     private func acciones(_ cotizacion: CotizacionDetalle) -> some View {
+        // En iPad caben en un renglón, como Android: en dos, el pie tapaba «Para decidir».
+        let fila = clase == .regular
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        VStack(alignment: .leading, spacing: 8) {
+            fila {
+                principal(cotizacion)
+                segundaFila(cotizacion)
+            }
+            if let errorAccion {
+                Text(errorAccion).nxSeVe(errorAccion)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func principal(_ cotizacion: CotizacionDetalle) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if hayAccion(cotizacion) {
                 // Capataz 13-12: sin título ni párrafo de relleno; el botón dice qué hacer. Una sola acción llena.
@@ -957,13 +977,6 @@ struct CotizacionDetalleView: View {
                 }
                 .accessibilityIdentifier("cotizacion-pdf-final")
             }
-            segundaFila(cotizacion)
-            if let errorAccion {
-                Text(errorAccion).nxSeVe(errorAccion)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -994,6 +1007,7 @@ struct CotizacionDetalleView: View {
     private func segundaFila(_ cotizacion: CotizacionDetalle) -> some View {
         let porCorreo = EditarCotizacionRules.puedeIrPorCorreo(cotizacion) && aprobacion(cotizacion) == .libre
         let editable = EditarCotizacionRules.puede(cotizacion)
+        let ancho: CGFloat? = clase == .regular ? nil : .infinity
         if porCorreo || editable {
             HStack(spacing: 8) {
                 if porCorreo {
@@ -1005,16 +1019,16 @@ struct CotizacionDetalleView: View {
                             ligaEnvio = nil
                             hoja = .comoSalio
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: ancho)
                         .accessibilityIdentifier("cotizacion-marcar-enviada")
                     } else {
                         NxTextButton("Reenviar por correo") { abrirCorreo(cotizacion) }
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: ancho)
                     }
                 }
                 if editable {
                     NxTextButton("Editar") { errorAccion = nil; editando = true }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: ancho)
                         .accessibilityIdentifier("cotizacion-editar")
                 }
             }

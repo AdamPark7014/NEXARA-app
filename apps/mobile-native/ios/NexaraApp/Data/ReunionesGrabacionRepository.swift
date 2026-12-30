@@ -573,7 +573,7 @@ extension ReunionesRepository {
             ))
         }
         if let yo = SessionStore.shared.currentUser, let miId = Int(yo.id), !vistas.contains(miId) {
-            lista.append(ReunionPersona(id: miId, nombre: yo.nombre, puesto: nil))
+            lista.append(ReunionPersona(id: miId, nombre: yo.nombre, puesto: nil, avatarUrl: yo.avatarUrl))
         }
         return lista.sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
     }

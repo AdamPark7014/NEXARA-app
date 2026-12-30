@@ -473,6 +473,8 @@ private struct NxPrimaryButtonBody: View {
             .opacity(configuration.isPressed ? 0.88 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .contentShape(Rectangle())
+            // En iPad el tope a secas lo dejaba pegado a la izquierda: centrado en su lugar, como Android (`nxTopeDeBoton`).
+            .frame(maxWidth: fullWidth ? .infinity : nil)
     }
 }
 
@@ -530,6 +532,7 @@ private struct NxSecondaryButtonBody: View {
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
             .contentShape(Rectangle())
+            .frame(maxWidth: fullWidth ? .infinity : nil)
     }
 }
 

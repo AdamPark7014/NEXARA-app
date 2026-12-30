@@ -31,6 +31,8 @@
   - Plan del día: una actividad ya entregada o finalizada no cuenta como trabajo de ese día (API `loQueYaTienen`; la leen web, Android e iOS).
   - Gastos (Android e iOS): primero se relee la lista y luego sale «Gasto marcado como pagado»; en iPad se vio el aviso junto a «Por pagar». Web: no se tocó.
   - Resumen de Viáticos (Android e iOS): sin nada que le toque a quien mira, ya no queda el hueco del punto a la izquierda.
+  - iPad: los botones de ancho completo quedan centrados con su tope de 440, como ya hacía Android; antes se iban a la izquierda. El pie de una cotización cabe en un renglón. En «¿Quién va?», quien convoca sale con su foto. Android ya hacía las tres cosas; web, no aplica.
+  - Semilla de las capturas: el cliente de las facturas es `salesClient` (con `client` habría tronado) y hay una falta que espera a Recursos Humanos.
   - Calificación con capturas nuevas (sobre la doceava): iPhone 8.1 (antes 7.3), iPad 7.7 (antes 7.3).
   - Sin cambio, a propósito: «la jornada se pierde al pasar la medianoche» en capturas. En producción todo se cierra a las 23:30; solo toca a un turno de noche, en el mapa y el perfil. Capturar lejos de esa hora.
   - Pruebas: API `me/que-sigue` 40, supervisión 45 y `mis-vehiculos` en verde; web `vehiculos-prestamos` 10. Las de Android e iOS, escritas sin correr.

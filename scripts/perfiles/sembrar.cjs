@@ -96,6 +96,19 @@ async function cuentas() {
       await p.attendanceDay.upsert({ where: { companyId_userId_date: { ...llave, date: workDate } }, update: {}, create: { ...llave, date: workDate, totalMinutes: minutos, lastEntryAt: null, isOpen: false } });
     }
   }
+  // La falta de Marco espera a Recursos Humanos, como cuando llega sola: su Inicio salía sin nada de su trabajo.
+  const falto = habiles[4];
+  const lunes = new Date(`${falto}T12:00:00Z`);
+  lunes.setUTCDate(lunes.getUTCDate() - ((lunes.getUTCDay() + 6) % 7));
+  const clave = `SIN_CHECADA:${id['qa.campo2']}:${falto}`;
+  await p.incidenciaPersonal.upsert({
+    where: { companyId_clave: { companyId: empresa.id, clave } },
+    update: {},
+    create: {
+      companyId: empresa.id, userId: id['qa.campo2'], fecha: new Date(`${falto}T12:00:00Z`), tipo: 'OTRO', concepto: 'Sin checada de entrada',
+      cantidad: 1, semanaNomina: lunes.toISOString().slice(0, 10), origen: 'ASISTENCIA', asunto: 'SIN_CHECADA', clave,
+    },
+  });
   // Lo que contabilidad persigue: una factura vencida sin cobrar y otra hecha sin timbrar. Inventadas, sin timbre.
   const cliente = (await p.salesClient.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.salesClient.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
   const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10));
