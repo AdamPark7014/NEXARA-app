@@ -651,7 +651,8 @@ struct MyProfileView: View {
         var chips: [String: NxTone] = [:]
         if !direccion {
             filas.append(("Número de empleado", numeroDeEmpleado))
-            if Self.checa(user) {
+            // Sin respuesta del control de acceso no se dice nada: «Sin información» en ámbar parecía un pendiente tuyo.
+            if Self.checa(user), identity != nil {
                 filas.append(("Control de acceso", estadoIntegra))
                 chips["Control de acceso"] = (identity?.status == "linked") ? NxTone.success : NxTone.warning
             }
@@ -680,7 +681,7 @@ struct MyProfileView: View {
         var filas: [(etiqueta: String, valor: String)] = filasChecador
         filas.append(contentsOf: filasPuertas)
         var nota = "Para tu nómina cuenta lo que registras en la app: tu entrada y tu salida."
-        if identity?.status != "linked" {
+        if let identity, identity.status != "linked" {
             // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
             nota += " Pide a RH que vincule tu número de empleado con el control de acceso."
         }
@@ -895,10 +896,10 @@ struct MyProfileView: View {
                 self.error = mensaje
             }
         }
-        // Integra y el contraste híbrido son opcionales: si no contestan, el perfil sale igual.
-        identity = await identityTask.value
-        hybrid = await hybridTask.value
         loading = false
+        // Integra y el contraste híbrido son opcionales y a veces tardan: tus datos salen sin esperarlos.
+        hybrid = await hybridTask.value
+        identity = await identityTask.value
     }
 
     /// Las horas de la semana en curso (`attendance/range`). Solo la piden quienes checan.

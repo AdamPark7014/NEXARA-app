@@ -57,6 +57,9 @@ struct NuevaFacturaView: View {
             }
             .navigationTitle(editando ? "Editar factura" : "Nueva factura")
             .navigationBarTitleDisplayMode(.inline)
+            // El mismo filo bajo el título que las demás hojas (`NxSheet`).
+            .toolbarBackground(NxColors.elevada, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") {
@@ -75,6 +78,8 @@ struct NuevaFacturaView: View {
             }
         }
         .interactiveDismissDisabled(modelo.hayCambios || modelo.guardando)
+        // La misma asa y el mismo filo que las demás hojas (`NxSheet`).
+        .presentationDragIndicator(.visible)
         // En el iPad, alta: el formulario entero se ve sin que el total corte los conceptos.
         .modifier(NxTamanoEnTableta(alto: 1000))
         .task { await modelo.arrancar() }

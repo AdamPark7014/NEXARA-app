@@ -236,14 +236,18 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun load() {
         _state.update { it.copy(loading = true, error = null, saveMessage = null) }
+        // Integra y el contraste híbrido son opcionales y a veces tardan: tus datos salen sin esperarlos.
+        viewModelScope.launch {
+            val hybrid = withContext(Dispatchers.IO) { identityRepo.hybridDayOrNull(CoreActivityKinds.todayInMexico()) }
+            _state.update { it.copy(hybrid = hybrid?.items?.firstOrNull()) }
+        }
+        viewModelScope.launch {
+            val identity = withContext(Dispatchers.IO) { identityRepo.myIdentityOrNull() }
+            _state.update { it.copy(identity = identity) }
+        }
         viewModelScope.launch {
             try {
                 val me = withContext(Dispatchers.IO) { repo.myProfile() }
-                // Integra y el contraste híbrido son opcionales: si no contestan,
-                // el perfil se muestra igual (como en la web, con `.catch`).
-                val hoy = CoreActivityKinds.todayInMexico()
-                val identity = withContext(Dispatchers.IO) { identityRepo.myIdentityOrNull() }
-                val hybrid = withContext(Dispatchers.IO) { identityRepo.hybridDayOrNull(hoy) }
                 val p = me.perfil
                 _state.update {
                     it.copy(
@@ -263,8 +267,6 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         contactoEmergenciaNombre = p?.contactoEmergenciaNombre.orEmpty(),
                         contactoEmergenciaTelefono = p?.contactoEmergenciaTelefono.orEmpty(),
                         profileStatus = p?.estatus,
-                        identity = identity,
-                        hybrid = hybrid?.items?.firstOrNull(),
                         employeeNumber = me.employeeNumber,
                         roleName = me.role?.nombre,
                         puesto = me.puesto?.trim()?.ifEmpty { null },
@@ -1066,7 +1068,8 @@ private fun ProfileCoreSummary(
             ProfileInfoRow("Rol", state.roleName ?: "—", brand, sub)
             ProfileInfoRow("Nº de empleado", state.acsEmployeeNumber, brand, sub)
             if (checa) {
-                ProfileInfoRow("Control de acceso", state.integraStatusLabel, brand, sub)
+                // Sin respuesta del control de acceso no se dice nada: «—» parecía un pendiente tuyo.
+                if (state.identity != null) ProfileInfoRow("Control de acceso", state.integraStatusLabel, brand, sub)
                 if (state.identity?.status == "linked" && state.integraLinkedName.isNotEmpty()) {
                     ProfileInfoRow("Nombre", state.integraLinkedName, brand, sub)
                 }
@@ -1088,7 +1091,7 @@ private fun ProfileCoreSummary(
                     ProfileInfoRow("Hora", hhmmMexico(acs.firstAt) ?: "—", brand, sub)
                 } else if (state.identity?.status == "linked") {
                     ProfileInfoRow("Pases en puertas", "Sin pases hoy", brand, sub)
-                } else {
+                } else if (state.identity != null) {
                     ProfileInfoRow("Pases en puertas", "Sin vincular", brand, sub)
                 }
                 Text(
@@ -1096,7 +1099,7 @@ private fun ProfileCoreSummary(
                     style = MaterialTheme.typography.bodySmall,
                     color = sub,
                 )
-                if (state.identity?.status != "linked") {
+                if (state.identity != null && state.identity.status != "linked") {
                     Text(
                         // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
                         "Pide a RH que vincule tu número de empleado con el control de acceso.",

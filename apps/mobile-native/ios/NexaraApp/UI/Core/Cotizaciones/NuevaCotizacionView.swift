@@ -789,6 +789,9 @@ struct NuevaCotizacionView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { dock }
             .navigationTitle(m.editando ? "Editar cotización" : "Nueva cotización")
             .navigationBarTitleDisplayMode(.inline)
+            // El mismo filo bajo el título que las demás hojas (`NxSheet`).
+            .toolbarBackground(NxColors.elevada, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") {
@@ -841,6 +844,8 @@ struct NuevaCotizacionView: View {
           }
         }
         .interactiveDismissDisabled(m.hayCambios || m.guardando)
+        // La misma asa y el mismo filo que las demás hojas (`NxSheet`).
+        .presentationDragIndicator(.visible)
         .task { await m.arrancar() }
         .sheet(item: $hoja) { cual in
             switch cual {
