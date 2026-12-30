@@ -2,18 +2,24 @@ Módulos
 Facturación
 Facturación
 Nueva factura
-Todas, 0
+Por cobrar: $21,460.00
+$21,460.00
+Por cobrar
+Facturado: $21,460.00
+$21,460.00
+Facturado
+Todas, 2
 Todas
-0
-Por timbrar, 0
+2
+Por timbrar, 2
 Por timbrar
-0
+2
 Por cobrar, 0
 Por cobrar
 0
-Vencidas, 0
+Vencidas, 1
 Vencidas
-0
+1
 Pagadas, 0
 Pagadas
 0
@@ -26,10 +32,18 @@ Egresos
 Canceladas, 0
 Canceladas
 0
+Buscar
 Timbrado de prueba: las facturas no son fiscales
-Sin facturas
-Crea la primera: queda en borrador hasta que la timbres.
-Nueva factura
+Sin nombre, F-0102 · 30 dic, $10,672.00, Estado: Sin timbrar
+Sin nombre
+F-0102 · 30 dic
+$10,672.00
+Sin timbrar
+Sin nombre, F-0101 · 24 nov, $21,460.00, Estado: Sin timbrar
+Sin nombre
+F-0101 · 24 nov
+$21,460.00
+Sin timbrar
 Inicio
 Inicio
 Inicio

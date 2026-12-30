@@ -8,8 +8,8 @@ Incidencias
 Medidas
 Cargos
 Evaluaciones
-Filtro: Todas 11
-Todas 11
+Filtro: Todas 12
+Todas 12
 Buscar
 Ana Solís, Ingeniera de soporte · Operaciones
 AS
@@ -31,10 +31,14 @@ Fernando Lara, Supervisor general · Operaciones
 FL
 Fernando Lara
 Supervisor general · Operaciones
-Hugo Paredes, Ventas · Operaciones
+Hugo Paredes, Técnico instalador · Operaciones
 HP
 Hugo Paredes
-Ventas · Operaciones
+Técnico instalador · Operaciones
+Irene Montes, Encargada comercial · Operaciones
+IM
+Irene Montes
+Encargada comercial · Operaciones
 Jorge Luna, Arquitecto de obra · Operaciones
 JL
 Jorge Luna

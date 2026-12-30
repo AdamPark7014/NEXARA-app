@@ -1,14 +1,14 @@
-Martes 29 de diciembre
+Miércoles 30 de diciembre
 Hola, Diego
 Notificaciones, 7 sin leer
 7
 Tu perfil
 DS
 Ahora · Por iniciar, Revisar material de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Revisar material de la semana, Entrega mié 30 dic 01:00
+Por empezar · en tiempo, Revisar material de la semana, Entrega hoy 07:33
 Por empezar · en tiempo
 Revisar material de la semana
-Entrega mié 30 dic 01:00
+Entrega hoy 07:33
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -21,17 +21,16 @@ Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
 Ver o rechazar
 Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
+Permiso · Pablo Nieto. lun 11 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
+Permiso · Pablo Nieto, lun 11 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
 Permiso · Pablo Nieto
-dom 10 ene de 16:00 a 18:00 · Cita médica
-Cae en fin de semana y no tiene turno puesto
+lun 11 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
+Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
+Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar, Ver o rechazar
 Vacaciones · Ana Solís
-Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
+Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Accesos rápidos
@@ -46,13 +45,16 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 3 en jornada
-3 en jornada · tu equipo, 3, sin atrasos
-3 en jornada · tu equipo
-3
+Mapa del equipo: 4 en jornada
+4 en jornada · tu equipo, 4, sin atrasos
+4 en jornada · tu equipo
+4
 sin atrasos
 Tu día
-En jornada desde 22:00
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 04:33
 GPS activo
 10 min
 hoy

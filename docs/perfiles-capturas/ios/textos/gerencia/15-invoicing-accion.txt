@@ -8,11 +8,11 @@ Rellena los datos de su constancia
 Conceptos
 Agregar concepto
 Agregar concepto
-Emisión: 29 dic
-29 dic
+Emisión: 30 dic
+30 dic
 Emisión
-Vence: 28 ene 2027
-28 ene 2027
+Vence: 29 ene 2027
+29 ene 2027
 Vence
 Cómo se paga
 Pago en una sola exhibición

@@ -4,16 +4,14 @@ Notificaciones, 7 sin leer
 7
 Tu perfil
 DS
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1 en obra
 Servicios, Pólizas y tickets
 Servicios
 Comercial, Ventas y entregas
 Comercial
-Operativo, 4 tareas
+Operativo, Tareas de la oficina
 Operativo
-4 tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -37,13 +35,10 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 4 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-4
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
 Inicio
 Inicio
 Inicio

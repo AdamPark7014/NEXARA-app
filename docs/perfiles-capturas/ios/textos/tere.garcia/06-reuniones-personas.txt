@@ -25,10 +25,14 @@ Fernando Lara, Supervisor general
 FL
 Fernando Lara
 Supervisor general
-Hugo Paredes, Ventas
+Hugo Paredes, Técnico instalador
 HP
 Hugo Paredes
-Ventas
+Técnico instalador
+Irene Montes, Encargada comercial
+IM
+Irene Montes
+Encargada comercial
 Jorge Luna, Arquitecto de obra
 JL
 Jorge Luna
@@ -44,8 +48,5 @@ Ingeniero de campo
 Rosa Méndez (tú)
 RM
 Rosa Méndez (tú)
-Sofía Vega, Diseño
-SV
-Sofía Vega
-Diseño
+Elige al menos a una persona.
 Listo

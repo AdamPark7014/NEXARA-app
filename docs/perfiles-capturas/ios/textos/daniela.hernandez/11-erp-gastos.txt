@@ -1,0 +1,50 @@
+Módulos
+Gastos
+Gastos
+Reporte por fechas
+Registrar gasto
+Por aprobar: $850.00
+$850.00
+Por aprobar
+Todos, 1
+Todos
+1
+Por aprobar, 1
+Por aprobar
+1
+Por pagar, 0
+Por pagar
+0
+Sin comprobante, 0
+Sin comprobante
+0
+Pagados, 0
+Pagados
+0
+Rechazados, 0
+Rechazados
+0
+Todos los gastos
+Papelería, $850.00, Por aprobar, 30 dic
+Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Por aprobar
+Papelería
+Papelería · Elena Castro
+$850.00
+30 dic
+Por aprobar
+Inicio
+Inicio
+Inicio
+Actividades, 2 pendientes
+2, Actividades
+2
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

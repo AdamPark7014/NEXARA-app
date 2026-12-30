@@ -25,12 +25,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Por aprobar, 29 dic
-Papelería, Otro · Elena Castro, $850.00, 29 dic, Estado: Por aprobar
+Papelería, $850.00, Por aprobar, 30 dic
+Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Por aprobar
 Papelería
-Otro · Elena Castro
+Papelería · Elena Castro
 $850.00
-29 dic
+30 dic
 Por aprobar
 Inicio
 Inicio

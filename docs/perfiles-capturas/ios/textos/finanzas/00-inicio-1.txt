@@ -1,18 +1,25 @@
-Martes 29 de diciembre
+Miércoles 30 de diciembre
 Hola, Elena
 Notificaciones, 1 sin leer
 1
 Tu perfil
 EC
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, Entrega mié 30 dic 01:03
+Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 07:44
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega mié 30 dic 01:03
+Entrega hoy 07:44
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
+Te toca
+1 factura vencida sin cobrar
+Hotel Mirador · faltan $21,460
+Abrir
+1 factura por timbrar
+Está hecha y no tiene folio fiscal.
+Abrir
 Accesos rápidos
 Editar
 Facturar
@@ -24,7 +31,10 @@ Registrar gasto
 Pedir viático
 Pedir viático
 Tu día
-En jornada desde 22:03
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 04:44
 GPS activo
 17 min
 hoy
