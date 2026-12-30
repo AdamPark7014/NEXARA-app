@@ -38,6 +38,13 @@ env:
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
   GIT_HTTP_LOW_SPEED_TIME: 60
 
+# `shell: bash` a propósito: así GitHub corre cada paso con `-eo pipefail`. Sin esto, el paso que arma y guarda
+# manda su salida a `tee` y un error (la revisión que encuentra algo, o el registro que rechaza la imagen) se
+# perdía: la corrida 52652695138 salió en verde con la imagen de la API sin guardar.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   armar:
     name: Armar ${{ matrix.servicio }}
@@ -95,7 +102,10 @@ jobs:
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Armar y guardar la imagen
-        run: bash deploy/armar-imagen.sh "$SERVICIO" "$COMMIT" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" --subir | tee armar.log
+        run: |
+          set -o pipefail
+          bash deploy/armar-imagen.sh "$SERVICIO" "$COMMIT" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" --subir | tee armar.log
+          grep -q '^GUARDADA=' armar.log || { echo "::error::La imagen de $SERVICIO no quedó guardada en el registro."; exit 1; }
 
       - name: Resumen
         if: always()
