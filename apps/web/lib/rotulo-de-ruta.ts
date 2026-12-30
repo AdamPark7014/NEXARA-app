@@ -22,6 +22,7 @@ const NOMBRE: Readonly<Record<string, string>> = {
   "employee-payments": "Nómina y pagos",
   invoicing: "Facturar",
   fines: "Incidencias",
+  hr: "Recursos Humanos",
 };
 
 /** Módulos fuera del menú: su familia no sale del mapa del menú, que los mandaría a «Ajustes». */

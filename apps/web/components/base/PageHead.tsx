@@ -92,7 +92,14 @@ export function PageHead({
   // «Recursos · Vehículos»: lo dice la ruta. El `eyebrow` de la página cuenta donde no hay módulo o cuando lleva un enlace para volver.
   // No se repite lo que ya dice el título («Servicios» sobre «Servicios»), ni va cuando arriba ya están las pestañas del área (`area={null}`).
   const rotuloPedido = area ?? (isValidElement(eyebrow) ? eyebrow : (rotuloDeRuta(ruta) ?? eyebrow));
-  const rotulo = area === null || (typeof rotuloPedido === "string" && rotuloPedido === title) ? null : rotuloPedido;
+  // «Personas · Usuarios y roles» sobre «Usuarios y roles» se queda en «Personas».
+  const cola = typeof title === "string" ? ` · ${title}`.toLowerCase() : null;
+  const rotulo =
+    area === null || (typeof rotuloPedido === "string" && rotuloPedido === title)
+      ? null
+      : typeof rotuloPedido === "string" && cola && rotuloPedido.toLowerCase().endsWith(cola)
+        ? rotuloPedido.slice(0, -cola.length)
+        : rotuloPedido;
   const hayAcciones = Boolean(tertiaryActions || secondaryActions || actions || primaryAction);
   const restoDeAcciones = Boolean(secondaryActions || actions || primaryAction);
   return (

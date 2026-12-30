@@ -175,6 +175,12 @@ div.busca > * {
   background: var(--ui-surface-sunken);
 }
 
+/* El título del formulario arranca donde los campos: el encabezado de tarjeta traía su propio margen encima. */
+.formulario > :first-child:has(h2) {
+  padding: 0;
+  border: 0;
+}
+
 .acciones {
   display: flex;
   gap: var(--ui-s2);

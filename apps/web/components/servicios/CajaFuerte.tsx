@@ -382,7 +382,7 @@ function Estado({
           Cerrar ya
         </button>
       ) : puedeAbrir ? (
-        <button type="button" className={s.botonPrimario} onClick={alAbrir}>
+        <button type="button" className={s.botonSecundario} onClick={alAbrir}>
           Abrir caja
         </button>
       ) : null}
@@ -637,6 +637,13 @@ function TarjetaSucursal({
   const ultimo = [...su.secretos].sort((a, b) => b.cambiadoEn.localeCompare(a.cambiadoEn))[0];
   const conRevelado = su.secretos.some((x) => revelados[x.id]);
   const tienePortal = su.secretos.some((x) => x.tipo === "PORTAL");
+  const pie = !su.activa
+    ? "Dada de baja: nadie de la sucursal puede entrar."
+    : !su.acceso.encendido
+      ? "Apagada: nadie de la sucursal puede entrar; sus contraseñas se conservan."
+      : ultimo
+        ? `${ultimo.cambiadoPor === "NEXARA" ? "Nexara" : (ultimo.cambiadoPorNombre ?? "El cliente")} cambió ${ultimo.etiqueta.toLowerCase()} ${cuando(ultimo.cambiadoEn)}`
+        : null;
 
   return (
     <article className={`${s.tarjeta} ${conRevelado ? s.tarjetaViva : ""} ${encendida ? "" : s.tarjetaApagada}`}>
@@ -713,15 +720,7 @@ function TarjetaSucursal({
 
       <NuevoEquipo sucursalId={su.id} guardar={(b) => conCaja((f) => api.equipo(b, f), "No se pudo guardar.")} alGuardar={(e) => (nueva(`${su.nombre} · ${e}`), recargar())} />
 
-      <span className={s.pie}>
-        {!su.activa
-          ? "Dada de baja: nadie de la sucursal puede entrar."
-          : !su.acceso.encendido
-            ? "Apagada: nadie de la sucursal puede entrar; sus contraseñas se conservan."
-            : ultimo
-              ? `${ultimo.cambiadoPor === "NEXARA" ? "Nexara" : ultimo.cambiadoPorNombre ?? "El cliente"} cambió ${ultimo.etiqueta.toLowerCase()} ${cuando(ultimo.cambiadoEn)}`
-              : "Sin contraseñas guardadas"}
-      </span>
+      {pie ? <span className={s.pie}>{pie}</span> : null}
     </article>
   );
 }
@@ -796,7 +795,7 @@ function NuevoEquipo({
   if (!abierto)
     return (
       <button type="button" className={s.enlace} onClick={() => setAbierto(true)}>
-        + Equipo (DVR, NVR, wifi, control de acceso…)
+        + Equipo (DVR, wifi, acceso…)
       </button>
     );
   return (

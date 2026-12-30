@@ -180,13 +180,14 @@ export default function FichaClienteServicio() {
     <RecordPage
       breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }, { label: c.nombre }]}
       icon={<StorefrontOutlinedIcon aria-hidden />}
-      code={`${c.prefijo}-####`}
+      code={c.prefijo}
       badges={archivado ? <Badge tone="neutral">Archivado</Badge> : null}
       title={c.nombre}
       meta={[...(c.encargado ? [{ label: `Encargado: ${c.encargado.nombre}` }] : []), { label: <EstadoAcceso acceso={c.acceso} /> }]}
       primaryAction={
         archivado ? null : (
-          <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} onClick={() => (setPestana("tickets"), setForma("ticket"))}>
+          // En «Datos y acceso» lo principal es «Guardar».
+          <Button variant={pestana === "datos" ? "secondary" : "primary"} iconStart={<AddRoundedIcon aria-hidden />} onClick={() => (setPestana("tickets"), setForma("ticket"))}>
             Nuevo ticket
           </Button>
         )
@@ -206,9 +207,11 @@ export default function FichaClienteServicio() {
             >
               {abriendoSala ? "Abriendo sala…" : "Sala del cliente"}
             </Button>
-            <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
-              Nueva sucursal
-            </Button>
+            {pestana === "caja" ? null : (
+              <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
+                Nueva sucursal
+              </Button>
+            )}
           </>
         )
       }
@@ -288,7 +291,7 @@ export default function FichaClienteServicio() {
                         <div className={s.titulo}>
                           {su.clave ? <span className={s.folio}>{su.clave} · </span> : null}
                           {su.nombre}
-                          {!su.activa ? <Badge tone="neutral"> Inactiva</Badge> : null}
+                          {!su.activa ? <> <Badge tone="neutral">Inactiva</Badge></> : null}
                         </div>
                         <div className={s.direccion}>
                           {[su.direccion, su.ciudad, su.estado].filter(Boolean).join(", ") || "Sin dirección"}
@@ -719,7 +722,7 @@ function Datos({
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <FieldGrid columns={2}>
           <Field label="Nombre" required>
-            <Input {...campo("nombre")} maxLength={160} required disabled={archivado} />
+            <Input autoComplete="organization" {...campo("nombre")} maxLength={160} required disabled={archivado} />
           </Field>
           <Field label="Prefijo del folio" hint={c.ultimoFolio ? "Ya tiene tickets: no se puede cambiar" : undefined}>
             <Input {...campo("prefijo")} maxLength={6} disabled={archivado || c.ultimoFolio > 0} />
@@ -741,13 +744,13 @@ function Datos({
             <Input {...campo("razonSocial")} maxLength={220} disabled={archivado} />
           </Field>
           <Field label="Contacto" optional>
-            <Input {...campo("contactoNombre")} maxLength={160} disabled={archivado} />
+            <Input autoComplete="off" {...campo("contactoNombre")} maxLength={160} disabled={archivado} />
           </Field>
           <Field label="Correo del contacto" optional>
-            <Input type="email" {...campo("contactoCorreo")} maxLength={200} disabled={archivado} />
+            <Input type="email" autoComplete="off" {...campo("contactoCorreo")} maxLength={200} disabled={archivado} />
           </Field>
           <Field label="Teléfono" optional>
-            <Input type="tel" {...campo("contactoTelefono")} maxLength={40} disabled={archivado} />
+            <Input type="tel" autoComplete="off" {...campo("contactoTelefono")} maxLength={40} disabled={archivado} />
           </Field>
         </FieldGrid>
         {!archivado ? (

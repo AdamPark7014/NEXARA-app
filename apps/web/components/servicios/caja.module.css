@@ -26,8 +26,8 @@
   padding: 28px clamp(16px, 3vw, 36px);
   border-radius: 24px;
   color: var(--tinta);
-  font-family: Inter, var(--font-sans, system-ui), sans-serif;
-  font-size: 14px;
+  font-family: inherit;
+  font-size: 13px;
   background:
     radial-gradient(700px 380px at 30% -80px, rgb(251 194 35 / 0.09), transparent 70%),
     var(--fondo);
@@ -41,20 +41,22 @@
 }
 
 .principal {
+  container-type: inline-size;
   flex: 999 1 620px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 /* Al lado en pantallas anchas; debajo, en columnas, cuando no cabe (p. ej. dentro de la ficha del ERP). */
 .lateral {
+  container-type: inline-size;
   flex: 1 1 320px;
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
 }
 
@@ -63,7 +65,7 @@
 .cabeza {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -74,7 +76,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   color: #1a0d00;
   background: linear-gradient(135deg, var(--ambar), var(--coral));
@@ -91,23 +93,24 @@
   margin: 0;
   color: var(--tinta);
   font-family: var(--ui-font-display);
-  font-size: clamp(20px, 2.4vw, 26px);
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .subtitulo {
   margin: 0;
   color: var(--tinta);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .tenue {
   color: var(--tenue);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -129,7 +132,7 @@
 
 .ambar {
   color: var(--ambar);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .cian {
@@ -148,10 +151,10 @@
   max-width: none;
   margin: 0;
   display: flex;
-  gap: 18px;
+  gap: 16px;
   align-items: center;
   flex-wrap: wrap;
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: 18px;
   border: 1px solid var(--filo);
   background: var(--vidrio);
@@ -195,11 +198,11 @@
   min-width: 240px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .estadoTitulo {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -209,7 +212,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: 18px;
   border: 1px solid var(--filo-fuerte);
   background: rgb(255 255 255 / 0.05);
@@ -219,8 +222,8 @@
 .campo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 13px;
   color: var(--tinta-2);
   min-width: 0;
 }
@@ -235,12 +238,12 @@
 .buscar,
 .area {
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--tinta);
   background: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.4);
   border-radius: 12px;
-  padding: 0 14px;
+  padding: 0 16px;
   min-height: 44px;
   min-width: 0;
   width: 100%;
@@ -250,7 +253,7 @@
 }
 
 .area {
-  padding: 12px 14px;
+  padding: 12px 16px;
   resize: vertical;
   line-height: 1.5;
 }
@@ -263,13 +266,20 @@
   box-shadow: 0 0 0 3px rgb(110 198 217 / 0.18);
 }
 
+.entrada::placeholder,
+.buscar::placeholder,
+.area::placeholder {
+  color: var(--tenue);
+  opacity: 1;
+}
+
 .entradaCorta {
   flex: 0 0 76px;
   width: 76px;
 }
 
 .codigo {
-  font-size: 22px;
+  font-size: 20px;
   letter-spacing: 0.4em;
   text-align: center;
   max-width: 240px;
@@ -348,7 +358,13 @@
 
 .botonPrimario:active:not(:disabled),
 .botonSecundario:active:not(:disabled),
-.botonIA:active:not(:disabled) {
+.botonIA:active:not(:disabled),
+.botonFantasma:active:not(:disabled),
+.iconoBoton:active:not(:disabled),
+.interruptor:active:not(:disabled),
+.segmento button:active,
+.enlace:active,
+.enlacePeligro:active {
   transform: scale(0.97);
 }
 
@@ -394,11 +410,11 @@
 .enlace,
 .enlacePeligro {
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   background: none;
   border: 0;
-  padding: 6px 4px;
+  padding: 8px 0;
   cursor: pointer;
   color: var(--cian);
   text-align: left;
@@ -417,10 +433,10 @@
 
 .confirmar {
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--tinta-2);
 }
 
@@ -428,14 +444,14 @@
 
 .herramientas {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
   align-items: center;
 }
 
 .segmento {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border-radius: 12px;
   background: rgb(255 255 255 / 0.05);
@@ -447,7 +463,7 @@
   font-weight: 600;
   border: 0;
   border-radius: 9px;
-  padding: 0 14px;
+  padding: 0 16px;
   min-height: 36px;
   cursor: pointer;
   background: transparent;
@@ -458,8 +474,8 @@
 }
 
 .segmento button[aria-selected="true"] {
-  background: var(--tinta);
-  color: #0a1220;
+  background: rgb(255 255 255 / 0.16);
+  color: var(--tinta);
 }
 
 .buscar {
@@ -472,14 +488,14 @@
 .rejilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .tarjeta {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 18px;
+  padding: 16px 16px;
   border-radius: 18px;
   border: 1px solid var(--filo);
   background: var(--vidrio);
@@ -495,8 +511,11 @@
   box-shadow: 0 12px 40px rgb(47 191 159 / 0.12);
 }
 
+/* Apagada se distingue por el filo punteado y sin fondo: bajar la opacidad dejaba la clave por debajo de 4.5:1. */
 .tarjetaApagada {
-  opacity: 0.72;
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--filo-fuerte);
 }
 
 .tarjetaIA {
@@ -507,7 +526,7 @@
 .tarjetaCabeza {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -515,7 +534,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.25;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -523,7 +542,7 @@
 
 .clave {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--tenue);
@@ -531,11 +550,11 @@
 
 .pastillaActiva,
 .pastillaApagada {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 4px 8px;
   flex: none;
 }
 
@@ -558,14 +577,26 @@
   border: 0;
   padding: 0;
   cursor: pointer;
+  background: transparent;
+}
+
+/* El riel va aparte del botón: con el dedo el botón crece a 44 px y el riel conserva su forma. */
+.interruptor::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 12px);
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
   background: rgb(255 255 255 / 0.15);
   transition: background 0.2s ease;
 }
 
 .interruptor span {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: calc(50% - 9px);
+  left: calc(50% - 17px);
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -575,7 +606,7 @@
     background 0.2s ease;
 }
 
-.interruptor[aria-checked="true"] {
+.interruptor[aria-checked="true"]::before {
   background: var(--teal);
 }
 
@@ -603,8 +634,8 @@
 .secretoAcceso {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px 12px;
   border-radius: 12px;
   background: rgb(7 13 24 / 0.6);
 }
@@ -617,7 +648,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
   min-width: 0;
 }
@@ -641,7 +672,7 @@
 .secretoAcciones {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -653,13 +684,13 @@
 .valorVisible {
   flex-basis: 100%;
   color: var(--teal-claro);
-  font-size: 15px;
+  font-size: 14px;
   animation: aparece 0.25s ease-out;
   user-select: all;
 }
 
 .pie {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--tenue);
   line-height: 1.45;
 }
@@ -671,7 +702,7 @@
   gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: rgb(47 191 159 / 0.1);
   border: 1px solid rgb(47 191 159 / 0.3);
@@ -683,13 +714,13 @@
 .nueva {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
 }
 
 .alerta {
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: rgb(251 194 35 / 0.1);
   border: 1px solid rgb(251 194 35 / 0.3);
@@ -709,7 +740,7 @@
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
-  padding: 14px 18px;
+  padding: 16px 16px;
   border-radius: 16px;
   border: 1px solid var(--filo);
   background: var(--vidrio);
@@ -736,7 +767,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   max-height: 420px;
   overflow: auto;
 }
@@ -744,8 +775,8 @@
 .filasIA li {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: 8px;
+  padding: 12px;
   border-radius: 12px;
   background: rgb(7 13 24 / 0.45);
   border: 1px solid transparent;
@@ -757,7 +788,7 @@
 
 .filaIA {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
 }
 
@@ -781,7 +812,7 @@
 
 .bitacora li {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .punto {
@@ -840,6 +871,64 @@
   }
   to {
     background-position: 0 0;
+  }
+}
+
+/* Con dos columnas, una tarjeta impar al final ocupa todo el renglón. */
+@container (min-width: 576px) and (max-width: 871px) {
+  .rejilla > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 616px) and (max-width: 931px) {
+  .lateral > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .tenue,
+  .texto,
+  .ambar,
+  .campo,
+  .pie,
+  .confirmar,
+  .enlace,
+  .enlacePeligro,
+  .leyenda,
+  .aviso,
+  .alerta,
+  .error,
+  .bitacora,
+  .resumenIA,
+  .segmento button,
+  .secretoNombre {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cabeza {
+    flex-wrap: nowrap;
+  }
+  .estado {
+    gap: 12px;
+    padding: 16px;
+  }
+  .estadoTexto {
+    flex: 1 1 calc(100% - 76px);
+    min-width: 0;
+  }
+  .enlace,
+  .enlacePeligro {
+    width: 100%;
+  }
+  .confirmar .enlace,
+  .confirmar .enlacePeligro,
+  .secretoAcciones .enlace,
+  .secretoAcciones .enlacePeligro {
+    width: auto;
   }
 }
 

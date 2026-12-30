@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 12:35 UTC · claude-code · panel, salas y «Caja fuerte» del cliente.** SIN DESPLEGAR. Sin migraciones.
+  - `components/servicios/CajaFuerte.tsx` y `caja.module.css`: cuatro tamaños de letra (12, 13, 14, 20) en vez de diez; la tarjeta apagada ya no baja la opacidad (eso dejaba la clave en 4.20 de contraste); el interruptor ya no se deforma en el teléfono; campos con borde visible; respuesta al presionar; sin «Sin contraseñas guardadas» repetido. El aviso de ARIA salía de datos simulados: con la API real `aria-checked` siempre llega.
+  - `components/base/RecordPage`: el título de las fichas usa la escala de los módulos (30 a 40 px desde 768; menos si es largo). Afecta clientes, proyectos, tickets, recibos y actividades.
+  - `components/base/piezas.module.css`: la cifra ya no se corta por abajo. `PageHead` y `lib/rotulo-de-ruta.ts`: el rótulo no repite el título.
+  - `erp/servicios/[id]`: «Guardar» es lo principal en «Datos y acceso»; título del formulario alineado; el prefijo sin «-####».
+  - Verificado: tipos, 106 pruebas, compilación y pantalla a 390, 820 y 1366. SIN VER: la ficha de proyecto (la base de prueba no tiene).
+  - Capataz, 11 tamaños, claro y oscuro: Usuarios, RH, Por facturar y ficha de servicio **9.1** (`C:\dev\datos\capataz\nexara-panel-sin-chat-erp\2026-12-30_0617`); con Chat **6.9**, antes 2.1 (`nexara-erp\2026-12-30_0555`), topado por un texto cortado del chat a 360 px. El grave que queda es de la herramienta: recuerda como principal un botón que ya cambió. Menores: títulos de 30 a 40 px (maquetas aprobadas el 24-12) y filas de 46 a 82 px. Falta la revisión a ojo completa: NO es 10.
+  - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (son estilos de la web).
 - **2026-12-30 11:25 UTC · claude-code · hilo «Sucursales de Venteks»: revisión en pantalla del buscador de sucursales.** SIN DESPLEGAR. Sin migraciones.
   - Web `/erp/servicios/[id]`: pintaba las 257 sucursales de golpe (39,940 px en teléfono); ahora 40 y «Ver más (N)», igual que las apps, y el buscador sigue viendo todas. Renglón más corto: sin «0 abiertos · 0 tickets» ni «Sin acceso al portal» repetidos (el botón dice «Dar acceso»), dirección en letra normal, sin «Sin encargado». Mientras carga se ve el mismo encabezado, para que nada brinque.
   - `components/ui/Cajon`: la «X» mide 44 px de ancho con el dedo; `div` con `role=dialog` en vez de `aside`.

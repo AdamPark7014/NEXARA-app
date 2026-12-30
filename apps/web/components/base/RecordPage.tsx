@@ -191,7 +191,9 @@ export function RecordPage({
                 {badges}
               </div>
             ) : null}
-            <h1 className={s.heroTitle}>{title}</h1>
+            <h1 className={s.heroTitle} data-largo={typeof title === "string" && title.length > 34 ? "" : undefined}>
+              {title}
+            </h1>
             {person || metaLista || (meta && !metaLista) ? (
               <div className={s.heroSub}>
                 {person ? (

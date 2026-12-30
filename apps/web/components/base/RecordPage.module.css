@@ -87,6 +87,21 @@
   text-wrap: balance;
 }
 
+/* La misma escala que el título de los módulos (maquetas aprobadas, 24-12-2026): la ficha no cambia de tamaño. */
+@media (min-width: 768px) {
+  .heroTitle {
+    font-size: clamp(30px, 2.8vw, 40px);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+
+  .heroTitle[data-largo] {
+    font-size: clamp(24px, 2.1vw, 30px);
+    letter-spacing: -0.03em;
+  }
+}
+
 .heroSub {
   display: flex;
   align-items: center;
@@ -683,7 +698,7 @@ button.slot:hover:not(:disabled) {
     border-radius: 12px;
   }
   .heroTitle {
-    font-size: 19px;
+    font-size: 20px;
   }
   .heroActions {
     margin-left: 0;
