@@ -559,12 +559,27 @@ enum ProyectosRules {
         let s = salud(proyecto.resumen?.salud)
         let retrasado = (proyecto.resumen?.diasDeRetraso ?? 0) > 0
         let cerrado = s == .terminado || s == .cancelado
-        var partes: [String] = []
+        var partes: [String] = [loQueFalta(proyecto)].compactMap { $0 }
         let plazo = plazoTexto(proyecto)
         let yaEnElChip = plazo == etiquetaChip(proyecto) || (s == .incompleto && plazo == proyecto.resumen?.motivo)
         if !retrasado && !cerrado && !yaEnElChip { partes.append(plazo) }
         if let hito = proximoHitoTexto(proyecto) { partes.append(hito) }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// «alcance, cronograma y 6 más»: el chip dice cuántos datos faltan; aquí, cuáles. Con uno solo ya lo dice el chip.
+    private static func loQueFalta(_ proyecto: ProyectoResumenFila) -> String? {
+        guard salud(proyecto.resumen?.salud) == .incompleto else { return nil }
+        var faltan: [String] = []
+        for etiqueta in (proyecto.resumen?.faltantes ?? []).map(\.etiqueta) {
+            let texto = etiqueta.prefix(1).lowercased() + etiqueta.dropFirst()
+            if !faltan.contains(texto) { faltan.append(texto) }
+        }
+        switch faltan.count {
+        case 0, 1: return nil
+        case 2: return faltan.joined(separator: " y ")
+        default: return "\(faltan.prefix(2).joined(separator: ", ")) y \(faltan.count - 2) más"
+        }
     }
 
     /// «Retrasado 6 días» · «Quedan 3 días» · el motivo del servidor.

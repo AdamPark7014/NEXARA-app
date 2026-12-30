@@ -90,13 +90,19 @@ object SupervisionRules {
     /** Qué hacer con el plan de [dia]: se manda el día hábil anterior antes de [horaPlan]; pasada esa hora ya no se dice «antes de». */
     fun entregaDelPlan(dia: LocalDate?, horaPlan: String?, ahora: java.time.LocalDateTime): String {
         val hora = horaDe(horaPlan)
-        val hoy = ahora.toLocalDate()
-        val tarde = dia != null && (!dia.isAfter(hoy) || (hora != null && dia == siguienteHabil(hoy) && !ahora.toLocalTime().isBefore(hora)))
+        val tarde = yaVencio(dia, horaPlan, ahora)
         return when {
             tarde && hora != null -> "Era para antes de las ${enHoras(horaPlan)}. Agrega lo que se va a hacer y mándalo ya."
             hora != null -> "Agrega lo que se va a hacer ese día y mándalo antes de las ${enHoras(horaPlan)}."
             else -> "Agrega lo que se va a hacer ese día y mándalo."
         }
+    }
+
+    /** El plan de [dia] se manda el día hábil anterior antes de [horaPlan]: ¿ya pasó esa hora? */
+    fun yaVencio(dia: LocalDate?, horaPlan: String?, ahora: java.time.LocalDateTime): Boolean {
+        val hora = horaDe(horaPlan)
+        val hoy = ahora.toLocalDate()
+        return dia != null && (!dia.isAfter(hoy) || (hora != null && dia == siguienteHabil(hoy) && !ahora.toLocalTime().isBefore(hora)))
     }
 
     /** La hora de México de un momento: «16:52» */
@@ -154,9 +160,11 @@ object SupervisionRules {
         ).joinToString(" · ")
     }
 
-    fun detalleDeQuienFalta(c: CoordinadorDto): String {
+    /** [venceA]: la hora en que se entregaba, si ya pasó; quien espera el plan ve lo mismo que quien lo debe. */
+    fun detalleDeQuienFalta(c: CoordinadorDto, venceA: String? = null): String {
         val aviso = horaDelDia(c.recordadoAt)
-        return if (aviso.isEmpty()) "Aún no manda su plan" else "Aún no manda su plan. Se le avisó a las $aviso"
+        val falta = if (venceA.isNullOrBlank()) "Aún no manda su plan" else "Su plan era para las ${enHoras(venceA)}"
+        return if (aviso.isEmpty()) falta else "$falta. Se le avisó a las $aviso"
     }
 
     // ── Un renglón ───────────────────────────────────────────────────────────

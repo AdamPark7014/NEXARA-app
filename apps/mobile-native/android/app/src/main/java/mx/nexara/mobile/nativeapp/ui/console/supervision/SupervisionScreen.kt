@@ -228,7 +228,7 @@ private fun LazyListScope.planDeManana(
     recibidos.forEach { plan ->
         item(key = "plan-${plan.id}") { PlanRecibido(vm, plan, recibidos, onHoja, onAbrirActividad) }
     }
-    if (faltan.isNotEmpty()) item(key = "faltan") { FaltanPorMandar(vm, faltan) }
+    if (faltan.isNotEmpty()) item(key = "faltan") { FaltanPorMandar(vm, faltan, datos.horaPlan) }
     if (recibidos.isEmpty() && faltan.isEmpty() && datos.puedeEnviar != true) {
         item(key = "nadie") {
             NxEmptyState(title = "Aún no hay planes para este día", subtitle = "Cuando tu gente los mande, aquí los programas.", icon = Icons.Outlined.TaskAlt)
@@ -501,13 +501,16 @@ private fun PlanRecibido(
 }
 
 @Composable
-private fun FaltanPorMandar(vm: SupervisionViewModel, faltan: List<CoordinadorDto>) {
+private fun FaltanPorMandar(vm: SupervisionViewModel, faltan: List<CoordinadorDto>, horaPlan: String?) {
     val envio by vm.envio.collectAsState()
+    val ahora = java.time.LocalDateTime.now(java.time.ZoneId.of("America/Mexico_City"))
+    val dia by vm.diaPlan.collectAsState()
+    val venceA = horaPlan.takeIf { SupervisionRules.yaVencio(dia, it, ahora) }
     NxGrupo(titulo = "Faltan por mandar") {
         faltan.forEachIndexed { i, c ->
             NxFila(
                 principal = c.nombre.orEmpty(),
-                secundario = SupervisionRules.detalleDeQuienFalta(c),
+                secundario = SupervisionRules.detalleDeQuienFalta(c, venceA),
                 inicio = { NxAvatar(c.nombre, fotoUrl = c.avatarUrl) },
                 fin = { NxTextButton("Recordar", onClick = { vm.recordar(c) }, enabled = !envio.enviando) },
                 separador = i < faltan.lastIndex,

@@ -72,6 +72,7 @@ final class SupervisionTests: XCTestCase {
         XCTAssertEqual(autores.map { $0.nombre }, ["Mi gente directa", "David"])
         let faltan = SupervisionReglas.faltanPorMandar(p, yo: 7)
         XCTAssertEqual(faltan.map { SupervisionReglas.detalle(deQuienFalta: $0) }, ["Aún no manda su plan. Se le avisó a las 16:52"])
+        XCTAssertEqual(faltan.map { SupervisionReglas.detalle(deQuienFalta: $0, venceA: "17:00") }, ["Su plan era para las 17:00. Se le avisó a las 16:52"])
         let planes = [PlanDiario(id: 1, estado: "PROGRAMADO"), PlanDiario(id: 2, estado: "ENVIADO")]
         XCTAssertEqual(SupervisionReglas.abierto(planes, elegido: nil)?.id, 2)
         XCTAssertEqual(SupervisionReglas.abierto(planes, elegido: 1)?.id, 1)

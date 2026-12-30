@@ -270,9 +270,21 @@ object ProyectosRules {
      * cerrado no cuenta plazo; `null` si no hay nada que decir.
      */
     fun lineaDeFechas(proyecto: ProyectoResumenDto): String? {
+        val faltan = loQueFalta(proyecto)
         val salud = saludDe(proyecto)
         val conPlazo = (proyecto.resumen?.diasDeRetraso ?: 0) <= 0 && salud != Salud.TERMINADO && salud != Salud.CANCELADO
-        return listOfNotNull(plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) && !(salud == Salud.INCOMPLETO && it == proyecto.resumen?.motivo?.trim()) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
+        return listOfNotNull(faltan, plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) && !(salud == Salud.INCOMPLETO && it == proyecto.resumen?.motivo?.trim()) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
+    }
+
+    /** «alcance, cronograma y 6 más»: el chip dice cuántos datos faltan; aquí, cuáles. Con uno solo ya lo dice el chip. */
+    private fun loQueFalta(proyecto: ProyectoResumenDto): String? {
+        if (saludDe(proyecto) != Salud.INCOMPLETO) return null
+        val faltan = proyecto.resumen?.completitud?.faltantes.orEmpty().mapNotNull { it.etiqueta?.trim()?.ifEmpty { null } }.distinct().map { it.replaceFirstChar(Char::lowercase) }
+        return when {
+            faltan.size < 2 -> null
+            faltan.size == 2 -> faltan.joinToString(" y ")
+            else -> "${faltan.take(2).joinToString(", ")} y ${faltan.size - 2} más"
+        }
     }
 
     /** «Próximo: Entrega de equipos · 25 sep» · `null` si no hay cronograma. */

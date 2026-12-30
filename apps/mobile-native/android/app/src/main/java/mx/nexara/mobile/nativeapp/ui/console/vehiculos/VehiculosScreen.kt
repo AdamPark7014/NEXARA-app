@@ -391,9 +391,12 @@ fun VehiculosScreen(
                 encabezado = if (state.activa != null || accesoRevision != null || prestamos != null) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            accesoRevision?.invoke()
+                            // Sin daños por revisar no hay nada que hacer ahí: va después de lo que está afuera.
+                            val urge = (porRevisar ?: 0) > 0
+                            if (urge) accesoRevision?.invoke()
                             state.activa?.let { tarjeta(it) }
                             prestamos?.invoke()
+                            if (!urge) accesoRevision?.invoke()
                         }
                     }
                 } else {

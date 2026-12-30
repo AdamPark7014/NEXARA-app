@@ -164,11 +164,12 @@ struct VehiculosView: View {
         Group {
             if esDireccion {
                 FlotillaDireccionView(vuelta: vueltas) {
-                    if muestraRevision {
-                        RevisionVehiculosAcceso(porRevisar: porRevisar)
-                    }
+                    // Sin daños por revisar no hay nada que hacer ahí: va después de lo que está afuera.
+                    let urge = (porRevisar ?? 0) > 0
+                    if muestraRevision && urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
+                    if muestraRevision && !urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                 }
                 // Una unidad nueva: la flotilla se vuelve a leer.
                 .id(altas)

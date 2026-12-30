@@ -67,7 +67,8 @@ class DesempenoProyectosPresentacionTest {
             ),
         )
         assertEquals("Faltan 3 datos", ProyectosRules.etiquetaChip(p))
-        assertNull(ProyectosRules.lineaDeFechas(p))
+        // El chip dice cuántos y la línea, cuáles.
+        assertEquals("alcance, cronograma y 1 más", ProyectosRules.lineaDeFechas(p))
     }
 
     @Test

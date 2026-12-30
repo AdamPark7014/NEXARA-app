@@ -245,12 +245,13 @@ struct SupervisionView: View {
         if datos.puedeCerrar == true { anotarPlan(datos) }
         ForEach(recibidos) { plan in recibido(plan, abierto: plan.id == abierto) }
         if !faltan.isEmpty {
+            let vencio = SupervisionReglas.yaVencio(modelo.diaPlan, horaPlan: datos.horaPlan, hoy: modelo.hoy, ahora: NxClock.now)
             NxFormGroup(header: "Faltan por mandar") {
                 ForEach(Array(faltan.enumerated()), id: \.element.id) { i, c in
                     if i > 0 { NxInsetDivider() }
                     NxFila(
                         titulo: c.nombre ?? "",
-                        subtitulo: SupervisionReglas.detalle(deQuienFalta: c),
+                        subtitulo: SupervisionReglas.detalle(deQuienFalta: c, venceA: vencio ? datos.horaPlan : nil),
                         leading: { avatar(c.nombre, c.avatarUrl) },
                         trailing: { NxTextButton("Recordar") { modelo.recordar(c) }.disabled(modelo.enviando) }
                     )

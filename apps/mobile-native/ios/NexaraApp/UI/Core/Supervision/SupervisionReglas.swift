@@ -95,12 +95,18 @@ enum SupervisionReglas {
 
     /// Qué hacer con el plan de `dia`: se manda el día hábil anterior antes de `horaPlan`; pasada esa hora ya no se dice «antes de».
     static func entregaDelPlan(_ dia: String?, horaPlan: String?, hoy: String, ahora: Date) -> String {
-        guard let limite = minutos(horaPlan) else { return "Agrega lo que se va a hacer ese día y mándalo." }
-        let van = minutos(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: ahora)) ?? 0
-        if let dia, !dia.isEmpty, dia <= hoy || (dia == siguienteHabil(hoy) && van >= limite) {
+        guard minutos(horaPlan) != nil else { return "Agrega lo que se va a hacer ese día y mándalo." }
+        if yaVencio(dia, horaPlan: horaPlan, hoy: hoy, ahora: ahora) {
             return "Era para antes de las \(enHoras(horaPlan)). Agrega lo que se va a hacer y mándalo ya."
         }
         return "Agrega lo que se va a hacer ese día y mándalo antes de las \(enHoras(horaPlan))."
+    }
+
+    /// El plan de `dia` se manda el día hábil anterior antes de `horaPlan`: ¿ya pasó esa hora?
+    static func yaVencio(_ dia: String?, horaPlan: String?, hoy: String, ahora: Date) -> Bool {
+        guard let dia, !dia.isEmpty, let limite = minutos(horaPlan) else { return false }
+        let van = minutos(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: ahora)) ?? 0
+        return dia <= hoy || (dia == siguienteHabil(hoy) && van >= limite)
     }
 
     /// La hora de México de un momento: «4:52 p.m.»
@@ -170,9 +176,12 @@ enum SupervisionReglas {
         return partes.joined(separator: " · ")
     }
 
-    static func detalle(deQuienFalta c: Coordinador) -> String {
+    /// `venceA`: la hora en que se entregaba, si ya pasó; quien espera el plan ve lo mismo que quien lo debe.
+    static func detalle(deQuienFalta c: Coordinador, venceA: String? = nil) -> String {
         let aviso = horaDelDia(c.recordadoAt)
-        return aviso.isEmpty ? "Aún no manda su plan" : "Aún no manda su plan. Se le avisó a las \(aviso)"
+        let hora = enHoras(venceA)
+        let falta = hora.isEmpty ? "Aún no manda su plan" : "Su plan era para las \(hora)"
+        return aviso.isEmpty ? falta : "\(falta). Se le avisó a las \(aviso)"
     }
 
     // MARK: Un renglón
