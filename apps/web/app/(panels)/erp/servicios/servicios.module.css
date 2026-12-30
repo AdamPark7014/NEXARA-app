@@ -163,6 +163,20 @@ div.busca > * {
 /* En columna, el alto del buscador tomaba su ancho base (300 px). */
 .buscador {
   display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.buscador > button {
+  flex: none;
+  margin-left: auto;
+}
+
+/* En el teléfono el botón se acorta para que el buscador no corte su texto. */
+@media (max-width: 599px) {
+  .enAncho {
+    display: none;
+  }
 }
 
 .formulario {

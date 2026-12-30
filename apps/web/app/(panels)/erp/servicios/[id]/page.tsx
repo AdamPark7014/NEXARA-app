@@ -154,14 +154,9 @@ export default function FichaClienteServicio() {
           </Button>
         }
         secondaryActions={
-          <>
-            <Button variant="secondary" disabled>
-              Sala del cliente
-            </Button>
-            <Button variant="secondary" disabled>
-              Nueva sucursal
-            </Button>
-          </>
+          <Button variant="secondary" disabled>
+            Sala del cliente
+          </Button>
         }
         tabs={<Tabs ariaLabel="Secciones del cliente" value={pestana} onChange={setPestana} items={PESTANAS} />}
       >
@@ -194,25 +189,18 @@ export default function FichaClienteServicio() {
       }
       secondaryActions={
         archivado ? null : (
-          <>
-            <Button
-              variant="secondary"
-              disabled={abriendoSala}
-              onClick={() => {
-                setAbriendoSala(true);
-                abrirSalaCliente(token!, c.id)
-                  .then((r) => router.push(`/erp/chat?channel=${r.channelId}`))
-                  .catch((e: Error) => (setAbriendoSala(false), setErrorSala(e.message)));
-              }}
-            >
-              {abriendoSala ? "Abriendo sala…" : "Sala del cliente"}
-            </Button>
-            {pestana === "caja" ? null : (
-              <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
-                Nueva sucursal
-              </Button>
-            )}
-          </>
+          <Button
+            variant="secondary"
+            disabled={abriendoSala}
+            onClick={() => {
+              setAbriendoSala(true);
+              abrirSalaCliente(token!, c.id)
+                .then((r) => router.push(`/erp/chat?channel=${r.channelId}`))
+                .catch((e: Error) => (setAbriendoSala(false), setErrorSala(e.message)));
+            }}
+          >
+            {abriendoSala ? "Abriendo sala…" : "Sala del cliente"}
+          </Button>
         )
       }
       tabs={
@@ -270,9 +258,16 @@ export default function FichaClienteServicio() {
       {pestana === "sucursales" ? (
         <div className={s.bloque}>
           {forma === "sucursal" ? <FormSucursal token={token!} clienteId={c.id} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
-          {c.sucursales.length > 5 ? (
+          {c.sucursales.length ? (
             <div className={s.buscador}>
-              <SearchInput value={buscaSucursal} onChange={(e) => buscarSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+              {c.sucursales.length > 5 ? (
+                <SearchInput value={buscaSucursal} onChange={(e) => buscarSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+              ) : null}
+              {!archivado && forma !== "sucursal" ? (
+                <Button variant="secondary" aria-label="Nueva sucursal" onClick={() => setForma("sucursal")}>
+                  Nueva<span className={s.enAncho}>&nbsp;sucursal</span>
+                </Button>
+              ) : null}
             </div>
           ) : null}
           {c.sucursales.length && !sucursales.length ? (

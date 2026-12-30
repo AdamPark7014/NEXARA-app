@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 15:41 UTC · claude-code · hilo «Sucursales de Venteks»: cajones y ficha del cliente.** SIN DESPLEGAR. Sin migraciones.
+  - `components/ui/Cajon.tsx` + `fondoInerte.ts` (todos los cajones): con el cajón abierto, el teclado y el lector de pantalla ya no llegan a la página de atrás. Las ventanas que se abren encima y los avisos siguen vivos; con dos cajones se enciende al cerrar el último.
+  - `erp/servicios/[id]`: «Nueva sucursal» pasó del encabezado a la pestaña Sucursales, junto al buscador; el encabezado mide lo mismo en todas las pestañas.
+  - Herramienta capataz (fuera de este repo): ya no cuenta como tapado ni como pestaña rota lo que está detrás de un cajón (`inert`); caso de prueba `fondo-inerte.html`.
+  - Verificado: tipos, 511 pruebas de los módulos con cajón, y en pantalla a 390, 820 y 1536 abrir, cerrar con Esc y volver el foco. SIN VER en pantalla: el botón corto «Nueva» en teléfono y una confirmación encima de un cajón (solo con prueba).
+  - Capataz, ronda rápida (390 y 1536): ticket **9.5** (era 0), sucursales **6.9** (era 6.4), caja fuerte **6.9**. Topa por el salto al cambiar de pestaña, que un toque real no cuenta. Falta: letra de 12 px en el ticket, dos avisos de «sin datos» juntos y dos botones principales en Caja fuerte. NO es 10.
+  - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (son cajones y encabezado de la web).
 - **2026-12-30 14:12 UTC · claude-code · hilo «Sucursales de Venteks»: tabla de sucursales y un solo formulario de ticket.** SIN DESPLEGAR. Sin migraciones.
   - `erp/servicios/[id]`: desde 900 px las sucursales se leen en columnas (número, nombre, dirección, tickets, acciones); en el teléfono, cada una en su bloque.
   - `NuevoTicket`: mismo orden y mismas palabras que en las apps, y dice por qué no se puede levantar todavía. Apps: el número de la sucursal va primero, «214 · Centro».

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/base";
+import { apagarFondo } from "./fondoInerte";
 import { useScrollLock } from "./useScrollLock";
 import s from "./Cajon.module.css";
 
@@ -34,6 +35,7 @@ export default function Cajon({
     const previo = document.activeElement as HTMLElement | null;
     const el = panel.current;
     el?.focus();
+    const encenderFondo = apagarFondo();
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -56,6 +58,8 @@ export default function Cajon({
     document.addEventListener("keydown", tecla);
     return () => {
       document.removeEventListener("keydown", tecla);
+      // Antes de devolver el foco: a una pieza apagada no se le puede dar.
+      encenderFondo();
       previo?.focus?.();
     };
   }, []);
