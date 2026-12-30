@@ -59,7 +59,7 @@ const PESTANAS: Array<{ id: Pestana; label: string }> = [
   { id: "caja", label: "Caja fuerte" },
   { id: "datos", label: "Datos y acceso" },
 ];
-type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}` | `sucursal-${number}`;
+type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}` | `sucursal-${number}` | `ticket-${number}`;
 
 const CATEGORIAS_VIATICO = [
   ["COMBUSTIBLE", "Gasolina"],
@@ -187,6 +187,8 @@ export default function FichaClienteServicio() {
 
   return (
     <RecordPage
+      // Al buscar una sucursal en el teléfono la cabecera se quita: con el teclado abierto caben más.
+      className={pestana === "sucursales" && buscaSucursal ? s.buscando : undefined}
       breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }, { label: c.nombre }]}
       icon={<StorefrontOutlinedIcon aria-hidden />}
       code={c.prefijo}
@@ -310,12 +312,35 @@ export default function FichaClienteServicio() {
                         {!su.activa ? <> <Badge tone="neutral">Inactiva</Badge></> : null}
                       </span>
                       <span className={`${s.direccion} ${s.sucursalDonde}`}>
-                        {direccionDeSucursal(su) || "Sin dirección"}
+                        {su.direccion?.trim() ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccionDeSucursal(su))}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Cómo llegar"
+                          >
+                            {direccionDeSucursal(su)}
+                          </a>
+                        ) : (
+                          direccionDeSucursal(su) || "Sin dirección"
+                        )}
                         {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
-                        {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
+                        {su.contactoTelefono ? (
+                          <>
+                            {" · "}
+                            <a href={`tel:${su.contactoTelefono.replace(/[^\d+]/g, "")}`} title="Llamar">
+                              {su.contactoTelefono}
+                            </a>
+                          </>
+                        ) : null}
                       </span>
                       <span className={s.sucursalTickets}>{su.tickets ? `${su.abiertos} de ${su.tickets} abiertos` : null}</span>
                       <div className={s.sucursalAcciones}>
+                        {!archivado && su.activa ? (
+                          <Button variant="ghost" size="sm" aria-label={`Ticket para ${su.nombre}`} onClick={() => setForma(`ticket-${su.id}`)}>
+                            Ticket
+                          </Button>
+                        ) : null}
                         {!archivado ? (
                           <Button variant="ghost" size="sm" onClick={() => setForma(forma === `sucursal-${su.id}` ? null : `sucursal-${su.id}`)}>
                             Corregir
@@ -331,6 +356,15 @@ export default function FichaClienteServicio() {
                     {su.acceso.activo ? <EstadoAcceso acceso={su.acceso} /> : null}
                     {forma === `sucursal-${su.id}` ? (
                       <FormSucursal token={token!} clienteId={c.id} sucursal={su} alCancelar={() => setForma(null)} alTerminar={terminar} />
+                    ) : null}
+                    {forma === `ticket-${su.id}` ? (
+                      <NuevoTicket
+                        clientes={[c]}
+                        clienteId={c.id}
+                        sucursalId={su.id}
+                        onCerrar={() => setForma(null)}
+                        onCreado={(t) => router.push(`/erp/servicios/tickets/${t.id}`)}
+                      />
                     ) : null}
                     {forma === `acceso-${su.id}` ? (
                       <FormAcceso acceso={su.acceso} guardar={(b) => serviciosApi.accesoSucursal(token!, su.id, b)} alTerminar={terminar} />

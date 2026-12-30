@@ -129,6 +129,30 @@ describe("Buscar una sucursal", () => {
   });
 });
 
+describe("Desde la sucursal", () => {
+  it("se llama, se ve cómo llegar y se levanta su ticket con ella elegida", async () => {
+    const f = await api.cliente();
+    api.cliente.mockResolvedValue({ ...f, sucursales: [{ ...sucursal, direccion: "Calle 5", contactoTelefono: "222 555 0100" }] });
+    render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    expect(screen.getByTitle("Llamar")).toHaveAttribute("href", "tel:2225550100");
+    expect(screen.getByTitle("Cómo llegar").getAttribute("href")).toContain("query=Calle%205");
+    await userEvent.click(screen.getByRole("button", { name: `Ticket para ${sucursal.nombre}` }));
+    expect(await screen.findByRole("dialog", { name: "Nuevo ticket" })).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`${sucursal.clave} · ${sucursal.nombre}`))).toBeInTheDocument();
+  });
+
+  it("sin calle ni teléfono no ofrece mapa ni llamada; inactiva no levanta tickets", async () => {
+    const f = await api.cliente();
+    api.cliente.mockResolvedValue({ ...f, sucursales: [{ ...sucursal, direccion: null, contactoTelefono: null, activa: false }] });
+    render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    expect(screen.queryByTitle("Llamar")).toBeNull();
+    expect(screen.queryByTitle("Cómo llegar")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ticket para/ })).toBeNull();
+  });
+});
+
 describe("Corregir una sucursal", () => {
   it("abre con sus datos y guarda lo cambiado", async () => {
     await abrir();

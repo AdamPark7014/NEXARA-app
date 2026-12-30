@@ -264,6 +264,33 @@ div.busca > * {
   grid-column: 1 / -1;
 }
 
+/* La dirección abre el mapa y el teléfono llama: se leen como dato y se subrayan al pasar. */
+.sucursalDonde a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-border);
+  text-underline-offset: 3px;
+}
+
+.sucursalDonde a:hover {
+  color: var(--ui-fg-2);
+  text-decoration-color: currentColor;
+}
+
+@media (pointer: coarse) {
+  .sucursalDonde a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -6px;
+  }
+}
+
+@media (max-width: 599px) {
+  .buscando > header {
+    display: none;
+  }
+}
+
 .sucursalTickets {
   color: var(--ui-fg-2);
   font-size: var(--ui-fs-body);
@@ -301,7 +328,7 @@ div.busca > * {
 
 @media (min-width: 900px) {
   .sucursal {
-    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1.5fr) 120px 180px;
+    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1.5fr) 110px 240px;
     align-items: center;
     column-gap: var(--ui-s3);
   }

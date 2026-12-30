@@ -29,12 +29,15 @@ const VACIO = { sucursalId: "", titulo: "", descripcion: "", categoria: "", prio
 export default function NuevoTicket({
   clientes,
   clienteId: fijo,
+  sucursalId,
   onCerrar,
   onCreado,
 }: {
   clientes: ReadonlyArray<Pick<ClienteFila, "id" | "nombre">>;
   /** Desde la ficha de un cliente: ya se sabe de quién es. */
   clienteId?: number;
+  /** Desde una sucursal: ya va elegida. */
+  sucursalId?: number;
   onCerrar: () => void;
   onCreado: (t: { id: number; folio: string }) => void;
 }) {
@@ -54,7 +57,7 @@ export default function NuevoTicket({
 
   useEffect(() => {
     setCliente(null);
-    setF((x) => ({ ...x, sucursalId: "" }));
+    setF((x) => ({ ...x, sucursalId: sucursalId ? String(sucursalId) : "" }));
     if (!token || !clienteId) return;
     let vivo = true;
     serviciosApi
@@ -64,7 +67,7 @@ export default function NuevoTicket({
     return () => {
       vivo = false;
     };
-  }, [token, clienteId]);
+  }, [token, clienteId, sucursalId]);
 
   const activas = cliente?.sucursales.filter((x) => x.activa) ?? [];
   const poner = (campo: keyof typeof VACIO) => ({ value: f[campo], onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [campo]: e.target.value })) });
