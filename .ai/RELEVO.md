@@ -14,6 +14,15 @@
   - Verificado: tipos, 5,052 pruebas de web y 502 de API de proyectos y mesa contable; después de los últimos retoques de estilo, 267 de lo tocado, compilación y capturas a 390, 820, 844, 1180 y 1366. SIN VER en pantalla: alineación de «Sala del proyecto» con los demás botones.
   - Capataz, seis pantallas en 11 tamaños: **6.7** (`nexara-erp\2026-12-30_1040`), bajó de 9.0. Se corrigieron cuatro de sus seis graves (letra de 12 px, pasos que no cabían, ligas pegadas, títulos distintos) y NO se ha vuelto a medir. Quedan: controles de más en teléfono (chat 15, proyecto), filas de 63 a 81 px, títulos de 30 a 38 px (maquetas del 24-12). A ojo, tres revisores antes de esto: 4 a 8. NO es 10.
   - Plataformas: Web hecho · API hecho (textos) · Android e iOS sin cambio de pantalla. Referencias: ninguna aplica (ajustes sobre pantallas propias).
+- **2026-12-30 16:54 UTC · Teléfono, bloque 18 (claude-code).** LLEVA MIGRACIÓN aditiva `20261230172000_gasto_datos_del_pago`
+  (`fechaPago`, `formaPago`, `referenciaPago`, `pagadoPorId` en gastos, todas opcionales). Sin desplegar.
+  - Gastos: «Marcar pagado» pide fecha, forma y referencia y guarda quién pagó. Las apps viejas siguen sirviendo.
+  - Desempeño: dice qué terminada no cuenta para el lugar y por qué («le faltan horas planeadas o tiempo registrado»).
+  - Asistencia en tableta: el detalle sale en la columna de su persona; «Uniforme: Sí / No» se ve como botón en iPhone.
+  - Nómina: «Capturar sueldo» abre el expediente con la captura del sueldo; ya no termina en la lista de Usuarios.
+  - «No puedo iniciar una actividad» no se ofrece con una en curso. La semana del perfil dice «8 h 03», no «8 h 3».
+  - Vehículos (API): 409 si la misma persona pide la misma unidad para la misma actividad y la primera no ha salido.
+  - Web: gastos y Desempeño, igual. Android e iOS: hecho.
 - **2026-12-30 16:26 UTC · claude-code · chat: en una sala con cliente se elige a quién le llega.** SIN DESPLEGAR. Sin migraciones.
   - Sala (`servicio-N`, `proyecto-N`) en «Todo»: ya no hay destino por omisión. Se elige sobre el redactor (primero el equipo, luego el cliente) y sin elegir no sale texto, archivo, voz, video ni sticker. El botón dice «Al cliente» o «Al equipo». Al cliente se elige en cada mensaje; un carril del equipo se queda elegido.
   - La sala abre en «Todo» (o en su único carril). En la pestaña de un carril se envía a ese carril, como antes. Una respuesta va al carril de lo que contesta.
