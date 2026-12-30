@@ -390,7 +390,7 @@ enum GastosRules {
     /// Las categorías que acepta el servidor (`EXPENSE_CATEGORIES`), en orden:
     /// `normalizeCategory` convierte en «Otro» lo que no reconozca, sin avisar.
     static let categorias = [
-        "Renta", "Servicios", "Suscripciones", "Material", "Publicidad",
+        "Renta", "Servicios", "Suscripciones", "Material", "Papelería", "Publicidad",
         "Equipo", "Nómina", "Impuestos", "Otro",
     ]
 

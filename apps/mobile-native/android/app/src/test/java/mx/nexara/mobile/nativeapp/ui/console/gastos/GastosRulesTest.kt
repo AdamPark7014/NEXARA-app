@@ -437,6 +437,7 @@ class GastosRulesTest {
                 "Servicios",
                 "Suscripciones",
                 "Material",
+                "Papelería",
                 "Publicidad",
                 "Equipo",
                 "Nómina",

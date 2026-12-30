@@ -27,6 +27,7 @@ export const EXPENSE_CATEGORIES = [
   'Servicios',
   'Suscripciones',
   'Material',
+  'Papelería',
   'Publicidad',
   'Equipo',
   'Nómina',

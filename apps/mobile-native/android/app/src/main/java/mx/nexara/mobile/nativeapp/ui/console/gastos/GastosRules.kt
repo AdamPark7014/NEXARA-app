@@ -481,6 +481,7 @@ object GastosRules {
         "Servicios",
         "Suscripciones",
         "Material",
+        "Papelería",
         "Publicidad",
         "Equipo",
         "Nómina",

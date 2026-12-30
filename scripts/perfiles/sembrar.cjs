@@ -272,7 +272,7 @@ async function jornada() {
   await pide('qa.campo', 'POST', '/ausencias/solicitar', { tipo: 'PERSONAL', desde: dia(12), hasta: dia(12), motivo: 'Cita médica', horaDesde: '16:00', horaHasta: '18:00' }, 'pedir permiso');
   await pide('qa.soporte', 'POST', '/ausencias/solicitar', { tipo: 'VACATION', desde: dia(20), hasta: dia(24), motivo: 'Viaje familiar' }, 'pedir vacaciones');
   await pide('daniela.hernandez', 'POST', '/me/pedidos-compra', { title: 'Cable para Plantel Norte', priority: 'MEDIA', items: [{ description: 'Bobina UTP Cat 6', quantity: 2 }] }, 'pedir compra');
-  await pide('finanzas', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'OFICINA', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
+  await pide('finanzas', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'Papelería', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
 
   await pide('daniela.hernandez', 'POST', '/cotizaciones', {
     segmento: 'COMERCIAL', salesClientId: cliente.id, clientName: 'Colegio Montebello', trabajo: 'OTRO', projectName: 'Accesos del Plantel Norte',
