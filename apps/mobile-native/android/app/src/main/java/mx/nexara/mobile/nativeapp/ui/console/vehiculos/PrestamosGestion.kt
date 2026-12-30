@@ -123,6 +123,8 @@ internal fun PrestamosDeQuienGestiona(
                         principal = PrestamosRules.nombreDe(v),
                         modifier = Modifier.nxRenglonAbierto(v.id),
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
+                        // Con el mismo ícono que las disponibles: es la misma lista de unidades.
+                        inicio = { MosaicoVehiculo() },
                         fin = { NxStatusChip(texto, tono) },
                         onClick = { onAbrir(v.id) },
                         separador = i < prestados.lastIndex,

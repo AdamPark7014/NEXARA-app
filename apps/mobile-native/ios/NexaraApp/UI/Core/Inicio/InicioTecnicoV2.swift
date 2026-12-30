@@ -504,6 +504,8 @@ struct InicioTecnicoSeccion: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Se toca en 44 sin que el renglón crezca: el título queda a la misma distancia con botón o sin él.
+                .padding(.vertical, -10)
             }
         }
         .padding(.horizontal, 4)

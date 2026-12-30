@@ -75,7 +75,7 @@ struct InicioDirectorV2Contenido: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+        NxPilaDeSecciones {
             contenido
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,12 +128,12 @@ struct InicioDirectorV2Contenido: View {
         }
         if dosColumnas {
             NxDosColumnas(fraccion: 0.42, espacio: 16) {
-                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                NxPilaDeSecciones {
                     filaAsignar
                     mapaDelEquipo
                     seccionEquipo
                 }
-                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                NxPilaDeSecciones {
                     seccionEsperas
                     rankingPuestos
                 }

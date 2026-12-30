@@ -910,7 +910,7 @@ private val SangriaMosaico = Modifier.padding(start = 52.dp)
 
 /** El mosaico de Vehículos (la misma tinta que en Módulos e Inicio): la tarjeta se reconoce como un vehículo sin leerla. */
 @Composable
-private fun MosaicoVehiculo() {
+internal fun MosaicoVehiculo() {
     NxMosaico(ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, NxTheme.colors.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp, clave = "vehiculos")
 }
 

@@ -450,7 +450,7 @@ struct ModulosView: View {
     private var seccionFavoritos: some View {
         if !favoritos.isEmpty || editando {
             VStack(alignment: .leading, spacing: 12) {
-                NxSectionHeader(title: "Favoritos") { botonEditar }
+                NxSectionHeader(title: "Favoritos") { botonEditar.padding(.vertical, -10) }
                 filaDeFavoritos
             }
         } else if !visibles.isEmpty {

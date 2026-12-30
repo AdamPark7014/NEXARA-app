@@ -110,7 +110,7 @@ struct InicioView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxPilaDeSecciones {
                 // «Hola, Valeria» y la fecha, para todos y en las dos apps (Adam, 24-12-2026: «que sean igualitos»).
                 if sinCabecera {
                     Color.clear.frame(height: 4)

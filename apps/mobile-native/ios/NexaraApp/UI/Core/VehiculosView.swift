@@ -308,10 +308,10 @@ struct VehiculosView: View {
     private var paraQuienUsaVehiculos: some View {
         ScrollView {
             // Entre secciones 24; dentro de cada grupo, filas con separador fino (lista agrupada, sin borde).
-            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxPilaDeSecciones {
                 if muestraRevision {
                     // Quien gestiona aprueba o rechaza aquí mismo: antes solo decía «Ya la pidieron», sin botones.
-                    VStack(alignment: .leading, spacing: 0) {
+                    NxPilaDeSecciones {
                         TeTocaDecidirSuelta(
                             extras: [],
                             onOpenActivity: { _ in },

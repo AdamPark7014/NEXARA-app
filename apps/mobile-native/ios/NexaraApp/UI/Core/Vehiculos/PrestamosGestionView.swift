@@ -27,21 +27,19 @@ struct PrestamosDeQuienGestiona: View {
         let prestados = Reglas.prestados(filas)
         let daMantenimiento = inventario && !filas.isEmpty
         let sePuedeAsignar = !Reglas.asignables(filas).isEmpty
-        VStack(alignment: .leading, spacing: 8) {
+        NxPilaDeSecciones {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
             if !prestados.isEmpty || sePuedeAsignar {
-                NxSectionHeader(title: "Prestados y apartados") {
-                    if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar) }
-                }
-                NxAgrupada {
-                    if prestados.isEmpty { NxFila(titulo: "Nadie trae vehículo") }
-                    ForEach(Array(prestados.enumerated()), id: \.element.id) { i, v in
-                        if i > 0 { NxAgrupadaDivisor() }
-                        let estado = Reglas.estado(v)
-                        NxFila(titulo: Reglas.nombre(v), subtitulo: Reglas.resumen(v, ahora: NxClock.now), onClick: { onAbrir(v) }) {
-                            NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()
+                VStack(alignment: .leading, spacing: 8) {
+                    NxSectionHeader(title: "Prestados y apartados") {
+                        if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar).padding(.vertical, -10) }
+                    }
+                    NxAgrupada {
+                        if prestados.isEmpty { NxFila(titulo: "Nadie trae vehículo") }
+                        ForEach(Array(prestados.enumerated()), id: \.element.id) { i, v in
+                            if i > 0 { NxAgrupadaDivisor() }
+                            renglon(v)
                         }
-                        .nxRenglonAbierto(v.id)
                     }
                 }
             }
@@ -62,6 +60,19 @@ struct PrestamosDeQuienGestiona: View {
             }
         }
         .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
+    }
+
+    /// Con el mismo ícono que las disponibles: es la misma lista de unidades.
+    private func renglon(_ v: FilaVehiculo) -> some View {
+        let estado = Reglas.estado(v)
+        return NxFila(
+            titulo: Reglas.nombre(v),
+            subtitulo: Reglas.resumen(v, ahora: NxClock.now),
+            onClick: { onAbrir(v) },
+            leading: { MosaicoDeVehiculo() },
+            trailing: { NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize() }
+        )
+        .nxRenglonAbierto(v.id)
     }
 }
 

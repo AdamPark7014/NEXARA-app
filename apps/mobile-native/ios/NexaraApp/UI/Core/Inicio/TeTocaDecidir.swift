@@ -153,6 +153,7 @@ struct TeTocaDecidirSeccion: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -10)
                 .accessibilityIdentifier("te-toca-decidir-ver-todas")
             }
         }
@@ -259,7 +260,6 @@ struct TeTocaDecidirSuelta: View {
                 onDecidida: onDecidida
             )
             .padding(.top, solo == nil ? 16 : 0)
-            .padding(.bottom, solo == nil ? 0 : NxSpacing.sectionGap)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: cuantas, initial: true) { _, n in onCuantas(n) }

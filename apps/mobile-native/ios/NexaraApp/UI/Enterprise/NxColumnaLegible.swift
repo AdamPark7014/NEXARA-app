@@ -63,6 +63,36 @@ extension NxColumna {
     }
 }
 
+/// Pila vertical que solo separa lo que se ve. Una sección sin datos sigue ahí para cargar su tarea, pero mide cero: en un
+/// `VStack` dejaba su separación y entre «Accesos rápidos» y «Tu día» quedaba un hueco del doble.
+struct NxPilaDeSecciones: Layout {
+    var espacio: CGFloat = NxSpacing.sectionGap
+
+    static var layoutProperties: LayoutProperties {
+        var propiedades = LayoutProperties()
+        propiedades.stackOrientation = .vertical
+        return propiedades
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let medidas = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        let altos = medidas.map(\.height).filter { $0 > 0 }
+        let separaciones = espacio * CGFloat(max(altos.count - 1, 0))
+        let ancho = proposal.width ?? medidas.map(\.width).max() ?? 0
+        return CGSize(width: ancho, height: altos.reduce(0, +) + separaciones)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let propuesta = ProposedViewSize(width: bounds.width, height: nil)
+        var y = bounds.minY
+        for vista in subviews {
+            let alto = vista.sizeThatFits(propuesta).height
+            vista.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading, proposal: propuesta)
+            if alto > 0 { y += alto + espacio }
+        }
+    }
+}
+
 /// Dos vistas lado a lado. Con `derechaFija` la derecha mide eso y la izquierda toma lo que sobra; si no, la izquierda
 /// mide `fraccion` del ancho útil. `abajo` alinea la derecha con el pie de la izquierda (las acciones de una tarjeta).
 struct NxDosColumnas: Layout {
