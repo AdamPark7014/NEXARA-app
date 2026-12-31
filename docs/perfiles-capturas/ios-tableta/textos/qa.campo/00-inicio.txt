@@ -9,7 +9,7 @@ Notificaciones, 2 sin leer
 Mi perfil
 PN
 Miércoles 30 de diciembre
-Buenos días, Pablo
+Buenas tardes, Pablo
 Módulos
 Actividades
 Actividades
@@ -36,10 +36,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Configurar el grabador, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 12:42
+Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 19:16
 Por empezar · en tiempo
 Configurar el grabador
-Colegio Montebello · entrega hoy 12:42
+Colegio Montebello · entrega hoy 19:16
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -59,9 +59,9 @@ Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 09:42
+En jornada desde 16:16
 GPS activo
-3 min
+10 min
 hoy
 Comida
 Comida

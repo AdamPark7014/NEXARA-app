@@ -5,80 +5,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 EC
 Actividades
 Actividades
-Hoy, 1
 Hoy
-1
-Ruta del día
-Hoy
-Conciliar gastos de la semana
-Conciliar gastos de la semana
-Asignarme una actividad, Eliges qué y cuándo
-Asignarme una actividad
-Eliges qué y cuándo
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
-Anteriores, Lo que cerraste en los últimos 30 días
-Anteriores
-Lo que cerraste en los últimos 30 días
-Actividad
-Actividad
-Conciliar gastos de la semana
-Por empezar
-Administrativa · Folio AN-0010
-Detalle
-Evidencias
-Historial
-Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
-0/4
-0 min
-de 1 h planeadas
-Entrega, hoy 11:49
-Entrega
-hoy 11:49
-Pasos de evidencia
-0 de 4
-Empezar, Sigue, Estado: Sigue
-1
-Empezar
-Sigue
-Sigue
-Evidencia de lo que hiciste, Pendiente
-2
-Evidencia de lo que hiciste
-Pendiente
-Formulario, Pendiente
-3
-Formulario
-Pendiente
-Terminar, Pendiente
-4
-Terminar
-Pendiente
-Datos de la actividad
-Editar
-Qué hay que hacer
-Indicaciones
-Cada gasto con su comprobante.
-Creador, Andrés Villalba
-Creador
-Andrés Villalba
-Tipo, Administrativa
-Tipo
-Administrativa
-Documentos
-Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
-Adjuntar archivo
-Adjuntar archivo
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Iniciar actividad
-Iniciar actividad
+Elige una actividad, Aquí ves su detalle sin perder la lista.
+Elige una actividad
+Aquí ves su detalle sin perder la lista.

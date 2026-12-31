@@ -12,31 +12,33 @@ Módulos
 Aprobaciones
 Aprobaciones
 Permisos y cambios · 1
-Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
+Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · No ha tomado ninguno de los 14 días que le tocan por ley
+Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
 Vacaciones · Ana Solís
-Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
+Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
 Incidencias por decidir · 1
 Sin checada de entrada. Marco Ruiz · 22 dic
 Sin checada de entrada, Marco Ruiz · 22 dic
 Sin checada de entrada
 Marco Ruiz · 22 dic
+Aprobaste «Permiso · Pablo Nieto».
 Por decidir
 Por decidir
 Vacaciones · Ana Solís
 Lo pide, Ana Solís
 Lo pide
 Ana Solís
-Detalle, Del mar 19 ene al sáb 23 ene (4 días laborables)
-Viaje familiar
-Nadie más de su equipo falta
-Por ley le tocan 14 días al año
-No lleva ninguno registrado desde su aniversario
-Detalle
+Cuándo, Del mar 19 ene al sáb 23 ene (4 días laborables)
+Cuándo
 Del mar 19 ene al sáb 23 ene (4 días laborables)
+Motivo, Viaje familiar
+Motivo
 Viaje familiar
+Su equipo, Nadie más de su equipo falta
+Su equipo
 Nadie más de su equipo falta
-Por ley le tocan 14 días al año
-No lleva ninguno registrado desde su aniversario
+Vacaciones, No ha tomado ninguno de los 14 días que le tocan por ley
+Vacaciones
+No ha tomado ninguno de los 14 días que le tocan por ley
 Rechazar
 Aprobar

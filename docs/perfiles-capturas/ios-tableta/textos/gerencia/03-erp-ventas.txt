@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 17 sin leer
-17
+Notificaciones, 22 sin leer
+22
 Mi perfil
 AV
 Módulos
@@ -18,5 +18,6 @@ Filtro: Abiertos
 Abiertos
 Sin prospectos
 Nadie del equipo tiene prospectos abiertos.
+Nuevo prospecto
 Prospectos
 Embudo

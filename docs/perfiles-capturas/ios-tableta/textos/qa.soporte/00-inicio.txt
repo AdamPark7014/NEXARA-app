@@ -9,17 +9,17 @@ Notificaciones, 4 sin leer
 Mi perfil
 AS
 Miércoles 30 de diciembre
-Buenos días, Ana
+Buenas tardes, Ana
 Módulos
+Servicios
+Servicios
+Tickets de clientes
 Actividades
 Actividades
 Qué hace cada quien
 Asistencia
 Asistencia
 Entradas y salidas
-Servicios
-Servicios
-Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -36,10 +36,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Revisar el enlace del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Revisar el enlace del Plantel Norte, Colegio Montebello · entrega hoy 11:49
+Por empezar · en tiempo, Revisar el enlace del Plantel Norte, Colegio Montebello · entrega hoy 19:56
 Por empezar · en tiempo
 Revisar el enlace del Plantel Norte
-Colegio Montebello · entrega hoy 11:49
+Colegio Montebello · entrega hoy 19:56
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -54,21 +54,21 @@ Taxi con equipo. Faltan tickets.
 Abrir
 Accesos rápidos
 Editar
+Ver tickets
+Ver tickets
 Pedir herramienta
 Pedir herramienta
-Pedir viático
-Pedir viático
-Cargar gasolina
-Cargar gasolina
 Pedir vehículo
 Pedir vehículo
+Pedir viático
+Pedir viático
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 08:49
+En jornada desde 16:56
 GPS activo
-1 h
+1 h 30 min
 hoy
 Comida
 Comida

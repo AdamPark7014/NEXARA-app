@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 21 sin leer
+21
 Mi perfil
 FL
 Módulos
@@ -18,5 +18,6 @@ Filtro: Abiertos
 Abiertos
 Sin prospectos
 Cuando conozcas a alguien que puede comprarnos, dalo de alta aquí: queda a tu nombre.
+Nuevo prospecto
 Prospectos
 Embudo

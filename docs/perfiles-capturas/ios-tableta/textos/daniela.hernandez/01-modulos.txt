@@ -3,26 +3,23 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones
 Mi perfil
 IM
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 1 tarea
+Operativo, Tareas de la oficina
 Operativo
-1
-tarea
+Tareas de la oficina
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -52,7 +49,12 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
-Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
+En curso: Cotización Accesos del Plantel Norte de Colegio Montebello, llevas 0 minutos. Toca para abrir.
+Cotización Accesos del Plantel Norte de Colegio Montebello, Colegio Montebello
+Cotización Accesos del Plantel Norte de Colegio Montebello
+Colegio Montebello
+0 min
+Pausar Cotización Accesos del Plantel Norte de Colegio Montebello
+Pausar

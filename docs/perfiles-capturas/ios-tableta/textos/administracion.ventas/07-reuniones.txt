@@ -11,9 +11,9 @@ HP
 Módulos
 Reuniones
 Reuniones
-Nada en la agenda
-Cuando te convoquen a una reunión, aparece aquí.
-Ver las que ya pasaron
 Agenda
 Minutas
 Llamadas
+Elige una reunión, Aquí ves sus acuerdos sin perder la lista.
+Elige una reunión
+Aquí ves sus acuerdos sin perder la lista.

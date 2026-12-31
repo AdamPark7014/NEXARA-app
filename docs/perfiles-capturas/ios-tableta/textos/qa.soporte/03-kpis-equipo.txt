@@ -13,20 +13,20 @@ Desempeño
 Desempeño
 Campo y soporte
 ¿Cómo se calcula?
-Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
+Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas y tiempo registrado.
 Te faltan 3 actividades para entrar
-Cuentan las terminadas con horas planeadas.
+Cuentan las terminadas con horas planeadas y tiempo registrado.
 Sin lugar todavía
-Ana Solís (tú), 0 actividades, 0 de 3 medidas
+Ana Solís (tú), 0 actividades, 0 de 3 que cuentan
 AS
 Ana Solís (tú)
 0 actividades
-0 de 3 medidas
-Pablo Nieto, 1 hecha, 0 de 3 medidas
+0 de 3 que cuentan
+Pablo Nieto, 1 hecha, 0 de 3 que cuentan
 PN
 Pablo Nieto
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas

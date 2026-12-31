@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 IM
 Módulos
@@ -36,9 +36,9 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Por aprobar, 30 dic
-Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Por aprobar
+Papelería, Elena Castro, $850.00, 30 dic, Estado: Por aprobar
 Papelería
-Papelería · Elena Castro
+Elena Castro
 $850.00
 30 dic
 Por aprobar
@@ -49,8 +49,6 @@ $850.00
 Por aprobar
 Fecha del gasto
 30 dic
-Categoría
-Papelería
 De quién
 Elena Castro
 Comprobante

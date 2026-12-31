@@ -13,15 +13,15 @@ Desempeño
 Desempeño
 Campo y soporte
 ¿Cómo se calcula?
-Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
+Te faltan 3 actividades para entrar, 1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Te faltan 3 actividades para entrar
-Cuentan las terminadas con horas planeadas.
+1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Sin lugar todavía
-Pablo Nieto (tú), 1 hecha, 0 de 3 medidas
+Pablo Nieto (tú), 1 hecha, 0 de 3 que cuentan
 PN
 Pablo Nieto (tú)
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más, Sin actividades terminadas
 3 más
 Sin actividades terminadas
@@ -48,7 +48,7 @@ Colegio Montebello
 Cómo llegar
 Cómo llegar
 Contacto en sitio
-Colegio Montebello · sin teléfono registrado
+Sin teléfono registrado
 Correo
 Correo
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 4/4
@@ -56,9 +56,9 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 4/4
 0 min
 de 1 h planeadas
 Estándar: 3 h 30 min
-Entrega, Antes de 11:42
+Entrega, Antes de 18:16
 Entrega
-Antes de 11:42
+Antes de 18:16
 Pasos de evidencia
 4 de 4
 Foto de entrada, Listo

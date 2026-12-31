@@ -11,25 +11,6 @@ HP
 Módulos
 Desempeño
 Desempeño
-Campo y soporte
-¿Cómo se calcula?
-Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
-Te faltan 3 actividades para entrar
-Cuentan las terminadas con horas planeadas.
-Sin lugar todavía
-Hugo Paredes (tú), 0 actividades, 0 de 3 medidas
-HP
-Hugo Paredes (tú)
-0 actividades
-0 de 3 medidas
-Pablo Nieto, 1 hecha, 0 de 3 medidas
-PN
-Pablo Nieto
-1 hecha
-0 de 3 medidas
-2 más, Sin actividades terminadas
-2 más
-Sin actividades terminadas
 Semana
 Mes
 Periodo anterior
@@ -38,7 +19,6 @@ Esta semana
 ·
 28 dic – 3 ene
 Periodo siguiente
-Desempeño
-HP
-Hugo Paredes
-Técnico instalador · 28 dic – 3 ene
+Elige a una persona, Aquí ves sus actividades medidas sin perder la lista.
+Elige a una persona
+Aquí ves sus actividades medidas sin perder la lista.

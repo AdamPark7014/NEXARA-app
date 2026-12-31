@@ -8,7 +8,7 @@ Notificaciones
 Mi perfil
 DS
 Miércoles 30 de diciembre
-Buenos días, Diego
+Buenas tardes, Diego
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -62,11 +62,11 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Revisar material de la semana, llevas 2 minutos, Evidencia 1 de 4, En tiempo
-Ahora · 2 min · en tiempo, Revisar material de la semana, Entrega hoy 12:42
-Ahora · 2 min · en tiempo
+Ahora · En curso, Revisar material de la semana, llevas 21 minutos, Evidencia 1 de 4, En tiempo
+Ahora · 21 min · en tiempo, Revisar material de la semana, Entrega hoy 19:16
+Ahora · 21 min · en tiempo
 Revisar material de la semana
-Entrega hoy 12:42
+Entrega hoy 19:16
 Más acciones de la actividad
 Evidencia: 1 de 4 pasos
 Sigue: Evidencia de lo que hiciste
@@ -74,26 +74,6 @@ Adjuntar evidencia
 Adjuntar evidencia
 Pausar
 Pausar
-Te toca decidir
-Ver las 4
-Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Configurar el grabador · Cámaras Plantel Norte
-Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos, Ver o rechazar
-Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Viáticos
-Ver o rechazar
-Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. lun 11 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
-Permiso · Pablo Nieto, lun 11 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
-Permiso · Pablo Nieto
-lun 11 ene de 16:00 a 18:00 · Cita médica
-Ver o rechazar
-Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar, Ver o rechazar
-Vacaciones · Ana Solís
-Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
 Accesos rápidos
 Editar
 Cotizar
@@ -108,3 +88,10 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
+En jornada desde 16:16
+GPS activo
+44 min
+hoy
+Comida
+Comida
+Terminar jornada

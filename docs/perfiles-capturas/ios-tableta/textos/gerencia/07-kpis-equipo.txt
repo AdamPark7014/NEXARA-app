@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -15,15 +15,15 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, 0 de 3 medidas
+Pablo Nieto, 1 hecha, 0 de 3 que cuentan
 PN
 Pablo Nieto
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más, Sin actividades terminadas
 3 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
+Para entrar hacen falta 3 terminadas con horas planeadas y tiempo registrado; las demás no cuentan aquí.
 Atención a solicitudes
 CI
 Carmen Ibarra
@@ -37,9 +37,9 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 12 min, 1
+Esperando, la más vieja 18 min, 1
 Esperando
-la más vieja 12 min
+la más vieja 18 min
 1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
@@ -60,6 +60,7 @@ Escribir
 en tiempo y forma
 100 %
 con evidencia
+1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Día por día
 L
 M

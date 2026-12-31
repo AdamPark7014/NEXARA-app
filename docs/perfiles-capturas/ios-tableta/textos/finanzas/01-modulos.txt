@@ -3,24 +3,26 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 EC
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 1 tarea
 Operativo
-Tareas de la oficina
+1
+tarea
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -50,11 +52,13 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
+Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
-En curso: Conciliar gastos de la semana, llevas 1 minuto. Toca para abrir.
+Propuestas y seguimiento
+En curso: Conciliar gastos de la semana, llevas 28 minutos. Toca para abrir.
 Conciliar gastos de la semana
 Conciliar gastos de la semana
-1 min
+28 min
 Pausar Conciliar gastos de la semana
 Pausar

@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 12 sin leer
-12
+Notificaciones, 18 sin leer
+18
 Mi perfil
 DS
 Módulos
@@ -16,7 +16,7 @@ Mañana, jueves 31
 Periodo siguiente
 Tu plan
 Todavía no lo mandas
-Agrega lo que se va a hacer ese día y mándalo antes de las 17:00.
+Era para antes de las 17:00. Agrega lo que se va a hacer y mándalo ya.
 Agregar
 Pegar o dictar
 Tu gente

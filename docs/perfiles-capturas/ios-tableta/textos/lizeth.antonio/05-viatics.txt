@@ -11,10 +11,41 @@ CI
 Módulos
 Viáticos
 Viáticos
-Pedir viático
+Asignar viático
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
+Por aprobar, Encargado de proyectos y luego Dirección, 2, $830.00
+Por aprobar
+Encargado de proyectos y luego Dirección
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar, Quien gastó sube sus tickets, 1, $260.00
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Todos
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Faltan $260.00 por comprobar
+AS
+Taxi con equipo
+Ana Solís · Cámaras Plantel Norte · Transporte · 30 dic
+Por comprobar
+Faltan $260.00 por comprobar
+$260.00
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección
+MR
+Comida del equipo
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 30 dic
+Por aprobar · Con dirección
+$480.00
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con encargado de proyectos
+PN
+Gasolina al Plantel Norte
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 30 dic
+Por aprobar · Con encargado de proyectos
+$350.00
 Míos
 Solicitudes
 Reporte
-Elige un viático, Aquí ves sus tickets sin perder la lista.
-Elige un viático
-Aquí ves sus tickets sin perder la lista.
+Viático
+Viático

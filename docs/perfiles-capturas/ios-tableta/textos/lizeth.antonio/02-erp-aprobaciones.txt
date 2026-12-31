@@ -11,27 +11,6 @@ CI
 Módulos
 Aprobaciones
 Aprobaciones
-Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 09:06 a 14:00 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 09:06 a 14:00 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas, La hora de salida que pide ya pasó
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 09:06 a 14:00 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
-La hora de salida que pide ya pasó
-Por decidir
-Por decidir
-Chevrolet Tornado · TSK-77-20
-La hora de salida que pide ya pasó
-Lo pide, Pablo Nieto
-Lo pide
-Pablo Nieto
-Detalle, 30 dic 09:06 a 14:00
-Configurar el grabador
-Llevar cámaras y escalera
-Libre en esas fechas
-Detalle
-30 dic 09:06 a 14:00
-Configurar el grabador
-Llevar cámaras y escalera
-Libre en esas fechas
-Rechazar
-Aprobar
+Elige qué revisar, Aquí ves el detalle sin perder la lista.
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.

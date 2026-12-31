@@ -4,12 +4,13 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 EC
 Módulos
 Aprobaciones
 Aprobaciones
-Nada por aprobar
-Cuando alguien necesite tu aprobación, aparece aquí y te llega un aviso.
+Elige qué revisar, Aquí ves el detalle sin perder la lista.
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.

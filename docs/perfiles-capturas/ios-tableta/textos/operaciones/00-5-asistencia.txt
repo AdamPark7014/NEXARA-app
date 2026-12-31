@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 12 sin leer
-12
+Notificaciones, 16 sin leer
+16
 Mi perfil
 DS
 Asistencia
@@ -33,23 +33,23 @@ En comida, 0
 en comida
 4 personas checaron fuera de sitio
 En jornada
-Ana Solís, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+Ana Solís, Entrada 16:16 · Fuera de sitio · 8.4 km, 43 min
 AS
 Ana Solís
-Entrada 09:42 · Fuera de sitio · 8.4 km
-15 min
-Hugo Paredes, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+Entrada 16:16 · Fuera de sitio · 8.4 km
+43 min
+Hugo Paredes, Entrada 16:16 · Fuera de sitio · 8.4 km, 42 min
 HP
 Hugo Paredes
-Entrada 09:42 · Fuera de sitio · 8.4 km
-15 min
-Marco Ruiz, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+Entrada 16:16 · Fuera de sitio · 8.4 km
+42 min
+Marco Ruiz, Entrada 16:16 · Fuera de sitio · 8.4 km, 43 min
 MR
 Marco Ruiz
-Entrada 09:42 · Fuera de sitio · 8.4 km
-15 min
-Pablo Nieto, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+Entrada 16:16 · Fuera de sitio · 8.4 km
+43 min
+Pablo Nieto, Entrada 16:16 · Fuera de sitio · 8.4 km, 43 min
 PN
 Pablo Nieto
-Entrada 09:42 · Fuera de sitio · 8.4 km
-15 min
+Entrada 16:16 · Fuera de sitio · 8.4 km
+43 min

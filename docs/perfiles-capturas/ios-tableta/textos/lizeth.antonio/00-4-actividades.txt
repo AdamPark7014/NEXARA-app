@@ -12,12 +12,6 @@ CI
 Actividades
 Actividades
 Hoy
-Todo al día
-Cuando te asignen algo aparecerá aquí.
-Asignarme una actividad
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
-Anteriores, Lo que cerraste en los últimos 30 días
-Anteriores
-Lo que cerraste en los últimos 30 días
+Elige una actividad, Aquí ves su detalle sin perder la lista.
+Elige una actividad
+Aquí ves su detalle sin perder la lista.

@@ -5,19 +5,24 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
-EC
+IM
 Actividades
 Actividades
-Hoy, 1
+Hoy, 2
 Hoy
-1
+2
 Ruta del día
 Hoy
-Conciliar gastos de la semana
-Conciliar gastos de la semana
+Cotizar accesos del Colegio Montebello
+Cotizar accesos del Colegio Montebello
+Cambiar el orden de esta actividad
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001), Atrasada · Colegio Montebello
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001)
+Atrasada · Colegio Montebello
+Cambiar el orden de esta actividad
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -29,24 +34,23 @@ Anteriores
 Lo que cerraste en los últimos 30 días
 Actividad
 Actividad
-Conciliar gastos de la semana
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001)
 En curso
-Administrativa · Folio AN-0010
+Comercial · Folio AN-0011
 Detalle
 Evidencias
 Historial
-Indicaciones generales, Cada gasto con su comprobante.
+Indicaciones generales, Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
 Indicaciones generales
-Cada gasto con su comprobante.
+Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
 Empezar
 Empezar
-mié 30 dic, 09:15
+mié 30 dic, 17:12
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
 Documentos
 PDF, Excel, Word o PowerPoint
-Aún no hay archivos
 Elegir una foto guardada
 Formulario
 3

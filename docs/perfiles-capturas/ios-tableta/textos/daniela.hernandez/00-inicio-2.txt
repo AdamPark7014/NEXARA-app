@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 IM
 Miércoles 30 de diciembre
-Buenos días, Irene
+Buenas tardes, Irene
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -93,11 +93,14 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
-Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 12:00
-Por empezar · en tiempo
-Cotizar accesos del Colegio Montebello
-Entrega hoy 12:00
+«Cotización Accesos del Plantel Norte de Colegio Montebello» va atrasada, Pasó su fecha límite: empiézala ya o avisa a tu jefe.
+«Cotización Accesos del Plantel Norte de Colegio Montebello» va atrasada
+Pasó su fecha límite: empiézala ya o avisa a tu jefe.
+Ahora · Por iniciar, Cotización Accesos del Plantel Norte de Colegio Montebello, Colegio Montebello, Evidencia 0 de 4, Atrasada
+Por empezar · atrasada, Cotización Accesos del Plantel Norte de Colegio Montebello, Colegio Montebello · entrega hoy 17:03
+Por empezar · atrasada
+Cotización Accesos del Plantel Norte de Colegio Montebello
+Colegio Montebello · entrega hoy 17:03
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -116,9 +119,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 09:00
+En jornada desde 16:18
 GPS activo
-37 min
+53 min
 hoy
 Comida
 Comida
@@ -131,9 +134,9 @@ Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Siguen hoy
 Ver todas
-Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min
-Cotización Accesos del Plantel Norte de Colegio Montebello
-45 min
+Cotizar accesos del Colegio Montebello, 1 h
+Cotizar accesos del Colegio Montebello
+1 h
 Mis pendientes
 Anotar
 Anotar

@@ -4,14 +4,17 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 IM
 Módulos
 Facturación
 Facturación
 Nueva factura
+Vencido: $21,460.00
+$21,460.00
+Vencido
 Por cobrar: $21,460.00
 $21,460.00
 Por cobrar
@@ -49,9 +52,9 @@ Hotel Mirador
 F-0102 · 30 dic
 $10,672.00
 Sin timbrar
-Hotel Mirador, F-0101 · 24 nov, $21,460.00, Estado: Vencida
+Hotel Mirador, F-0101 · venció hace 6 días, $21,460.00, Estado: Vencida
 Hotel Mirador
-F-0101 · 24 nov
+F-0101 · venció hace 6 días
 $21,460.00
 Vencida
 Factura

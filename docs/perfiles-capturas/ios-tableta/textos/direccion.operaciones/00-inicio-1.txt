@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 21 sin leer
+21
 Mi perfil
 FL
 Miércoles 30 de diciembre
-Buenos días, Fernando
+Buenas tardes, Fernando
 9 / 9 con entrada
 9 / 9
 con entrada
@@ -94,10 +94,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 12:42
+Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 19:16
 Por empezar · en tiempo
 Plan de trabajo de mañana
-Entrega hoy 12:42
+Entrega hoy 19:16
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -124,9 +124,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 09:42
+En jornada desde 16:16
 GPS activo
-33 min
+1 h
 hoy
 Comida
 Comida

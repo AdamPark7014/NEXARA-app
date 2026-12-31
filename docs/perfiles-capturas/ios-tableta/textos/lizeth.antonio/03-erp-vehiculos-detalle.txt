@@ -12,36 +12,33 @@ Módulos
 Vehículos
 Vehículos
 Agregar
-Revisión de vehículos. Sin daños por revisar
-Revisión
-Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 09:06, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:24, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 09:06
+Ana Solís · sale hoy, 16:24
 Por recoger
 Toda la flotilla
-1 de 3 libre ahora, Toyota Hilux gris · 1 pedida
-1 de 3 libre ahora
-Toyota Hilux gris · 1 pedida
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
+Revisión de vehículos. Sin daños por revisar
+Revisión
+Sin daños por revisar
 Disponibles · 1
 Toca una para sacarla o pedirla
 Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
 Pedidas, sin autorizar · 1
-Chevrolet Tornado, TSK-77-20, Pablo Nieto la pidió: hoy, de 09:06 a 14:00 · falta la firma final, Estado: Ya la pidieron
+Chevrolet Tornado, TSK-77-20, Pablo Nieto la pidió: hoy, de 16:24 a 21:18 · falta la firma final, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
-Pablo Nieto la pidió: hoy, de 09:06 a 14:00 · falta la firma final
+Pablo Nieto la pidió: hoy, de 16:24 a 21:18 · falta la firma final
 Ya la pidieron
 Nissan NP300 blanca
 Cerrar
-Ana Solís · sale hoy, 09:06
+Ana Solís · sale hoy, 16:24
 TRB-41-08 · Cámaras Plantel Norte
 Escribir
 Escribir

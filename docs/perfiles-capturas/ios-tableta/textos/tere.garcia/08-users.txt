@@ -11,82 +11,14 @@ RM
 Módulos
 Usuarios
 Usuarios
-Dar de alta
 Cuentas
 Organigrama
 Incidencias
 Medidas
 Cargos
 Evaluaciones
-Filtro: Todas 12
-Todas 12
-Buscar
-Ana Solís, Ingeniera de soporte · Operaciones
-AS
-Ana Solís
-Ingeniera de soporte · Operaciones
-Carmen Ibarra, Viáticos y vehículos · Operaciones
-CI
-Carmen Ibarra
-Viáticos y vehículos · Operaciones
-Diego Santillán, Encargado de proyectos · Operaciones
-DS
-Diego Santillán
-Encargado de proyectos · Operaciones
-Elena Castro, Contabilidad · Operaciones
-EC
-Elena Castro
-Contabilidad · Operaciones
-Fernando Lara, Supervisor general · Operaciones
-FL
-Fernando Lara
-Supervisor general · Operaciones
-Hugo Paredes, Técnico instalador · Operaciones
-HP
-Hugo Paredes
-Técnico instalador · Operaciones
-Irene Montes, Encargada comercial · Operaciones
-IM
-Irene Montes
-Encargada comercial · Operaciones
-Jorge Luna, Arquitecto de obra · Operaciones
-JL
-Jorge Luna
-Arquitecto de obra · Operaciones
-Marco Ruiz, Ingeniero de campo · Operaciones
-MR
-Marco Ruiz
-Ingeniero de campo · Operaciones
-Pablo Nieto, Ingeniero de campo · Operaciones
-PN
-Pablo Nieto
-Ingeniero de campo · Operaciones
-Rosa Méndez, Recursos Humanos · Operaciones
-RM
-Rosa Méndez
-Recursos Humanos · Operaciones
-Sofía Vega, Diseño · Operaciones
-SV
-Sofía Vega
-Diseño · Operaciones
-Cuenta
-Cuenta
-Ana Solís
-Ingeniera de soporte · Operaciones
-Activa
-Escribir
-Escribir
-Datos
-qa.soporte@nexara.com.mx, Correo
-qa.soporte@nexara.com.mx
-Correo
-NXR25SYS028
-Número de empleado
-Diego Santillán
-Jefe directo
-Acceso
-Entró hoy
-PC
-Sin verificación en dos pasos
-1 sesión abierta
-Expediente laboral
+Filtro: Todas
+Todas
+Elige una cuenta, Aquí ves su acceso y sus datos sin perder la lista.
+Elige una cuenta
+Aquí ves su acceso y sus datos sin perder la lista.

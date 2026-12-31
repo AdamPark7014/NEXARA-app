@@ -6,12 +6,12 @@ Fernando Lara
 Supervisor general
 Operaciones
 Cambiar foto
-En jornada · 09:42
+En jornada · 16:16
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-75.2 h
+75.6 h
 horas
 trabajadas en el mes
 —
@@ -21,9 +21,9 @@ aún sin días que medir
 actividades
 aún sin entregas que medir
 Lo mío
-Asistencia y horas. 17 h 3 min esta semana
+Asistencia y horas. 17 h 30 min esta semana
 Asistencia y horas
-17 h 3 min esta semana
+17 h 30 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -48,17 +48,17 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-8 h 3
+8 h 03
 L
 8 h 23
 M
-37 min
+1 h 04
 M
 —
 J
 —
 V
-17 h 3 min esta semana
+17 h 30 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

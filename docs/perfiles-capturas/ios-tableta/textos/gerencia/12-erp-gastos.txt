@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -35,9 +35,9 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Aprobado, 30 dic
-Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Aprobado
+Papelería, Elena Castro, $850.00, 30 dic, Estado: Aprobado
 Papelería
-Papelería · Elena Castro
+Elena Castro
 $850.00
 30 dic
 Aprobado
@@ -48,23 +48,13 @@ $850.00
 Aprobado
 Fecha del gasto
 30 dic
-Categoría
-Papelería
 De quién
 Elena Castro
 Referencia
 GAS-1-2026-12-30
 Comprobante
 Comprobante del gasto
-Al marcarlo, queda registrado en contabilidad con su folio.
-Comprobante del pago (opcional)
-El PDF o la imagen de la transferencia.
-Tomar foto: Comprobante del pago (opcional)
-Tomar foto
-Elegir de fotos
-Elegir de fotos
-Adjuntar archivo (PDF o imagen)
-Adjuntar archivo (PDF o imagen)
+Falta pagarlo. Al marcarlo dices cuándo y con qué, y queda en contabilidad con su folio.
 Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
 Quién cambió qué
 Cambios, notas y lo que Nexara hace sola.

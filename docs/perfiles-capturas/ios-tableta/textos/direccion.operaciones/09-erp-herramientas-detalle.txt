@@ -15,3 +15,6 @@ Modelo
 Serie, ES-0014
 Serie
 ES-0014
+La trae, Pedida: 30 dic
+La trae
+Pedida: 30 dic

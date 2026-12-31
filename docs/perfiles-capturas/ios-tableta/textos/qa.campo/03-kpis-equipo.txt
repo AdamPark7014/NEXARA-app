@@ -13,15 +13,15 @@ Desempeño
 Desempeño
 Campo y soporte
 ¿Cómo se calcula?
-Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
+Te faltan 3 actividades para entrar, 1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Te faltan 3 actividades para entrar
-Cuentan las terminadas con horas planeadas.
+1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Sin lugar todavía
-Pablo Nieto (tú), 1 hecha, 0 de 3 medidas
+Pablo Nieto (tú), 1 hecha, 0 de 3 que cuentan
 PN
 Pablo Nieto (tú)
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más, Sin actividades terminadas
 3 más
 Sin actividades terminadas
@@ -41,6 +41,7 @@ Ingeniero de campo · con Diego Santillán · 28 dic – 3 ene
 en tiempo y forma
 100 %
 con evidencia
+1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Día por día
 L
 M

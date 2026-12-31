@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 12 sin leer
-12
+Notificaciones, 16 sin leer
+16
 Mi perfil
 DS
 Actividades
@@ -22,8 +22,9 @@ Mi equipo
 Traslados
 Ruta del día
 Hoy
+Revisar material de la semana, 16:39
 Revisar material de la semana
-Revisar material de la semana
+16:39
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -41,29 +42,68 @@ Administrativa · Folio AN-0005
 Detalle
 Evidencias
 Historial
-Indicaciones generales, Dejarlo listo hoy y avisar si falta algo.
-Indicaciones generales
-Dejarlo listo hoy y avisar si falta algo.
+Tiempo, en curso. 19 min de 1 h planeadas: dentro de lo planeado. Evidencia 1/4
+1/4
+19 min
+En curso
+de 1 h planeadas
+dentro de lo planeado
+Tope: 1 h 15 min (plan + 25 %)
+Desde, 16:39, Entrega, Antes de 19:16
+Desde
+16:39
+Entrega
+Antes de 19:16
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
+Pasos de evidencia
+1 de 4
+Empezar, Listo
 Empezar
-Empezar
-mié 30 dic, 09:58
-Evidencia de lo que hiciste
+Listo
+Evidencia de lo que hiciste, Sigue, Estado: Sigue
 2
 Evidencia de lo que hiciste
-Documentos
-PDF, Excel, Word o PowerPoint
-Aún no hay archivos
-Elegir una foto guardada
-Formulario
+Sigue
+Sigue
+Formulario, Pendiente
 3
 Formulario
-Terminar
+Pendiente
+Terminar, Pendiente
 4
 Terminar
-Listo: Empezar. Siguiente: Evidencia de lo que hiciste
+Pendiente
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejarlo listo hoy y avisar si falta algo.
+Creador, Fernando Lara
+Creador
+Fernando Lara
+Tipo, Administrativa
+Tipo
+Administrativa
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar vehículo
+Vehículo
+Asignar viático
+Viático
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
-Tomar foto
-Tomar foto
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación
+Adjuntar evidencia
+Adjuntar evidencia
 Pausar
 Pausar

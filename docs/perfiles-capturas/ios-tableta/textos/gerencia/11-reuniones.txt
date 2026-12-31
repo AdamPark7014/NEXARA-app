@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -45,6 +45,3 @@ Agenda
 • Servicios programados
 • Materiales y herramienta requeridos
 • Bloqueos e incidencias abiertas
-La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos.
-Usar mis notas

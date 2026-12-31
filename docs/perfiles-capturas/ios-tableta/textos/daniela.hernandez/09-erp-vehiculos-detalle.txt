@@ -1,18 +1,18 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 09:06 a 13:00
-Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 09:06 a 13:00
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 16:24 a 20:18
+Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 16:24 a 20:18
 Actividad
-Elige la actividad
-Elige la actividad
-Sale: 30 dic, 10:00
-30 dic, 10:00
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001), Colegio Montebello · mié 30 dic · AN-0011
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001)
+Colegio Montebello · mié 30 dic · AN-0011
+Sale: 30 dic, 17:30
+30 dic, 17:30
 Sale
-Regresa: 30 dic, 18:00
-30 dic, 18:00
+Regresa: 31 dic, 18:00
+31 dic, 18:00
 Regresa
-Nissan NP300 blanca está apartado hoy, de 09:06 a 13:00. Mueve las fechas o elige otro.
-Salir hoy, 13:05
-Elige la actividad.
+Nissan NP300 blanca está apartado hoy, de 16:24 a 20:18. Mueve las fechas o elige otro.
+Salir hoy, 20:20
 Enviar solicitud

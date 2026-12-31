@@ -4,30 +4,55 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 22 sin leer
+22
 Mi perfil
 AV
 Miércoles 30 de diciembre
-Buenos días, Andrés
+Buenas tardes, Andrés
 10 / 10 con entrada
 10 / 10
 con entrada
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Tareas internas, traslados y lo administrativo
-Operativo, Tareas internas, traslados y lo administrativo
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
 Operativo
 Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -94,7 +119,32 @@ sin atrasos
 1
 sin actividad
 Te toca decidir
-Ver todas
+Ver las 6
+Papelería. Elena Castro · $850.00 · Papelería · Del 30 dic
+Papelería, Elena Castro · $850.00 · Gastos, Ver comprobante o rechazar
+Papelería
+Elena Castro · $850.00 · Gastos
+Ver comprobante o rechazar
+Aprobar Papelería
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B · Cámaras Plantel Norte
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
+Aprobar Comida del equipo
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 17:02 a 21:56 · Configurar el grabador · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 17:02 a 21:56 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 30 dic 17:02 a 21:56 · Configurar el grabador
+La hora de salida que pide ya pasó
+Ver o rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Cómo va cada puesto
+Desempeño
+Campo y soporte
+Administración y mandos
+Aún nadie junta 3 actividades medidas esta semana.
+Ver completo · 4 personas
 Hoy en el equipo
 1 necesita atención
 Ver a todos
@@ -103,11 +153,15 @@ En jornada
 Checaron entrada y siguen dentro
 10
 de 10
-Hugo Paredes, Sin actividad · 3 min
-Hugo Paredes, Sin actividad · 3 min
+Actividades a tiempo, 1 de 1 a tiempo, 100 %
+Actividades a tiempo
+1 de 1 a tiempo
+100 %
+Hugo Paredes, Sin actividad · 9 min
+Hugo Paredes, Sin actividad · 9 min
 HP
 Hugo Paredes
-Sin actividad · 3 min
+Sin actividad · 9 min
 Escribirle a Hugo Paredes
 9 sin actividades atrasadas
 9 sin actividades atrasadas

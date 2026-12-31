@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 EC
 Módulos
@@ -16,10 +16,10 @@ Mañana, jueves 31
 Periodo siguiente
 Tu plan
 Todavía no lo mandas
-Agrega lo que se va a hacer ese día y mándalo antes de las 17:00.
+Era para antes de las 17:00. Agrega lo que se va a hacer y mándalo ya.
 Agregar
 Pegar o dictar
-Tu día
+Tu plan
 Elena Castro (tú), Sin nada todavía
 EC
 Elena Castro (tú)

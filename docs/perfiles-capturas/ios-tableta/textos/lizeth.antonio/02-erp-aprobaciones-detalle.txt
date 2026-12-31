@@ -4,12 +4,34 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 CI
 Módulos
 Aprobaciones
 Aprobaciones
-Nada por aprobar
-Cuando alguien necesite tu aprobación, aparece aquí y te llega un aviso.
+Préstamos de vehículo · 1
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 16:24 a 21:18 · Configurar el grabador · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 16:24 a 21:18 · Configurar el grabador, La hora de salida que pide ya pasó
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 30 dic 16:24 a 21:18 · Configurar el grabador
+La hora de salida que pide ya pasó
+Por decidir
+Por decidir
+Chevrolet Tornado · TSK-77-20
+La hora de salida que pide ya pasó
+Lo pide, Pablo Nieto
+Lo pide
+Pablo Nieto
+Cuándo, 30 dic 16:24 a 21:18
+Cuándo
+30 dic 16:24 a 21:18
+Para qué, Configurar el grabador
+Para qué
+Configurar el grabador
+Motivo, Llevar cámaras y escalera
+Motivo
+Llevar cámaras y escalera
+Rechazar
+Enviando…
