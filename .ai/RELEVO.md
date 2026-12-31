@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-31 00:40 UTC · claude-code · hilo «Buscar mejoras» · Venteks pasó a Servicios y el servidor quedó con 14 GB libres.** Producción sigue en 13c3fdc36, sin reinicios. OK de Adam escrito a las 00:14 UTC (Venteks y primer GB) y tarjeta de las 23:56 UTC (Git ligero).
+  - Venteks parte 1 HECHA en producción: 8 viáticos y 15 actividades (8 capacitación, 5 documentación, 1 junta, 1 cotización) ya son del servicio. Respaldo antes: `/root/respaldos-predeploy/nexara-20261231-001456-antes-venteks.dump` (197 MB, legible). Filas de antes y guion de regreso en `/root/venteks-20261231/` (el de regreso no se ha corrido en producción). El `venteks-a-servicios.sql` viejo que se menciona más abajo YA NO se usa.
+  - Parte 2 (quitar el proyecto vacío y la marca «Proyecto» de Venteks): SIN el sí de Adam. No tocar.
+  - Servidor: se quitaron dos imágenes viejas de otros proyectos que nadie usaba y el journal quedó en 50 MB.
+  - **El Git de `/var/www/nexara-app` ahora es una copia ligera** (`--filter=blob:none`) con `docs/` fuera (sparse-checkout): pasó de 6,240 a 14 MB; crece a unos 97 MB al avanzar. `publicar.sh` no cambia y su parte de Git pasó con `--solo-revisar`. Si alguien necesita `docs/` en el servidor: `git sparse-checkout disable`. Copia de la configuración: `/root/respaldo-config-nexara-20261231/`.
+  - Siguiente publicación: sale de 13c3fdc36 y trae al menos dos migraciones sin revisar (`20261230172000_gasto_datos_del_pago`, `20261230233000_cotizacion_area`).
+  - Web, API, Android, iOS: no aplica (datos y servidor; no cambia código).
 - **2026-12-30 23:19 UTC · claude-code · hilo «Cotizaciones por sección» · El módulo trae todas divididas; cada sala, solo las suyas.** SIN DESPLEGAR. **Migración `20261230233000_cotizacion_area`** (una columna que acepta nulo).
   - Adam, 30-12: «en cada destino deben venir las propias y en el modulo de puras cotizaciones es de todas divididas»; «normalmente daniela lleva suministros y david proyectos vale»; «y luis servicios». Reemplaza la regla del 14-12 (lo mandado salía del módulo).
   - API: `cotizaciones.area`, `seccion-cotizacion.ts` (proyecto vivo → `area` → `destino` → sin destino), `GET cotizaciones/todas`, `POST cotizaciones/:id/area`. Al crearla nace en la sección del puesto (`roleKey`), o en la de la sala desde donde se hizo.
