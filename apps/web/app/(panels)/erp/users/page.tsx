@@ -11,7 +11,7 @@ import { useEffect, useState, useCallback, useDeferredValue, useMemo, useRef } f
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import PageHeader from "@/components/ui/PageHeader";
-import PestanasPersonas from "@/components/personas/PestanasPersonas";
+import HrModuleRail from "@/components/hr/HrModuleRail";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
@@ -1228,7 +1228,7 @@ export default function UsersPage() {
           </>
         ) : undefined}
       />
-      <PestanasPersonas grupo="usuarios" activa="cuentas" />
+      <HrModuleRail />
 
       {/* Cuatro cifras, las que piden hacer algo, y cada una filtra la lista (reestructura, 12-12-2026). Las de uso
           (sesiones abiertas, uso sostenido, verificación en dos pasos) bajaron con la seguridad de acceso. Las tarjetas

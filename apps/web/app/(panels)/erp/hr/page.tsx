@@ -1,14 +1,13 @@
 "use client";
 
 import { PersonaTocable } from "@/components/persona/PersonaTocable";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import PageHeader from "@/components/ui/PageHeader";
+import { useRouter, useSearchParams } from "next/navigation";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
-import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
-import KpiCard from "@/components/ui/KpiCard";
 import MetricStrip from "@/components/ui/MetricStrip";
 import Button from "@/components/ui/Button";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
@@ -16,11 +15,13 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import FilterToolbar from "@/components/FilterToolbar";
-import PanelTabs from "@/components/ui/PanelTabs";
-import HrModuleRail from "@/components/hr/HrModuleRail";
+import HrModuleRail, { type SeccionDePersonas } from "@/components/hr/HrModuleRail";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import ImportarPersonalExcel from "@/components/hr/ImportarPersonalExcel";
 import { SkeletonList } from "@/components/PageState";
-import { Avatar, EmptyState, Selector, SelectorFecha } from "@/components/base";
+import { Avatar, SearchInput, Selector, SelectorFecha, buttonClass } from "@/components/base";
+import { PageHead } from "@/components/base/PageHead";
+import { FilterButton, FilterChip, FilterChips } from "@/components/base/ModulePage";
 import { MenuFila } from "@/components/mesa-contable/piezas";
 import { exportToExcel } from "@/lib/export-excel";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
@@ -33,6 +34,7 @@ import { getHrSectionConfig } from "@/lib/section-views";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
+import s from "./personas.module.css";
 
 type HrEmpleado = {
   id: number;
@@ -58,14 +60,8 @@ type ApiDept = { id: number; nombre: string };
 const TIPO_CONTRATO = ["Planta", "Honorarios", "Contratista"] as const;
 const ESTADOS_RRHH = ["Activo", "Vacaciones", "Incidencia", "Baja"] as const;
 
-const TABS = [
-  // «Personas», no «Plantilla»: así se llama ya la pestaña del módulo que está justo arriba.
-  { key: "plantilla", label: "Personas" },
-  { key: "permisos", label: "Permisos" },
-  { key: "evaluaciones", label: "Evaluaciones" },
-  { key: "dashboard", label: "Resumen" },
-] as const;
-type TabKey = (typeof TABS)[number]["key"];
+/** Quien no tiene contrato anotado en su ficha; no es un valor de la base, es la falta de uno. */
+const SIN_CONTRATO = "__sin";
 
 const LEAVE_TYPE_LABEL: Record<string, string> = {
   VACATION: "Vacaciones",
@@ -206,6 +202,14 @@ const selectStyle: React.CSSProperties = { width: "100%", minHeight: "var(--ui-c
 const muted: React.CSSProperties = { fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" };
 
 export default function HrPage() {
+  return (
+    <Suspense fallback={<SkeletonList rows={6} tableLike />}>
+      <Personas />
+    </Suspense>
+  );
+}
+
+function Personas() {
   const { user } = useUser();
   const router = useRouter();
   const cfg = useMemo(() => getHrSectionConfig(user), [user]);
@@ -236,7 +240,12 @@ export default function HrPage() {
   const [createTouched, setCreateTouched] = useState(false);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
-  const [tab, setTab] = useState<TabKey>("plantilla");
+  // La sección vive en la dirección: «Atrás» regresa a la anterior y se puede compartir o guardar.
+  const pedida = useSearchParams().get("seccion");
+  const tab: SeccionDePersonas = pedida === "permisos" || pedida === "evaluaciones" ? pedida : "personas";
+  const [masFiltros, setMasFiltros] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [importando, setImportando] = useState(false);
 
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [leavesLoading, setLeavesLoading] = useState(false);
@@ -258,10 +267,6 @@ export default function HrPage() {
   const [reviewForm, setReviewForm] = useState({ ...emptyReviewForm });
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewSaveErr, setReviewSaveErr] = useState<string | null>(null);
-
-  const [dashboard, setDashboard] = useState<HrDashboard | null>(null);
-  const [dashboardLoading, setDashboardLoading] = useState(false);
-  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   const fetchStaff = useCallback(async () => {
     if (!user?.token) return;
@@ -300,6 +305,7 @@ export default function HrPage() {
     if (q) rows = rows.filter((e) =>
       e.nombre.toLowerCase().includes(q) ||
       e.email.toLowerCase().includes(q) ||
+      (e.employeeNumber ?? "").toLowerCase().includes(q) ||
       (e.puesto ?? "").toLowerCase().includes(q) ||
       (e.department?.nombre ?? "").toLowerCase().includes(q)
     );
@@ -310,7 +316,7 @@ export default function HrPage() {
       else rows = rows.filter((e) => e.estadoRRHH === filterEstado);
     }
     if (filterJefe) rows = rows.filter((e) => String(e.managerId ?? e.manager?.id ?? "") === filterJefe);
-    if (filterContrato) rows = rows.filter((e) => (e.tipoContrato ?? "") === filterContrato);
+    if (filterContrato) rows = rows.filter((e) => (e.tipoContrato || SIN_CONTRATO) === filterContrato);
     return rows;
   }, [items, deferredFilter, filterDept, filterEstado, filterJefe, filterContrato]);
 
@@ -329,21 +335,28 @@ export default function HrPage() {
   }, [items]);
 
   const stats = useMemo(() => {
-    let activos = 0, vac = 0, incidencias = 0, honorarios = 0;
-    const byDeptId = new Map<number, number>();
+    let vac = 0, incidencias = 0, honorarios = 0, sinContrato = 0;
     for (const e of items) {
-      if (e.isActive !== false && e.estadoRRHH !== "Baja") activos++;
       if (e.estadoRRHH === "Vacaciones") vac++;
       if (e.estadoRRHH === "Incidencia") incidencias++;
       if (e.tipoContrato === "Honorarios") honorarios++;
-      if (e.department?.id != null) byDeptId.set(e.department.id, (byDeptId.get(e.department.id) ?? 0) + 1);
+      if (!e.tipoContrato) sinContrato++;
     }
-    const byDept = depts
-      .map((d) => ({ nombre: d.nombre, count: byDeptId.get(d.id) ?? 0 }))
-      .filter((d) => d.count > 0)
-      .sort((a, b) => b.count - a.count);
-    return { total: items.length, activos, vac, incidencias, honorarios, byDept };
-  }, [items, depts]);
+    return { total: items.length, vac, incidencias, honorarios, sinContrato };
+  }, [items]);
+
+  // Cada ficha es una pregunta sola: al elegir una se quita la otra, pero se conservan área y jefe.
+  const elegirFicha = (estado: string, contrato: string) => { setFilterEstado(estado); setFilterContrato(contrato); };
+  const fichas: Array<{ texto: string; cuenta: number; estado: string; contrato: string; aviso?: boolean }> = [
+    { texto: "Todas", cuenta: stats.total, estado: "", contrato: "" },
+    { texto: "Sin contrato", cuenta: stats.sinContrato, estado: "", contrato: SIN_CONTRATO, aviso: true },
+    { texto: "De vacaciones", cuenta: stats.vac, estado: "Vacaciones", contrato: "" },
+    { texto: "Con incidencia", cuenta: stats.incidencias, estado: "Incidencia", contrato: "", aviso: true },
+    { texto: "Por honorarios", cuenta: stats.honorarios, estado: "", contrato: "Honorarios" },
+  ];
+  const enFicha = fichas.some((f) => f.estado === filterEstado && f.contrato === filterContrato);
+  const filtrosDeMas = [filterDept, filterJefe, ...(enFicha ? [] : [filterEstado, filterContrato])].filter(Boolean).length;
+  const quitarFiltros = () => { setFilter(""); setFilterDept(""); setFilterEstado(""); setFilterJefe(""); setFilterContrato(""); };
 
   const openEdit = (e: HrEmpleado) => {
     setEditing(e);
@@ -661,21 +674,6 @@ export default function HrPage() {
     }
   };
 
-  // ── Resumen ─────────────────────────────────────────────────────
-  const loadDashboard = useCallback(async () => {
-    if (!user?.token) return;
-    setDashboardLoading(true);
-    try {
-      const data = await apiFetch("hr/dashboard", user.token);
-      setDashboard(data);
-      setDashboardError(null);
-    } catch (e) {
-      setDashboardError(formatApiError(e, "No se pudo cargar el resumen."));
-    } finally {
-      setDashboardLoading(false);
-    }
-  }, [user?.token]);
-
   useEffect(() => {
     if (tab === "permisos") void loadLeaves();
   }, [tab, loadLeaves]);
@@ -689,10 +687,6 @@ export default function HrPage() {
     if (tab === "evaluaciones") void loadReviews();
   }, [tab, loadReviews]);
 
-  useEffect(() => {
-    if (tab === "dashboard") void loadDashboard();
-  }, [tab, loadDashboard]);
-
   const leaveStats = useMemo(() => {
     let pending = 0, approved = 0, rejected = 0;
     for (const l of leaves) {
@@ -705,101 +699,57 @@ export default function HrPage() {
   const pendingLeavesCount = leaveStats.pending;
   // Sin una sola solicitud, ni tres ceros ni filtros: basta el aviso. Con un filtro puesto se quedan, para poder quitarlo.
   const hayPermisos = leavesLoaded && (leaves.length > 0 || Boolean(leaveStatusFilter || leaveTypeFilter));
-  const resumenVacio = dashboard != null && !dashboard.pendingLeaves && !dashboard.approvedLeavesThisMonth && !dashboard.totalReviews;
 
   const enTelefono = useAnchoMenorQue(768);
-  // Tableta vertical: con las siete columnas, situación y «Editar» quedaban fuera de la pantalla. El número baja junto al
-  // puesto y el contrato se ve en la ficha (el filtro de contrato sigue).
-  const enTableta = useAnchoMenorQue(1240) && !enTelefono;
-  const numeroDe = (e: HrEmpleado) => e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`;
-  const todasLasColumnas: Column<HrEmpleado>[] = [
+  const puestoDe = (e: HrEmpleado) => e.puesto || e.role?.nombre || "Sin puesto";
+  const situacionDe = (e: HrEmpleado) => (e.isActive === false && e.estadoRRHH !== "Baja" ? "Cuenta apagada" : e.estadoRRHH ?? "Activo");
+  // Un renglón por persona. La situación solo se dice cuando no es la normal; número y correo están en su ficha.
+  const columns: Column<HrEmpleado>[] = [
     {
       key: "nombre", label: "Persona",
       render: (e) => (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <Avatar url={e.avatarUrl} name={e.nombre} size={32} />
-          <div style={{ minWidth: 0 }}>
-            <Link
-              href={`/erp/hr/${e.id}`}
-              onClick={(ev) => ev.stopPropagation()}
-              style={{ fontWeight: 700, fontSize: 14, color: "var(--ui-brand-text)", textDecoration: "none" }}
-            >
-              {e.nombre}
-            </Link>
-            {/* Puesto y correo en un renglón: con tres, cada persona medía 82 px y cabían la mitad en la pantalla.
-                En el teléfono la tarjeta es angosta: se parte en dos en vez de cortar el correo. */}
-            <div
-              style={enTelefono || enTableta ? { ...muted, fontWeight: 400, overflowWrap: "anywhere" } : { ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              title={`${e.puesto || e.role?.nombre || "Sin puesto asignado"} · ${e.email}`}
-            >
-              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? <span style={{ whiteSpace: "nowrap" }}>{numeroDe(e)}</span> : <span style={{ display: "inline-block", maxWidth: "100%" }}>{e.email}</span>}
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "id", label: "No. empleado",
-      render: (e) => <span style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{numeroDe(e)}</span>,
-      width: 120,
-    },
-    {
-      key: "area", label: "Área",
-      render: (e) => e.department?.nombre ? <Tag variant="default" size="sm">{e.department.nombre}</Tag> : <span style={muted}>Sin área</span>,
-    },
-    {
-      key: "tipoContrato", label: "Contrato",
-      render: (e) => {
-        const t = e.tipoContrato;
-        if (!t) return <span style={muted}>Sin definir</span>;
-        return <Tag size="sm" variant={t === "Planta" ? "positive" : t === "Honorarios" ? "accent" : "warning"}>{t}</Tag>;
-      },
-      width: 120,
-    },
-    {
-      key: "fechaIngreso", label: "Antigüedad",
-      render: (e) => {
-        const d = e.fechaIngreso ?? e.fechaCreacion;
-        if (!d) return <span style={muted}>—</span>;
-        const months = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24 * 30.44)));
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
-            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }} title={e.fechaIngreso ? "Fecha de ingreso" : "Fecha de alta en el sistema"}>{shortDate(d)}</span>
-          </div>
-        );
-      },
-      width: 150,
-    },
-    {
-      key: "estadoRRHH", label: "Situación",
-      render: (e) => {
-        const s = e.estadoRRHH ?? "Activo";
-        return <Tag size="sm" dot variant={ESTADO_VARIANT[s] ?? "default"}>{s}</Tag>;
-      },
-      width: 120,
-    },
-    {
-      key: "acciones", label: "Acciones", align: "right",
-      render: (e) => (
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center" }} onClick={(ev) => ev.stopPropagation()}>
-          <Button size="sm" variant="ghost" onClick={() => openEdit(e)} aria-label={`Editar ficha de ${e.nombre}`}>Editar</Button>
-          {cfg.canEdit && (
-            <MenuFila
-              etiqueta={`Más acciones de ${e.nombre}`}
-              opciones={[
-                { texto: e.isActive === false ? "Reactivar" : "Dar de baja", onElegir: () => toggleActive(e) },
-                ...(puedeBorrarDefinitivo(user) ? [{ texto: "Eliminar", onElegir: () => deleteEmpleado(e) }] : []),
-              ]}
-            />
+        <div className={s.persona}>
+          <Avatar url={e.avatarUrl} name={e.nombre} size={28} />
+          <Link href={`/erp/hr/${e.id}`} title={[e.employeeNumber, e.email].filter(Boolean).join(" · ")}>{e.nombre}</Link>
+          {situacionDe(e) !== "Activo" && (
+            <Tag size="sm" dot variant={ESTADO_VARIANT[e.estadoRRHH ?? ""] ?? "default"}>{situacionDe(e)}</Tag>
           )}
         </div>
       ),
-      width: 120,
+    },
+    { key: "puesto", label: "Puesto", render: (e) => <span className={e.puesto || e.role?.nombre ? undefined : s.gris}>{puestoDe(e)}</span> },
+    { key: "area", label: "Área", render: (e) => e.department?.nombre ?? <span className={s.gris}>Sin área</span> },
+    {
+      key: "tipoContrato", label: "Contrato", width: 120,
+      render: (e) => e.tipoContrato || <span className={s.falta}>Falta</span>,
+    },
+    {
+      key: "fechaIngreso", label: "Antigüedad", width: 160,
+      render: (e) => {
+        const d = e.fechaIngreso ?? e.fechaCreacion;
+        if (!d) return <span className={s.gris}>Sin fecha</span>;
+        const months = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24 * 30.44)));
+        return (
+          <span className={s.unRenglon} title={`${e.fechaIngreso ? "Ingresó" : "Dada de alta en el sistema"} el ${shortDate(d)}`}>
+            {tenureLabel(months)}
+          </span>
+        );
+      },
+    },
+    {
+      key: "acciones", label: "", align: "right", width: 60,
+      render: (e) => (
+        <MenuFila
+          etiqueta={`Acciones de ${e.nombre}`}
+          opciones={[
+            { texto: "Editar ficha", onElegir: () => openEdit(e) },
+            ...(cfg.canEdit ? [{ texto: e.isActive === false ? "Reactivar" : "Dar de baja", onElegir: () => toggleActive(e) }] : []),
+            ...(cfg.canEdit && puedeBorrarDefinitivo(user) ? [{ texto: "Eliminar", onElegir: () => deleteEmpleado(e) }] : []),
+          ]}
+        />
+      ),
     },
   ];
-
-  const columns = enTableta ? todasLasColumnas.filter((c) => c.key !== "id" && c.key !== "tipoContrato") : todasLasColumnas;
 
   const leaveColumns: Column<LeaveRequest>[] = [
     { key: "user", label: "Persona", render: (l) => (
@@ -876,6 +826,16 @@ export default function HrPage() {
     ) },
   ];
 
+  const exportarSinFormato = () => exportToExcel(filtered, [
+                { key: "nombre", label: "Nombre" },
+                { key: "email", label: "Correo" },
+                { key: "puesto", label: "Puesto" },
+                { key: "department", label: "Área", format: (v) => (v as HrEmpleado["department"])?.nombre ?? "—" },
+                { key: "estadoRRHH", label: "Situación" },
+                { key: "tipoContrato", label: "Contrato" },
+                { key: "manager", label: "Jefe", format: (v) => (v as HrEmpleado["manager"])?.nombre ?? "—" },
+              ], "plantilla");
+
   if (!cfg.canAccess) return null;
 
   const initialLoading = loading && !loaded;
@@ -887,39 +847,37 @@ export default function HrPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Recursos Humanos"
+      <PageHead
+        className={s.cabeza}
+        area={null}
         title={cfg.title}
-        subtitle={cfg.subtitle}
         density="ops"
         actions={
           <>
-            {/* En el teléfono queda la acción del día: un Excel se importa desde la computadora y la lista se relee al entrar. */}
-            {enTelefono ? null : (
-              <Button variant="ghost" onClick={() => void fetchStaff()} loading={loading && loaded}>Actualizar</Button>
+            {!enTelefono && tab === "personas" && loaded && filtered.length > 0 && (
+              <Button variant="secondary" onClick={() => setExportando(true)}>Exportar</Button>
             )}
-            {/* Las altas viven en «Personas»; en las demás pestañas manda la acción de esa pestaña. */}
-            {!enTelefono && tab === "plantilla" && user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
-            {tab === "plantilla" && cfg.canCreate && (
-              <Button variant="primary" onClick={openCreate}>Alta de personal</Button>
+            {/* Las altas viven en «Personas»; en las demás secciones manda la acción de esa sección. */}
+            {tab === "personas" && cfg.canCreate && (
+              <Button variant="primary" iconLeft={enTelefono ? "+" : undefined} onClick={openCreate}>{enTelefono ? "Alta" : "Alta de personal"}</Button>
+            )}
+            {tab === "personas" && (
+              <Desplegable boton={<MoreHorizRoundedIcon fontSize="small" />} etiqueta="Más opciones de Personas" claseBoton={buttonClass("secondary", { icon: true })}>
+                {(cerrar) => (
+                  <>
+                    {enTelefono && loaded && filtered.length > 0 ? <OpcionDeMenu onClick={() => (cerrar(), setExportando(true))}>Exportar Excel</OpcionDeMenu> : null}
+                    {!enTelefono && loaded && filtered.length > 0 ? <OpcionDeMenu onClick={() => (cerrar(), exportarSinFormato())}>Excel sin formato</OpcionDeMenu> : null}
+                    {!enTelefono && user?.token ? <OpcionDeMenu onClick={() => (cerrar(), setImportando(true))}>Importar Excel de personal</OpcionDeMenu> : null}
+                    <OpcionDeMenu onClick={() => (cerrar(), void fetchStaff())}>Actualizar</OpcionDeMenu>
+                  </>
+                )}
+              </Desplegable>
             )}
           </>
         }
       />
-      <PestanasPersonas grupo="usuarios" activa="plantilla" />
 
-      <HrModuleRail />
-
-      <PanelTabs
-        ariaLabel="Secciones de plantilla"
-        value={tab}
-        onChange={setTab}
-        tabs={TABS.map((t) => ({
-          key: t.key,
-          label: t.label,
-          badge: t.key === "permisos" && pendingLeavesCount > 0 ? pendingLeavesCount : undefined,
-        }))}
-      />
+      <HrModuleRail seccion={tab} permisosPorAprobar={pendingLeavesCount} />
 
       {actionErr && (
         <InlineAlert
@@ -930,7 +888,7 @@ export default function HrPage() {
         />
       )}
 
-      {tab === "plantilla" && (
+      {tab === "personas" && (
         <>
           {loaded && loadError && (
             <InlineAlert
@@ -942,46 +900,29 @@ export default function HrPage() {
             />
           )}
 
-          {/* Las cifras existen desde la carga, con su alto, para que la lista no brinque (capataz 26-12: salto 0.20). */}
-          {(loaded || !loadError) && (
-            <>
-              <MetricStrip
-                ariaLabel="Resumen de plantilla"
-                metrics={[
-                  { label: "Plantilla total", value: loaded ? stats.total : "—", hint: loaded ? `${stats.activos} activas` : "Cargando", onClick: () => setFilterEstado("") },
-                  { label: "De vacaciones", value: loaded ? stats.vac || "Nadie" : "—", hint: "Según su ficha", onClick: () => setFilterEstado("Vacaciones") },
-                  {
-                    label: "Con incidencia",
-                    value: loaded ? stats.incidencias || "Nadie" : "—",
-                    tone: !loaded ? undefined : stats.incidencias > 0 ? "warning" : "success",
-                    hint: stats.incidencias > 0 ? "Ver quiénes" : "Al día",
-                    onClick: () => setFilterEstado("Incidencia"),
-                  },
-                  { label: "Por honorarios", value: loaded ? stats.honorarios || "Nadie" : "—", hint: "Cobran con recibo", onClick: () => setFilterContrato("Honorarios") },
-                ]}
-              />
-              {stats.byDept.length > 0 && (
-                <details style={{ margin: "12px 0 14px", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>
-                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>Ver personas por área</summary>
-                  <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                    {stats.byDept.map(({ nombre, count }) => (
-                      <li key={nombre} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 160px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nombre}>{nombre}</span>
-                        <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }} aria-hidden="true">
-                          <div style={{ height: "100%", width: `${(count / Math.max(stats.total, 1)) * 100}%`, background: "var(--primary)", borderRadius: 3 }} />
-                        </div>
-                        <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </>
-          )}
+          <div className={s.barra}>
+            <div className={s.busca}>
+              <SearchInput value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Nombre, puesto o área" aria-label="Buscar en la plantilla" />
+            </div>
+            <FilterChips ariaLabel="Qué personas ver" className={s.fichas}>
+              {/* Una ficha en cero no se pinta: no encontraría a nadie. */}
+              {fichas.map((f) => (
+                <FilterChip
+                  key={f.texto}
+                  active={f.estado === filterEstado && f.contrato === filterContrato}
+                  count={loaded ? f.cuenta : f.estado || f.contrato ? 0 : undefined}
+                  dot={f.aviso ? "warning" : undefined}
+                  onClick={() => elegirFicha(f.estado, f.contrato)}
+                >
+                  {f.texto}
+                </FilterChip>
+              ))}
+            </FilterChips>
+            <FilterButton className={s.masFiltros} label={enTelefono ? "Filtros" : "Más filtros"} count={filtrosDeMas} expanded={masFiltros} onClick={() => setMasFiltros((v) => !v)} />
+          </div>
 
+          {masFiltros && (
           <FilterToolbar
-            style={{ marginTop: 14 }}
-            search={{ value: filter, onChange: setFilter, placeholder: "Nombre, correo, puesto o área", ariaLabel: "Buscar en la plantilla" }}
             selects={[
               ...(depts.length > 0 ? [{
                 label: "Área",
@@ -1006,7 +947,7 @@ export default function HrPage() {
                 label: "Contrato",
                 value: filterContrato,
                 onChange: setFilterContrato,
-                options: TIPO_CONTRATO.map((t) => ({ value: t, label: t })),
+                options: [...TIPO_CONTRATO.map((t) => ({ value: t as string, label: t as string })), { value: SIN_CONTRATO, label: "Sin contrato" }],
                 allowAll: true,
               },
               ...(jefesOpciones.length > 0 ? [{
@@ -1017,53 +958,10 @@ export default function HrPage() {
                 allowAll: true,
               }] : []),
             ]}
-            onClear={() => { setFilter(""); setFilterDept(""); setFilterEstado(""); setFilterJefe(""); setFilterContrato(""); }}
+            onClear={quitarFiltros}
             resultCount={loaded ? filtered.length : null}
-            rightActions={loaded && filtered.length > 0 ? (
-              <>
-              <ExcelExportadorDinamico
-                preferenciaKey="nx-excel-cols-hr-plantilla"
-                titulo="Plantilla de personal"
-                filename="plantilla-rh"
-                rows={filtered.map((e) => ({
-                  fecha: (e.fechaIngreso ?? e.fechaCreacion ?? "").toString().slice(0, 10),
-                  nombre: e.nombre,
-                  email: e.email,
-                  puesto: e.puesto ?? "",
-                  area: e.department?.nombre ?? "",
-                  estado: e.estadoRRHH ?? "",
-                  contrato: e.tipoContrato ?? "",
-                  jefe: e.manager?.nombre ?? (e.managerId != null ? String(e.managerId) : ""),
-                }))}
-                getFecha={(r) => r.fecha || null}
-                getPersonaArea={(r) => `${r.nombre} ${r.area}`}
-                estadoKey="estado"
-                estados={ESTADOS_RRHH.map((s) => ({ value: s, label: s }))}
-                columns={[
-                  { key: "nombre", label: "Nombre" },
-                  { key: "email", label: "Correo" },
-                  { key: "puesto", label: "Puesto" },
-                  { key: "area", label: "Área" },
-                  { key: "estado", label: "Situación" },
-                  { key: "contrato", label: "Contrato" },
-                  { key: "jefe", label: "Jefe" },
-                  { key: "fecha", label: "Ingreso" },
-                ]}
-                generadoPor={user?.nombre}
-              />
-              {/* En el teléfono basta «Exportar Excel»: los dos no cabían y este quedaba cortado. */}
-              {enTelefono ? null : <Button variant="ghost" size="sm" iconLeft="⬇" onClick={() => exportToExcel(filtered, [
-                { key: "nombre", label: "Nombre" },
-                { key: "email", label: "Correo" },
-                { key: "puesto", label: "Puesto" },
-                { key: "department", label: "Área", format: (v) => (v as HrEmpleado["department"])?.nombre ?? "—" },
-                { key: "estadoRRHH", label: "Situación" },
-                { key: "tipoContrato", label: "Contrato" },
-                { key: "manager", label: "Jefe", format: (v) => (v as HrEmpleado["manager"])?.nombre ?? "—" },
-              ], "plantilla")}>Excel sin formato</Button>}
-              </>
-            ) : undefined}
           />
+          )}
 
           <Section>
             {initialLoading && <SkeletonList rows={6} tableLike />}
@@ -1075,19 +973,36 @@ export default function HrPage() {
                 action={<Button size="sm" variant="secondary" onClick={() => void fetchStaff()}>Reintentar</Button>}
               />
             )}
-            {loaded && (
+            {loaded && enTelefono && filtered.length > 0 && (
+              <ul className={s.lista} aria-label="Plantilla de personal">
+                {filtered.map((e) => (
+                  <li key={e.id}>
+                    <Link className={s.renglon} href={`/erp/hr/${e.id}`}>
+                      <Avatar url={e.avatarUrl} name={e.nombre} size={36} />
+                      <span className={s.quien}>
+                        <strong>{e.nombre}</strong>
+                        <span>{puestoDe(e)}</span>
+                      </span>
+                      {situacionDe(e) !== "Activo" ? <span className={s.nota}>{situacionDe(e)}</span> : !e.tipoContrato ? <span className={`${s.nota} ${s.falta}`}>Sin contrato</span> : null}
+                      <ChevronRightRoundedIcon fontSize="small" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {loaded && !(enTelefono && filtered.length > 0) && (
               <DataTable
                 columns={columns}
                 rows={filtered}
                 rowKey={(e) => e.id}
-                onRowClick={(e) => openEdit(e)}
+                onRowClick={(e) => router.push(`/erp/hr/${e.id}`)}
                 ariaLabel="Plantilla de personal"
                 emptyTitle={items.length === 0 ? "Aún no hay personas registradas" : "Nadie coincide con los filtros"}
                 emptyDescription={items.length === 0 ? "Da de alta a la primera persona para empezar." : "Prueba con otro nombre o quita los filtros."}
                 emptyAction={items.length === 0 && cfg.canCreate
                   ? <Button size="sm" variant="secondary" onClick={openCreate}>Alta de personal</Button>
                   : items.length > 0
-                    ? <Button size="sm" variant="secondary" onClick={() => { setFilter(""); setFilterDept(""); setFilterEstado(""); setFilterJefe(""); setFilterContrato(""); }}>Quitar filtros</Button>
+                    ? <Button size="sm" variant="secondary" onClick={quitarFiltros}>Quitar filtros</Button>
                     : undefined}
               />
             )}
@@ -1098,7 +1013,6 @@ export default function HrPage() {
       {tab === "permisos" && (
         <Section
           title="Solicitudes de permiso"
-          subtitle="Vacaciones, incapacidades y otros permisos, con aprobación de Recursos Humanos."
           actions={cfg.canCreate ? (
             <Button variant="primary" size="sm" iconLeft="+" onClick={() => { setLeaveForm({ ...emptyLeaveForm }); setLeaveSaveErr(null); setShowLeaveForm(true); }}>
               Nueva solicitud
@@ -1164,7 +1078,6 @@ export default function HrPage() {
       {tab === "evaluaciones" && (
         <Section
           title="Evaluaciones de desempeño"
-          subtitle="Calificación general, fortalezas, áreas de mejora y metas de cada persona."
           actions={cfg.canCreate ? (
             <Button variant="primary" size="sm" iconLeft="+" onClick={() => { setReviewForm({ ...emptyReviewForm, reviewDate: isoLocal() }); setReviewSaveErr(null); setShowReviewForm(true); }}>
               Nueva evaluación
@@ -1195,41 +1108,40 @@ export default function HrPage() {
         </Section>
       )}
 
-      {tab === "dashboard" && (
-        <Section title="Resumen de Recursos Humanos" subtitle="Permisos y evaluaciones de toda la organización.">
-          {dashboardError && (
-            <InlineAlert
-              variant={dashboard ? "warning" : "danger"}
-              title={dashboard ? "No se pudo actualizar" : "No se pudo cargar el resumen"}
-              message={dashboard ? `${dashboardError} Mostramos la última información cargada.` : dashboardError}
-              action={<Button size="sm" variant="secondary" onClick={() => void loadDashboard()}>Reintentar</Button>}
-              style={{ marginBottom: 12 }}
-            />
-          )}
-          {dashboardLoading && !dashboard ? (
-            <SkeletonList rows={2} />
-          ) : resumenVacio ? (
-            <EmptyState
-              title="Aún no hay movimientos"
-              description="Aquí se suman los permisos y las evaluaciones en cuanto registres el primero."
-              action={<Button size="sm" variant="secondary" onClick={() => setTab("permisos")}>Ir a permisos</Button>}
-            />
-          ) : dashboard ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-              <KpiCard label="Permisos por aprobar" value={dashboard.pendingLeaves} variant={dashboard.pendingLeaves > 0 ? "warning" : "positive"} hint="Ver y resolver" onClick={() => setTab("permisos")} />
-              <KpiCard label="Aprobados este mes" value={dashboard.approvedLeavesThisMonth} variant="positive" hint="Ver permisos" onClick={() => setTab("permisos")} />
-              <KpiCard label="Evaluaciones registradas" value={dashboard.totalReviews} hint="Ver evaluaciones" onClick={() => setTab("evaluaciones")} />
-              <KpiCard
-                label="Calificación promedio"
-                value={Number(dashboard.avgRating ?? 0).toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                hint="De 1 a 5 · ver evaluaciones"
-                onClick={() => setTab("evaluaciones")}
-                variant={dashboard.avgRating >= 4 ? "positive" : dashboard.avgRating >= 3 ? "default" : "warning"}
+      {exportando && (
+        <ExcelExportadorDinamico
+                onCerrar={() => setExportando(false)}
+                preferenciaKey="nx-excel-cols-hr-plantilla"
+                titulo="Plantilla de personal"
+                filename="plantilla-rh"
+                rows={filtered.map((e) => ({
+                  fecha: (e.fechaIngreso ?? e.fechaCreacion ?? "").toString().slice(0, 10),
+                  nombre: e.nombre,
+                  email: e.email,
+                  puesto: e.puesto ?? "",
+                  area: e.department?.nombre ?? "",
+                  estado: e.estadoRRHH ?? "",
+                  contrato: e.tipoContrato ?? "",
+                  jefe: e.manager?.nombre ?? (e.managerId != null ? String(e.managerId) : ""),
+                }))}
+                getFecha={(r) => r.fecha || null}
+                getPersonaArea={(r) => `${r.nombre} ${r.area}`}
+                estadoKey="estado"
+                estados={ESTADOS_RRHH.map((s) => ({ value: s, label: s }))}
+                columns={[
+                  { key: "nombre", label: "Nombre" },
+                  { key: "email", label: "Correo" },
+                  { key: "puesto", label: "Puesto" },
+                  { key: "area", label: "Área" },
+                  { key: "estado", label: "Situación" },
+                  { key: "contrato", label: "Contrato" },
+                  { key: "jefe", label: "Jefe" },
+                  { key: "fecha", label: "Ingreso" },
+                ]}
+                generadoPor={user?.nombre}
               />
-            </div>
-          ) : null}
-        </Section>
       )}
+      {importando && user?.token ? <ImportarPersonalExcel token={user.token} onCerrar={() => setImportando(false)} /> : null}
 
       <Modal
         open={editing !== null}

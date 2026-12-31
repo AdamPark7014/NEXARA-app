@@ -26,6 +26,7 @@ import {
   useFilaAbierta,
 } from "@/components/base";
 import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import HrModuleRail from "@/components/hr/HrModuleRail";
 import { Ico } from "@/components/cotizaciones/iconos";
 import Bajas from "@/components/incidencias/Bajas";
 import FilaIncidencia from "@/components/incidencias/FilaIncidencia";
@@ -159,6 +160,7 @@ export default function IncidenciasPage() {
       <ModulePage
         card={false}
         area={`Recursos Humanos · ${mesDicho}`}
+        lead={<div style={{ marginBottom: -20 }}><HrModuleRail /></div>}
         title="Incidencias y sanciones"
         secondaryActions={
           <>

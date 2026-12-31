@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useDeferredValue, useMemo } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/ui/PageHeader";
-import PestanasPersonas from "@/components/personas/PestanasPersonas";
+import HrModuleRail from "@/components/hr/HrModuleRail";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
 import { Selector } from "@/components/base";
@@ -449,7 +449,7 @@ export default function FinesPage() {
           </div>
         }
       />
-      <PestanasPersonas grupo="incidencias" activa="sanciones" />
+      <HrModuleRail />
 
 
       {loaded && loadError && (

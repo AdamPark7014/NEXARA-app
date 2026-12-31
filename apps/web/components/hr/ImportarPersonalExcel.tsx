@@ -40,12 +40,17 @@ const campos: Record<string, string> = {
   curp: "CURP", nss: "NSS", domicilio: "Domicilio", sueldoSemanal: "Sueldo semanal",
 };
 
-export default function ImportarPersonalExcel({ token }: { token: string }) {
-  return <ImportarPersonalExcelSesion key={token} token={token} />;
+/** Con `onCerrar` lo abre un menú: sale ya abierto, sin botón propio, y avisa al cerrarse. */
+export default function ImportarPersonalExcel({ token, onCerrar }: { token: string; onCerrar?: () => void }) {
+  return <ImportarPersonalExcelSesion key={token} token={token} onCerrar={onCerrar} />;
 }
 
-function ImportarPersonalExcelSesion({ token }: { token: string }) {
-  const [open, setOpen] = useState(false);
+function ImportarPersonalExcelSesion({ token, onCerrar }: { token: string; onCerrar?: () => void }) {
+  const [open, setOpen] = useState(Boolean(onCerrar));
+  const cerrar = () => {
+    setOpen(false);
+    onCerrar?.();
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -106,7 +111,7 @@ function ImportarPersonalExcelSesion({ token }: { token: string }) {
         })),
       });
       toast.success("Cambios aplicados. Las altas y bajas siguen los flujos existentes.");
-      setOpen(false);
+      cerrar();
       setPreview(null);
     } catch (e) {
       setError(formatApiError(e, "No se pudieron aplicar los cambios."));
@@ -118,9 +123,9 @@ function ImportarPersonalExcelSesion({ token }: { token: string }) {
 
   return (
     <>
-      <Button variant="secondary" disabled={!token} onClick={() => { setError(null); setPreview(null); setSelected({}); setOpen(true); }}>Importar Excel de personal</Button>
+      {onCerrar ? null : <Button variant="secondary" disabled={!token} onClick={() => { setError(null); setPreview(null); setSelected({}); setOpen(true); }}>Importar Excel de personal</Button>}
       {!token && <InlineAlert variant="info" dense message="Inicia sesión para importar personal." />}
-      <Modal open={open} onClose={() => !ocupado.current && setOpen(false)} title="Importar Base_Personal" size="lg">
+      <Modal open={open} onClose={() => !ocupado.current && cerrar()} title="Importar Base_Personal" size="lg">
         <p style={{ marginTop: 0, color: "var(--text-secondary)", fontSize: 14 }}>
           Sube el Excel de Tere (hoja Base_Personal). Verás una vista previa; nada se escribe hasta que confirmes.
         </p>
@@ -199,7 +204,7 @@ function ImportarPersonalExcelSesion({ token }: { token: string }) {
 
             {!Object.values(selected).some((lista) => lista.length) && <InlineAlert variant="info" dense message="No hay cambios elegidos para aplicar. Las altas y bajas se solicitan por separado." />}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <Button variant="ghost" disabled={saving} onClick={() => setOpen(false)}>Cancelar</Button>
+              <Button variant="ghost" disabled={saving} onClick={() => cerrar()}>Cancelar</Button>
               <Button variant="primary" disabled={saving || !Object.values(selected).some((lista) => lista.length)} onClick={() => void confirmar()}>
                 {saving ? "Aplicando…" : "Confirmar cambios elegidos"}
               </Button>

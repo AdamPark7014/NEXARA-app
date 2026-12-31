@@ -259,7 +259,7 @@ export default function HrKpisPage() {
               { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", sub: `${k.inactiveOrBaja} bajas o inactivas` },
               { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning" },
               { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent" },
-              { label: "Permisos por aprobar", value: k.pendingLeaves, tone: k.pendingLeaves ? "warning" : "default" },
+              { label: "Permisos por aprobar", value: k.pendingLeaves, tone: k.pendingLeaves ? "warning" : "default", sub: `${k.approvedLeavesThisMonth} aprobados este mes` },
               { label: "Cierre de órdenes", value: `${avgCompletion}%`, sub: "Promedio de ingenieros, 90 días" },
             ]}
           />
@@ -307,7 +307,7 @@ export default function HrKpisPage() {
                     <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Nadie tiene área asignada todavía.</span>
                   ) : (
                     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                      {insights.distributions.byDepartment.slice(0, 8).map((d) => (
+                      {insights.distributions.byDepartment.map((d) => (
                         <li key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 36px", gap: 10, alignItems: "center" }}>
                           <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.name}>{d.name}</span>
                           <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
@@ -361,8 +361,8 @@ export default function HrKpisPage() {
                     {!insights.pendingLeaveQueue.length && <li style={{ fontSize: 13, color: "var(--text-tertiary)" }}>No hay permisos pendientes.</li>}
                   </ul>
                   {insights.pendingLeaveQueue.length > 0 && (
-                    <Link href="/erp/hr" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: "var(--primary)", padding: "6px 0" }}>
-                      Revisar en Plantilla → Permisos
+                    <Link href="/erp/hr?seccion=permisos" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: "var(--primary)", padding: "6px 0" }}>
+                      Ir a Permisos
                     </Link>
                   )}
                 </DashPanel>

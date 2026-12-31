@@ -14,7 +14,11 @@ import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { Tag } from "@/components/ui/DataTable";
 import { SkeletonList, Skeleton } from "@/components/PageState";
-import { Avatar, Selector, SelectorFecha } from "@/components/base";
+import { Avatar, Selector, SelectorFecha, buttonClass } from "@/components/base";
+import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -89,7 +93,7 @@ export default function EmployeeDetailPage() {
   const id = params.id;
   const router = useRouter();
   const { user } = useUser();
-  const regreso = useRegreso({ href: "/erp/hr", label: "Plantilla" });
+  const regreso = useRegreso({ href: "/erp/hr", label: "Personas" });
   const token = user?.token ?? "";
   const puedeEditar = ["rh", "ceo", "super_admin"].includes(user?.roleKey ?? "");
   const [fichaDenegada, setFichaDenegada] = useState(false);
@@ -103,6 +107,7 @@ export default function EmployeeDetailPage() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [formDirty, setFormDirty] = useState(false);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
   const [form, setForm] = useState({ puesto: "", tipoContrato: "Planta" as string, estadoRRHH: "Activo" as string, fechaIngreso: "" });
 
   const load = useCallback(async () => {
@@ -179,6 +184,44 @@ export default function EmployeeDetailPage() {
     } finally { setSaving(false); }
   };
 
+  const cambiarCuenta = async (activa: boolean) => {
+    const cambio = { isActive: activa, estadoRRHH: activa ? "Activo" : "Baja" };
+    try {
+      await apiFetch(`users/${id}/hr`, token, { method: "PATCH", body: JSON.stringify(cambio) });
+      setEmployee((prev) => (prev ? { ...prev, ...cambio } : prev));
+      toast.success(activa ? "Persona reactivada" : "Persona dada de baja");
+    } catch (e) {
+      toast.error(formatApiError(e, activa ? "No se pudo reactivar a la persona." : "No se pudo dar de baja a la persona."));
+    }
+  };
+
+  const pedirBaja = () => {
+    if (!employee) return;
+    setConfirmar({
+      title: "Dar de baja",
+      message: `${employee.nombre} quedará con estado «Baja» y su cuenta se desactivará. Podrás reactivarla después.`,
+      confirmLabel: "Dar de baja",
+      fn: () => cambiarCuenta(false),
+    });
+  };
+
+  const pedirEliminar = () => {
+    if (!employee) return;
+    setConfirmar({
+      title: "Eliminar persona",
+      message: `Se eliminará permanentemente a ${employee.nombre} (${employee.email}). Esta acción no se puede deshacer. Si solo dejó de trabajar aquí, usa «Dar de baja».`,
+      confirmLabel: "Eliminar",
+      fn: async () => {
+        try {
+          await apiFetch(`users/${id}`, token, { method: "DELETE" });
+          router.replace("/erp/hr");
+        } catch (e) {
+          toast.error(formatApiError(e, "No se pudo eliminar a la persona."));
+        }
+      },
+    });
+  };
+
   const contractColor = (t?: string | null) =>
     t === "Planta" ? "positive" : t === "Honorarios" ? "accent" : "warning";
   const stateColor = (s?: string | null) =>
@@ -233,7 +276,7 @@ export default function EmployeeDetailPage() {
         action={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
             <Button size="sm" variant="secondary" onClick={() => void load()}>Reintentar</Button>
-            <Button size="sm" variant="ghost" onClick={() => router.push("/erp/hr")}>Volver a Plantilla</Button>
+            <Button size="sm" variant="ghost" onClick={() => router.push("/erp/hr")}>Volver a Personas</Button>
           </div>
         }
       />
@@ -262,7 +305,7 @@ export default function EmployeeDetailPage() {
           <>
             <Avatar url={employee.avatarUrl} name={employee.nombre} size={28} />
             <Tag variant={stateColor(employee.estadoRRHH)} dot>{employee.estadoRRHH ?? "Activo"}</Tag>
-            <Tag variant={contractColor(employee.tipoContrato)}>{employee.tipoContrato ?? "Planta"}</Tag>
+            <Tag variant={contractColor(employee.tipoContrato)}>{employee.tipoContrato ?? "Sin contrato"}</Tag>
             <Tag variant="default" size="sm">{employeeId}</Tag>
           </>
         }
@@ -270,9 +313,25 @@ export default function EmployeeDetailPage() {
           <>
             <Button variant="ghost" onClick={() => router.push(regreso.href)}>← {regreso.label}</Button>
             {puedeEditar && <Button variant="primary" onClick={openEdit}>Editar ficha</Button>}
+            {puedeEditar && (
+              <Desplegable boton={<MoreHorizRoundedIcon fontSize="small" />} etiqueta={`Más acciones de ${employee.nombre}`} claseBoton={buttonClass("secondary", { icon: true })}>
+                {(cerrar) => (
+                  <>
+                    {employee.isActive === false ? (
+                      <OpcionDeMenu onClick={() => (cerrar(), void cambiarCuenta(true))}>Reactivar</OpcionDeMenu>
+                    ) : (
+                      <OpcionDeMenu onClick={() => (cerrar(), pedirBaja())}>Dar de baja</OpcionDeMenu>
+                    )}
+                    {puedeBorrarDefinitivo(user) ? <OpcionDeMenu peligro onClick={() => (cerrar(), pedirEliminar())}>Eliminar</OpcionDeMenu> : null}
+                  </>
+                )}
+              </Desplegable>
+            )}
           </>
         }
       />
+
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
 
       {error && (
         <InlineAlert

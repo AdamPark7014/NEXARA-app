@@ -1,0 +1,176 @@
+/* Personas: buscador, fichas con cuenta y una lista de un renglón por persona (maqueta aprobada por Adam, 30-12-2026). */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.busca {
+  flex: 0 1 300px;
+  min-width: 200px;
+}
+
+.fichas {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.masFiltros {
+  flex: 0 0 auto;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.persona a {
+  color: var(--ui-brand-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.persona a:hover {
+  text-decoration: underline;
+}
+
+.unRenglon {
+  white-space: nowrap;
+}
+
+.falta {
+  color: var(--ui-warning-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.gris {
+  color: var(--ui-fg-3);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  list-style: none;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 10px 8px 14px;
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.renglon:active {
+  background: var(--ui-hover);
+}
+
+.renglon:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.quien {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quien strong,
+.quien span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quien strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.quien span {
+  color: var(--ui-fg-2);
+  font-size: 13px;
+}
+
+.nota {
+  flex: 0 0 auto;
+  font-size: 13px;
+}
+
+.renglon svg {
+  flex: 0 0 auto;
+  color: var(--ui-fg-3);
+}
+
+@media (max-width: 1100px) {
+  .barra {
+    flex-wrap: wrap;
+  }
+
+  .busca {
+    flex: 1 1 260px;
+  }
+
+  .fichas {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* Teléfono: el título y «Alta» en un renglón, sin el mosaico; las fichas se deslizan. */
+@media (max-width: 767px) {
+  .barra {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .busca {
+    flex-basis: 100%;
+  }
+
+  .fichas,
+  .masFiltros {
+    order: 0;
+  }
+
+  .fichas {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .cabeza > div {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .cabeza [data-scroll-x] {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .cabeza span:has(+ h1) {
+    display: none;
+  }
+
+  .cabeza h1 {
+    font-size: 22px;
+  }
+}

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import HrPage from "./page";
 
 const { sesion, peticiones, leaves } = vi.hoisted(() => ({
-  sesion: { user: { id: 7, token: "t", roleKey: "rh", nombre: "RH", permissions: ["hr.view", "hr.manage"] } },
+  sesion: { user: { id: 7, token: "t", roleKey: "rh", nombre: "RH", permissions: ["hr.view", "hr.manage"] }, seccion: "permisos" },
   peticiones: [] as Array<{ url: string; method: string; body: unknown }>,
   leaves: { filas: [] as unknown[] },
 }));
@@ -11,7 +11,7 @@ vi.mock("@/components/UserContext", () => ({ useUser: () => sesion }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/erp/hr",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(sesion.seccion ? { seccion: sesion.seccion } : {}),
 }));
 
 const permiso = (id: number, nombre: string, extra: Record<string, unknown>) => ({
@@ -38,7 +38,6 @@ const fila = async (nombre: string) => (await screen.findByText(nombre)).closest
 describe("Permisos en Personas", () => {
   it("los botones salen de lo que dice la API, y un permiso por horas enseña sus horas", async () => {
     render(<HrPage />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Permisos/ }));
     const una = await fila("Persona Uno");
     expect(within(una).getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
     expect(una).toHaveTextContent("De 16:00 a 18:00");
@@ -47,7 +46,6 @@ describe("Permisos en Personas", () => {
 
   it("rechazar pide el motivo, lo manda y vuelve a leer la lista", async () => {
     render(<HrPage />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Permisos/ }));
     fireEvent.click(within(await fila("Persona Uno")).getByRole("button", { name: "Rechazar" }));
     const hoja = await screen.findByRole("dialog");
     fireEvent.change(within(hoja).getByRole("textbox"), { target: { value: "Ese día hay instalación" } });

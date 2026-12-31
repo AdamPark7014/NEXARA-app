@@ -1,0 +1,79 @@
+/* Escritorio y tableta: la fila de pestañas. Teléfono: un solo selector con la sección abierta y cuántas hay. */
+.selector {
+  display: none;
+}
+
+.cuenta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-warning-soft, var(--ui-surface-2));
+  color: var(--ui-warning-text, var(--ui-fg));
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  font-family: var(--ui-font);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.boton strong {
+  font-weight: 600;
+}
+
+.boton:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.boton:active {
+  background: var(--ui-hover);
+}
+
+.cuantas {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-fg-3);
+  font-size: 13px;
+}
+
+.opciones {
+  display: grid;
+  min-width: min(320px, calc(100vw - 48px));
+}
+
+.opciones > a {
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .fila {
+    display: none;
+  }
+
+  .selector {
+    display: block;
+  }
+}

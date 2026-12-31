@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@/components/UserContext";
 import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
 import {
   EXCEL_FECHA_PRESETS,
   fechaMx,
@@ -33,6 +34,8 @@ type Props<T extends object> = {
   getPersonaArea?: (row: T) => string;
   generadoPor?: string | null;
   disabled?: boolean;
+  /** Quien lo abre es otro botón o un menú: sale en una ventana, sin botón propio, y avisa al cerrarse. */
+  onCerrar?: () => void;
 };
 
 export default function ExcelExportadorDinamico<T extends object>({
@@ -47,6 +50,7 @@ export default function ExcelExportadorDinamico<T extends object>({
   getPersonaArea,
   generadoPor,
   disabled,
+  onCerrar,
 }: Props<T>) {
   const { user } = useUser();
   const storageKey = `${preferenciaKey}:usuario-${user?.id ?? 'anonimo'}`;
@@ -118,12 +122,124 @@ export default function ExcelExportadorDinamico<T extends object>({
         generadoPor: generadoPor ?? null,
       });
       setAbierto(false);
+      onCerrar?.();
     } catch (e) {
       setError(formatApiError(e, 'No se pudo generar el Excel. Vuelve a intentarlo.'));
     } finally {
       setBusy(false);
     }
   };
+
+  const opciones = (
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {EXCEL_FECHA_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onPreset(p.id)}
+            style={{
+              minHeight: 36,
+              padding: "4px 10px",
+              borderRadius: 8,
+              border: preset === p.id ? "1px solid var(--ui-primary)" : "1px solid var(--ui-border)",
+              background: preset === p.id ? "var(--ui-primary)" : "var(--ui-bg)",
+              color: preset === p.id ? "#fff" : "var(--ui-fg)",
+              cursor: "pointer",
+              fontSize: 13,
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Desde
+          <input
+            type="date"
+            value={rango.desde}
+            onChange={(e) => {
+              setPreset("personalizado");
+              setRango((r) => ({ ...r, desde: e.target.value || fechaMx() }));
+            }}
+            style={{ minHeight: 40, fontSize: 16, padding: 6 }}
+          />
+        </label>
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Hasta
+          <input
+            type="date"
+            value={rango.hasta}
+            onChange={(e) => {
+              setPreset("personalizado");
+              setRango((r) => ({ ...r, hasta: e.target.value || fechaMx() }));
+            }}
+            style={{ minHeight: 40, fontSize: 16, padding: 6 }}
+          />
+        </label>
+      </div>
+      {estados?.length && estadoKey ? (
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Estado
+          <select
+            value={estado}
+            onChange={(e) => setEstado(e.target.value)}
+            style={{ minHeight: 40, fontSize: 16 }}
+          >
+            <option value="">Todos</option>
+            {estados.map((e) => (
+              <option key={e.value} value={e.value}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {getPersonaArea ? (
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Persona o área
+          <input
+            value={persona}
+            onChange={(e) => setPersona(e.target.value)}
+            placeholder="Filtrar por nombre o área"
+            style={{ minHeight: 40, fontSize: 16, padding: 8 }}
+          />
+        </label>
+      ) : null}
+      <fieldset style={{ border: "1px solid var(--ui-border)", borderRadius: 8, padding: 8, margin: 0 }}>
+        <legend style={{ fontSize: 13, padding: "0 4px" }}>Columnas</legend>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {elegibles.map((c) => (
+            <label key={c.key} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+              <input
+                type="checkbox"
+                checked={colsOn.includes(c.key)}
+                onChange={() => toggleCol(c.key)}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--ui-fg-2)" }}>
+        {filtradas.length} fila{filtradas.length === 1 ? "" : "s"} con los filtros actuales
+      </p>
+      {rangoInvalido ? <p role="alert">La fecha de inicio debe ser anterior o igual a la fecha final.</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      <Button type="button" variant="primary" size="sm" disabled={disabled || busy || rangoInvalido || !filtradas.length || !colsOn.length} onClick={() => void descargar()}>
+        {busy ? "Generando…" : "Descargar .xlsx"}
+      </Button>
+    </>
+  );
+
+  if (onCerrar) {
+    return (
+      <Modal open onClose={onCerrar} title="Exportar Excel" maxWidth={560}>
+        <div style={{ display: "grid", gap: 12 }}>{opciones}</div>
+      </Modal>
+    );
+  }
 
   return (
     <div style={{ display: "inline-flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
@@ -151,104 +267,7 @@ export default function ExcelExportadorDinamico<T extends object>({
             maxWidth: 520,
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {EXCEL_FECHA_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onPreset(p.id)}
-                style={{
-                  minHeight: 36,
-                  padding: "4px 10px",
-                  borderRadius: 8,
-                  border: preset === p.id ? "1px solid var(--ui-primary)" : "1px solid var(--ui-border)",
-                  background: preset === p.id ? "var(--ui-primary)" : "var(--ui-bg)",
-                  color: preset === p.id ? "#fff" : "var(--ui-fg)",
-                  cursor: "pointer",
-                  fontSize: 13,
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              Desde
-              <input
-                type="date"
-                value={rango.desde}
-                onChange={(e) => {
-                  setPreset("personalizado");
-                  setRango((r) => ({ ...r, desde: e.target.value || fechaMx() }));
-                }}
-                style={{ minHeight: 40, fontSize: 16, padding: 6 }}
-              />
-            </label>
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              Hasta
-              <input
-                type="date"
-                value={rango.hasta}
-                onChange={(e) => {
-                  setPreset("personalizado");
-                  setRango((r) => ({ ...r, hasta: e.target.value || fechaMx() }));
-                }}
-                style={{ minHeight: 40, fontSize: 16, padding: 6 }}
-              />
-            </label>
-          </div>
-          {estados?.length && estadoKey ? (
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              Estado
-              <select
-                value={estado}
-                onChange={(e) => setEstado(e.target.value)}
-                style={{ minHeight: 40, fontSize: 16 }}
-              >
-                <option value="">Todos</option>
-                {estados.map((e) => (
-                  <option key={e.value} value={e.value}>
-                    {e.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {getPersonaArea ? (
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              Persona o área
-              <input
-                value={persona}
-                onChange={(e) => setPersona(e.target.value)}
-                placeholder="Filtrar por nombre o área"
-                style={{ minHeight: 40, fontSize: 16, padding: 8 }}
-              />
-            </label>
-          ) : null}
-          <fieldset style={{ border: "1px solid var(--ui-border)", borderRadius: 8, padding: 8, margin: 0 }}>
-            <legend style={{ fontSize: 13, padding: "0 4px" }}>Columnas</legend>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {elegibles.map((c) => (
-                <label key={c.key} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={colsOn.includes(c.key)}
-                    onChange={() => toggleCol(c.key)}
-                  />
-                  {c.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ui-fg-2)" }}>
-            {filtradas.length} fila{filtradas.length === 1 ? "" : "s"} con los filtros actuales
-          </p>
-          {rangoInvalido ? <p role="alert">La fecha de inicio debe ser anterior o igual a la fecha final.</p> : null}
-          {error ? <p role="alert">{error}</p> : null}
-          <Button type="button" variant="primary" size="sm" disabled={disabled || busy || rangoInvalido || !filtradas.length || !colsOn.length} onClick={() => void descargar()}>
-            {busy ? "Generando…" : "Descargar .xlsx"}
-          </Button>
+          {opciones}
         </div>
       ) : null}
     </div>

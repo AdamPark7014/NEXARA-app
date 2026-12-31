@@ -1,15 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HrModuleRail from "./HrModuleRail";
 
 const { sesion } = vi.hoisted(() => ({
-  sesion: { user: { id: 2, roleKey: "rh", nombre: "Persona Demo" } as Record<string, unknown> | null },
+  sesion: { user: { id: 2, roleKey: "rh", nombre: "Persona Demo" } as Record<string, unknown> | null, ruta: "/erp/hr" },
 }));
 vi.mock("@/components/UserContext", () => ({ useUser: () => sesion }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/erp/hr" }));
+vi.mock("next/navigation", () => ({ usePathname: () => sesion.ruta }));
 
 /**
- * Las pestañas de Recursos Humanos enseñaban las seis secciones a todos. Coordinación
+ * Las pestañas de Recursos Humanos enseñaban todas las secciones a todos. Coordinación
  * Administrativa veía «Bitácora de incidencias» y «Prenómina», entraba y la página le negaba el
  * paso. Una pestaña solo aparece si la guarda de ruta deja abrirla (la misma función decide).
  */
@@ -20,15 +20,17 @@ describe("pestañas de Recursos Humanos", () => {
     sesion.user = { id: 2, roleKey: "rh", nombre: "Persona Demo" };
   });
 
-  it("Recursos Humanos ve las cinco", () => {
+  it("Recursos Humanos ve sus secciones en una sola fila", () => {
     render(<HrModuleRail />);
 
     expect(pestañas()).toEqual([
-      "Plantilla",
-      "Organigrama",
-      "Indicadores",
+      "Personas",
+      "Permisos",
+      "Evaluaciones",
       "Incidencias y sanciones",
       "Prenómina",
+      "Organigrama",
+      "Indicadores",
     ]);
   });
 
@@ -40,10 +42,33 @@ describe("pestañas de Recursos Humanos", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
+  it("«Cuentas y roles» solo le sale a quien administra las cuentas", () => {
+    sesion.user = { id: 1, roleKey: "super_admin", isSuperAdmin: true, nombre: "Persona Demo" };
+
+    render(<HrModuleRail />);
+
+    expect(screen.getByRole("link", { name: "Cuentas y roles" })).toHaveAttribute("href", "/erp/users");
+  });
+
   it("marca la sección en la que se está", () => {
     render(<HrModuleRail />);
 
-    expect(screen.getByRole("link", { name: "Plantilla" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("medidas, cargos y multas de antes son parte de «Incidencias y sanciones»", () => {
+    sesion.ruta = "/erp/hr/fines";
+    render(<HrModuleRail />);
+    expect(screen.getByRole("link", { name: "Incidencias y sanciones" })).toHaveAttribute("aria-current", "page");
+    sesion.ruta = "/erp/hr";
+  });
+
+  it("en el teléfono un solo selector dice dónde está y lleva a las demás", () => {
+    render(<HrModuleRail seccion="permisos" permisosPorAprobar={2} />);
+    const selector = screen.getByRole("button", { name: "Cambiar de sección" });
+    expect(selector).toHaveTextContent("Permisos7 secciones");
+    fireEvent.click(selector);
+    expect(screen.getByRole("menuitem", { name: "Indicadores" })).toHaveAttribute("href", "/erp/hr/kpis");
   });
 
   it("quien solo puede abrir una sección no ve una fila con una sola pestaña", () => {
