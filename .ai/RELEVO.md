@@ -5,6 +5,15 @@
 
 
 
+- **2027-01-01 23:15 UTC · claude-code · hilo «Web pública hiper profesional» · Web pública nueva lista para publicar como commit aparte.** SIN DESPLEGAR. Sin migraciones. Solo la web pública.
+  - En internet sigue la portada vieja (película sin la fachada SUCURSAL): producción está en 60adb1317 y nunca tuvo `apps/web/public/portada/2`. Todo lo de este hilo estaba solo en main o en la laptop.
+  - Candidato: `953b76184fdc378c9dda7caac8e32bd14ef926d0` = 60adb1317 más solo `apps/web/app/(sitio)`, `apps/web/components/sitio` y `apps/web/public/portada` como están en main. Queda unido a main con un merge que no cambia ningún archivo.
+  - **Se publica ese commit con `publicar.sh 953b76184fdc378c9dda7caac8e32bd14ef926d0 --solo-web`, no la punta de main:** main lleva API, panel y apps sin publicar, y con la punta `--solo-web` se detiene.
+  - Nuevo en este bloque: la película de portada se enfoca al detenerse (cuadros de 2560 px en `public/portada/2/hf` y `vf`; se bajan solo con la página quieta y nunca con red justa o ahorro de datos) y en Inicio ya no se repite ninguna foto.
+  - Verificado sobre ese árbol exacto, en la laptop: tipos sin errores, 366 pruebas del sitio, compilación y 60 cargas en frío sin errores de JavaScript. Visto en pantalla en computadora y teléfono, junto a lo que hay en internet.
+  - Capataz: no es 10. Última vuelta completa 9.0 a 9.7 según el tamaño, 0 bloqueos y 0 graves, con las dos excepciones aprobadas por Adam (`bloques-fijos-altos`, `compra-sin-boletos`). Quedan 16 menores en tablet (fotos chicas para pantalla retina, tarjetas con mucho texto, ritmo entre secciones).
+  - Web: hecho en main, sin publicar. API, Android, iOS: no aplica (web pública).
+  - Sigue: sí nuevo de Adam para publicar ese commit; después, los menores de tablet y la revisión a ojo con revisores aparte.
 - **2027-01-01 22:49 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 28 en verde en GitHub (corrida 53208718364) y recordatorio del plan.** SIN DESPLEGAR. Sin migraciones.
   - Desde las 12:00 de un día hábil, el Inicio dice «Manda tu plan para el lunes 4 de enero · Antes de las 18:00» a la gente directa de quien programa que aún no lo manda (`me/que-sigue`). Los avisos de Supervisión no cambian.
   - Web, Android, iOS: lo muestran sin cambio propio (sale en el bloque de lo que ya debe). API: hecho. Verificado: 43 pruebas y tipos de la API; sin ver en pantalla.
