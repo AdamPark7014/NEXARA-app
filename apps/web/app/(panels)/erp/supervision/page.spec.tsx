@@ -187,6 +187,17 @@ describe("Supervisión, para quien manda su plan", () => {
     api.fetchPlanes.mockResolvedValue(planes({ rol: "autor", puedeCerrar: false, planes: [], coordinadores: [] }));
   });
 
+  it("a quien nadie le espera el plan no le pide mandarlo antes de una hora", async () => {
+    api.fetchPlanes.mockResolvedValue(planes({ rol: "autor", puedeCerrar: false, seEspera: false, planes: [], coordinadores: [] }));
+    const vista = render(<SupervisionPage />);
+    expect(await screen.findByText(/No es obligatorio/)).toBeInTheDocument();
+    expect(screen.queryByText(/Mándalo antes de/)).not.toBeInTheDocument();
+    vista.unmount();
+    api.fetchPlanes.mockResolvedValue(planes({ rol: "autor", puedeCerrar: false, planes: [], coordinadores: [] }));
+    render(<SupervisionPage />);
+    expect(await screen.findByText(/Mándalo antes de las 5:00/)).toBeInTheDocument();
+  });
+
   it("no deja mandar un renglón incompleto y lo que arma sigue ahí al volver", async () => {
     const vista = render(<SupervisionPage />);
     await userEvent.click(await screen.findByRole("button", { name: "Agregar renglón" }));

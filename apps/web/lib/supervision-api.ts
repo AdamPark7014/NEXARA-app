@@ -91,6 +91,8 @@ export type PlanesResponse = {
   rol: 'supervisor' | 'autor';
   direccion: boolean;
   puedeEnviar: boolean;
+  /** Falso cuando puede mandar plan, pero nadie se lo espera. La API anterior no lo trae. */
+  seEspera?: boolean;
   puedeCerrar: boolean;
   fecha: string;
   /** «17:00»: cuándo se le avisa a quien no ha mandado su plan. */

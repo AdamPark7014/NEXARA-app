@@ -21,6 +21,7 @@ export default function MiPlan({
   plan,
   fecha,
   horaPlan,
+  seEspera,
   datos,
   filas,
   onFilas,
@@ -30,6 +31,7 @@ export default function MiPlan({
   plan: PlanDiario | null;
   fecha: string;
   horaPlan: string;
+  seEspera: boolean;
   datos: EquipoSupervision | null;
   filas: Borrador[];
   onFilas: (filas: Borrador[]) => void;
@@ -134,7 +136,9 @@ export default function MiPlan({
             ? "Si salió algo más, agrégalo: le llega a quien programa tu plan."
             : filas.length
               ? "Se guarda en este equipo mientras lo armas."
-              : `Mándalo antes de las ${enDoce(horaPlan)}, con un renglón por persona y tarea.`
+              : seEspera
+                ? `Mándalo antes de las ${enDoce(horaPlan)}, con un renglón por persona y tarea.`
+                : "Agrega lo que se va a hacer ese día, si te sirve. No es obligatorio."
         }
         filas={filas}
         onFilas={onFilas}

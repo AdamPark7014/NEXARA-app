@@ -409,7 +409,7 @@ export default function SupervisionPage() {
             <div className={s.columna}>
               <Decidir token={token} fecha={fecha} pendientes={delDia.porDecidir.filter((x) => x.planId !== abierto?.id)} onCambio={recargar} />
               {delDia.puedeEnviar && !delDia.puedeCerrar ? (
-                <MiPlan token={token} plan={propio} fecha={fecha} horaPlan={delDia.horaPlan} datos={equipo} filas={mias} onFilas={cambiarMias} onCambio={recargar} />
+                <MiPlan token={token} plan={propio} fecha={fecha} horaPlan={delDia.horaPlan} seEspera={delDia.seEspera !== false} datos={equipo} filas={mias} onFilas={cambiarMias} onCambio={recargar} />
               ) : null}
               {!conDetalle && !delDia.puedeCerrar ? panelPlan : null}
               {abierto ? <PlanRecibido mio={abierto.autorId === yo} key={abierto.id} token={token} plan={abierto} fecha={fecha} datos={equipo} onCambio={() => (setElegido(abierto.id), recargar())} /> : null}
