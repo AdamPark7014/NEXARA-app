@@ -716,11 +716,12 @@ export default function ProyectoDetallePage() {
             ) : null}
           </>
         }
-        steps={enTelefono ? undefined : pasos}
+        // La ruta y lo que toca son el resumen: viven en General. En las demás pestañas lo primero es lo que se abrió.
+        steps={enTelefono || !enGeneral ? undefined : pasos}
         antes={
           <>
-            {enTelefono && pasos?.length ? <RutaPlegada pasos={pasos} /> : null}
-            {loQueToca ? (
+            {enTelefono && enGeneral && pasos?.length ? <RutaPlegada pasos={pasos} /> : null}
+            {enGeneral && loQueToca ? (
               <section className={styles.siguiente} aria-label="Lo que toca en el proyecto">
                 <div className={styles.siguienteTexto}>
                   <strong>{loQueToca.titulo}</strong>

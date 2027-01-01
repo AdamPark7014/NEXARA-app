@@ -487,11 +487,6 @@ export default function UsersPage() {
     note?: string;
   } | null>(null);
 
-  const [myMfa, setMyMfa] = useState<{ mfaEnabled: boolean; mfaEnabledAt?: string | null } | null>(null);
-  const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
-  const [mfaToken, setMfaToken] = useState("");
-  const [mfaBusy, setMfaBusy] = useState(false);
-
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true); setError(null); setMetaError(null);
@@ -529,73 +524,11 @@ export default function UsersPage() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!token) return;
-    void apiFetch("users/mfa/status", token)
-      .then((s) => setMyMfa(s))
-      .catch(() => setMyMfa(null));
-  }, [token]);
-
-  useEffect(() => {
     if (!drawerUser) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawerUser(null); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerUser]);
-
-  const startMfaSetup = async () => {
-    if (!token) return;
-    setMfaBusy(true);
-    try {
-      const data = await apiFetch("users/mfa/setup", token, { method: "POST", body: "{}" });
-      setMfaSetup({ secret: data.secret, otpauthUrl: data.otpauthUrl });
-      setMfaToken("");
-      toast.success("Código generado: agrégalo a tu app de autenticación");
-    } catch (e) {
-      toast.error(formatApiError(e, "No se pudo iniciar la verificación en dos pasos"));
-    } finally {
-      setMfaBusy(false);
-    }
-  };
-
-  const confirmMfa = async () => {
-    if (!token || mfaToken.length < 6) return;
-    setMfaBusy(true);
-    try {
-      await apiFetch("users/mfa/confirm", token, {
-        method: "POST",
-        body: JSON.stringify({ token: mfaToken }),
-      });
-      setMyMfa({ mfaEnabled: true, mfaEnabledAt: new Date().toISOString() });
-      setMfaSetup(null);
-      setMfaToken("");
-      toast.success("Verificación en dos pasos activada");
-      void load();
-    } catch (e) {
-      toast.error(formatApiError(e, "El código no es válido"));
-    } finally {
-      setMfaBusy(false);
-    }
-  };
-
-  const disableMfa = async () => {
-    if (!token) return;
-    setMfaBusy(true);
-    try {
-      await apiFetch("users/mfa/disable", token, {
-        method: "POST",
-        body: JSON.stringify({ token: mfaToken || undefined }),
-      });
-      setMyMfa({ mfaEnabled: false, mfaEnabledAt: null });
-      setMfaSetup(null);
-      setMfaToken("");
-      toast.success("Verificación en dos pasos desactivada");
-      void load();
-    } catch (e) {
-      toast.error(formatApiError(e, "No se pudo desactivar"));
-    } finally {
-      setMfaBusy(false);
-    }
-  };
 
   /** Prende o apaga un acceso propio desde el panel; se deshace desde el aviso (maqueta: «se puede deshacer»). */
   const cambiarAccesos = async (u: ApiUser, siguientes: string[], deshaciendo = false) => {
@@ -1412,64 +1345,6 @@ export default function UsersPage() {
           />
         )}
       </Section>
-
-      {/* La lista de cuentas va primero (reestructura, 12-12-2026): la seguridad de acceso y la propia se consultan
-          después de encontrar a la persona, no antes. */}
-      {token && loaded && (
-        <Section
-          className={styles.seccion}
-          title="Mi seguridad"
-          subtitle="Código de 6 dígitos además de la contraseña."
-        >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", marginBottom: 8 }}>
-            <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-              <div style={{ fontSize: "var(--ui-text-base)", color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
-                Verificación en dos pasos:
-                <DashPill tone={myMfa?.mfaEnabled ? "positive" : "warning"}>
-                  {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
-                </DashPill>
-              </div>
-              {mfaSetup && (
-                <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
-                  Agrega esta clave en tu app de autenticación: <code style={{ userSelect: "all" }}>{mfaSetup.secret}</code>
-                  <div style={{ marginTop: 4, color: "var(--text-tertiary)" }}>Enlace de configuración: {mfaSetup.otpauthUrl}</div>
-                </div>
-              )}
-            </div>
-            {(mfaSetup || myMfa?.mfaEnabled) && (
-              <div style={{ width: 170 }}>
-                <FormField label="Código de 6 dígitos">
-                  <input
-                    style={{ ...inp, letterSpacing: "0.2em", fontVariantNumeric: "tabular-nums" }}
-                    value={mfaToken}
-                    onChange={(e) => setMfaToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                  />
-                </FormField>
-              </div>
-            )}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!myMfa?.mfaEnabled && !mfaSetup && (
-                <Button variant="secondary" loading={mfaBusy} onClick={() => void startMfaSetup()}>
-                  Activar verificación
-                </Button>
-              )}
-              {mfaSetup && (
-                <Button variant="primary" loading={mfaBusy} disabled={mfaToken.length < 6} onClick={() => void confirmMfa()}>
-                  Confirmar código
-                </Button>
-              )}
-              {myMfa?.mfaEnabled && (
-                <Button variant="ghost" loading={mfaBusy} onClick={() => void disableMfa()}>
-                  Desactivar
-                </Button>
-              )}
-            </div>
-          </div>
-        </Section>
-      )}
 
       {/* Los avisos de seguridad llegan después que la lista: aquí abajo no la empujan al aparecer. */}
       {avisosDeSeguridad.length > 0 && (

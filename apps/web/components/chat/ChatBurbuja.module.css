@@ -37,6 +37,45 @@
 .burbujaOrbe:focus-visible {
   outline-offset: 4px;
 }
+/* En reposo no tapa lo de la orilla de las tablas («Editar», montos, menús): con ratón se asoma en el margen de la
+   página y sale completo al acercarse; con el dedo se guarda al bajar y vuelve al subir. En monitores anchos el margen
+   le alcanza y se queda entero. */
+.burbujaOrbe {
+  transition: translate 0.2s ease, transform 0.15s ease;
+}
+@media (min-width: 901px) and (max-width: 1599px) and (hover: hover) and (pointer: fine) {
+  .burbujaOrbe {
+    translate: 46px 0;
+  }
+  .burbujaOrbe:hover,
+  .burbujaOrbe:focus-visible {
+    translate: 0 0;
+  }
+  /* El toque entra desde la orilla sin que el orbe se escape del ratón al moverse. */
+  .burbujaOrbe::before {
+    content: "";
+    position: absolute;
+    inset: -8px -24px -8px 0;
+  }
+  .burbujaOrbe .conteo {
+    right: auto;
+    left: -6px;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .burbujaOrbe[data-guardada] {
+    translate: 48px 0;
+  }
+  .burbujaOrbe[data-guardada] .conteo {
+    right: auto;
+    left: -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burbujaOrbe {
+    transition: none;
+  }
+}
 .conteo {
   position: absolute;
   top: -2px;

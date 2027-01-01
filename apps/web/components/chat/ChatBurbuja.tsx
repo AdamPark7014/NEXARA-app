@@ -68,6 +68,7 @@ export default function ChatBurbuja({
   /** null mientras no se sabe si esta persona tiene asistente: así la burbuja no cambia de cara frente a ella. */
   const [conAsistente, setConAsistente] = useState<boolean | null>(null);
   const [sobreLaBurbuja, setSobreLaBurbuja] = useState(false);
+  const [guardada, setGuardada] = useState(false);
   const abiertaRef = useRef(false);
   /** Al cerrar, el foco vuelve a la burbuja. No existe mientras la ventana está abierta. */
   const devolverFoco = useRef(false);
@@ -139,6 +140,28 @@ export default function ChatBurbuja({
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
   }, [abierta]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Con el dedo el orbe se guarda al bajar y vuelve al subir, para no quedarse encima de lo que se está leyendo.
+  useEffect(() => {
+    let anterior = 0;
+    let de: EventTarget | null = null;
+    const alMover = (e: Event) => {
+      const caja = e.target === document ? document.scrollingElement : e.target;
+      // Solo el avance de la página: las tablas y menús con su propio deslizamiento no cuentan.
+      if (!(caja instanceof HTMLElement) || caja.clientHeight < window.innerHeight * 0.6) return;
+      const y = caja.scrollTop;
+      if (de !== caja) {
+        de = caja;
+        anterior = 0;
+      }
+      if (Math.abs(y - anterior) < 12) return;
+      const alFinal = y + caja.clientHeight >= caja.scrollHeight - 8;
+      setGuardada(y > anterior && y > 40 && !alFinal);
+      anterior = y;
+    };
+    document.addEventListener("scroll", alMover, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", alMover, { capture: true });
+  }, []);
 
   const hayAsistente = conAsistente === true;
   // Sin asistente solo hay chat, aunque la pestaña recordara otra cosa.
@@ -246,6 +269,7 @@ export default function ChatBurbuja({
             onFocus={precargar}
             aria-label={`Abrir Nexi y tus chats${noLeidos}`}
             title="Nexi y chats"
+            data-guardada={guardada ? "" : undefined}
             aria-expanded={false}
           >
             <Presencia talla={56} estado={sobreLaBurbuja ? "atento" : "reposo"} />
