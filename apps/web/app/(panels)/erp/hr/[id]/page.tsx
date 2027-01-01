@@ -392,7 +392,7 @@ export default function EmployeeDetailPage() {
             />
           )
         ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))", gap: 12 }}>
+          <ul className={s.checadas}>
             {(todasLasChecadas ? punches : punches.slice(0, CHECADAS_A_LA_VISTA)).map((p) => {
               const src = p.photoUrl ? resolveAssetUrl(p.photoUrl) : "";
               const label = PUNCH_LABEL[p.type] ?? "Checada";
@@ -475,7 +475,7 @@ function FotoDeChecada({ src, alt }: { src: string; alt: string }) {
   const [falta, setFalta] = useState(false);
   if (!src || falta) return <div className={s.sinFoto}>{falta ? "Foto no disponible" : "Sin foto"}</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" className={s.foto} onError={() => setFalta(true)} />;
+  return <img src={src} alt={alt} loading="lazy" className={s.foto} width={320} height={140} onError={() => setFalta(true)} />;
 }
 
 function DesempenoPanel({ token, userId, nombre }: { token: string; userId: number; nombre: string }) {

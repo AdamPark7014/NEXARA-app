@@ -90,7 +90,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
   };
 
   if (!token) return <EmptyState title="Inicia sesión" description="Inicia sesión para consultar el expediente." />;
-  if (loading && !data) return <div role="status" aria-label="Cargando expediente"><SkeletonList rows={5} /></div>;
+  if (loading && !data) return <div role="status" aria-label="Cargando expediente" style={{ minHeight: 720 }}><SkeletonList rows={5} /></div>;
   if (error && !data) {
     return (
       <EmptyState
@@ -136,7 +136,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
             ["Fin de contrato", laborales.contratoVenceAt ? formatoFechaLocal(laborales.contratoVenceAt, undefined, "") : null],
           ].map(([label, value]) => (
             <div key={String(label)}>
-              <dt style={{ fontSize: 11, fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>{label}</dt>
+              <dt style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{label}</dt>
               <dd style={{ margin: "4px 0 0" }}>{value || "Sin registrar"}</dd>
             </div>
           ))}
@@ -154,7 +154,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
           {!sensibles ? (
             <InlineAlert variant="info" dense message="Aún no hay ficha sensible capturada." />
           ) : (
-            <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12, margin: 0 }}>
+            <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16, margin: 0 }}>
               {[
                 ["RFC", sensibles.rfc],
                 ["CURP", sensibles.curp],
@@ -168,7 +168,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
                 ["CLABE para la nómina", sensibles.clabe ? `${sensibles.clabe}${sensibles.banco ? ` · ${sensibles.banco}` : ""}` : null],
               ].map(([label, value]) => (
                 <div key={String(label)}>
-                  <dt style={{ fontSize: 11, fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>{label}</dt>
+                  <dt style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{label}</dt>
                   <dd style={{ margin: "4px 0 0" }}>{value || "Sin registrar"}</dd>
                 </div>
               ))}
@@ -203,11 +203,11 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
         actions={puedeEditar ? <Button size="sm" variant="secondary" onClick={() => setHoja("documento")}>Agregar documento</Button> : undefined}
       >
         {!documentos?.length ? (
-          <EmptyState title="Sin documentos" description="INE, comprobante, contrato, CSF, acta, CURP o NSS." />
+          <p style={{ color: "var(--text-tertiary)", fontSize: 13, margin: 0 }}>Ninguno todavía. Aquí van INE, comprobante, contrato, CSF, acta, CURP y NSS.</p>
         ) : (
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
             {documentos.map((d: any) => (
-              <li key={d.id} style={{ marginBottom: 6 }}>
+              <li key={d.id} style={{ marginBottom: 8 }}>
                 <Tag size="sm">{documentoRh(d.tipo)}</Tag>{" "}
                 {typeof d.archivoUrl === "string" && (/^https:\/\//i.test(d.archivoUrl) || /^\/uploads\//.test(d.archivoUrl))
                   ? <a href={d.archivoUrl} target="_blank" rel="noreferrer">Ver archivo</a>
@@ -226,7 +226,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       </Section>
 
       {incidencias?.length ? <Section title="Incidencias">
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
             {incidencias.map((i: any) => (
               <li key={i.id}>{formatoFechaLocal(i.fecha)} · {i.tipo} · {i.concepto}</li>
             ))}
@@ -234,7 +234,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       </Section> : null}
 
       {permisos?.length ? <Section title="Permisos y vacaciones">
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
             {permisos.map((p: any) => (
               <li key={p.id}>{texto(p.type)} · {texto(p.status)} · {formatoFechaLocal(p.startDate)} → {formatoFechaLocal(p.endDate)}</li>
             ))}
@@ -242,7 +242,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       </Section> : null}
 
       {timeline?.length ? <Section title="Línea de tiempo">
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
             {timeline.map((e: any) => (
               <li key={e.id}>
                 {new Date(e.createdAt).toLocaleString("es-MX")} · {eventoRh(e.tipo, e.detalle)}

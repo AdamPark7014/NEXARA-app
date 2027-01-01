@@ -668,7 +668,7 @@ export default function ProyectoDetallePage() {
         }
         title={p.title}
         meta={[
-          ...(p.client?.name ? [{ label: p.client.name, ...(fichaDelCliente ? { href: fichaDelCliente } : {}) }] : []),
+          ...(p.client?.name ? [{ label: p.client.name, ...(fichaDelCliente && !enTelefono ? { href: fichaDelCliente } : {}) }] : []),
           // En el teléfono el tipo y los sitios se leen en «Datos y fechas»; arriba empujaban lo que toca.
           ...(enTelefono ? [] : [{ label: getServiceProjectTypeLabel(p.projectType) }]),
           ...(p.siteCount != null && !enTelefono ? [{ label: contar(p.siteCount, "sitio") }] : []),
@@ -686,6 +686,8 @@ export default function ProyectoDetallePage() {
                 {(cerrar) => (
                   <>
                     {enTelefono ? <OpcionDeMenu onClick={() => (cerrar(), abrirSala())}>Sala del proyecto</OpcionDeMenu> : null}
+                    {/* En el teléfono el nombre del cliente quedaba a 5 px de la ruta: su ficha se abre desde aquí. */}
+                    {enTelefono && fichaDelCliente ? <OpcionDeMenu href={fichaDelCliente}>Ver cliente</OpcionDeMenu> : null}
                     {papel.gestiona ? (
                       <OpcionDeMenu
                         onClick={() => {

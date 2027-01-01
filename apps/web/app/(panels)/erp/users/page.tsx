@@ -414,7 +414,7 @@ function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
 ═══════════════════════════════════════════════════════════════════════ */
 export default function UsersPage() {
   const { user: currentUser } = useUser();
-  /** En el teléfono solo salen las cifras que piden algo: las que están en cero no ocupan renglón. */
+  /** En el teléfono las cuatro cifras sobran: los mismos filtros están en los dos selectores de la lista. */
   const enTelefono = useAnchoMenorQue(768);
   const token = currentUser?.token ?? "";
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -1236,9 +1236,9 @@ export default function UsersPage() {
       {/* Cuatro cifras, las que piden hacer algo, y cada una filtra la lista (reestructura, 12-12-2026). Las de uso
           (sesiones abiertas, uso sostenido, verificación en dos pasos) bajaron con la seguridad de acceso. Las tarjetas
           existen desde la carga, con su alto, para que la lista no brinque (capataz 06-12: CLS 0.26). */}
-      <div className={styles.cifras} role="group" aria-label="Filtrar cuentas">
+      {enTelefono ? null : <div className={styles.cifras} role="group" aria-label="Filtrar cuentas">
         <StatRow cols={4}>
-          {enTelefono && k && !k.neverLoggedIn ? null : <Stat
+          <Stat
             label="Nunca han entrado"
             value={k ? k.neverLoggedIn || NINGUNA : "—"}
             hint={k?.neverLoggedIn ? "sin primer acceso" : undefined}
@@ -1247,8 +1247,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "never" ? "" : "never")}
             pressed={filterActive === "never"}
             loading={!k && initialLoading}
-          />}
-          {enTelefono && k && !k.stale30d ? null : <Stat
+          />
+          <Stat
             label="Sin entrar en 30 días"
             value={k ? k.stale30d || NINGUNA : "—"}
             hint={k?.stale30d ? "quizá sin uso" : undefined}
@@ -1257,8 +1257,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "stale" ? "" : "stale")}
             pressed={filterActive === "stale"}
             loading={!k && initialLoading}
-          />}
-          {enTelefono && k && !k.locked ? null : <Stat
+          />
+          <Stat
             label="Bloqueadas"
             value={k ? k.locked || NINGUNA : "—"}
             hint={k?.locked ? "por intentos fallidos" : undefined}
@@ -1267,8 +1267,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "locked" ? "" : "locked")}
             pressed={filterActive === "locked"}
             loading={!k && initialLoading}
-          />}
-          {enTelefono && k && !k.highRisk ? null : <Stat
+          />
+          <Stat
             label="Riesgo alto"
             value={k ? k.highRisk || NINGUNA : "—"}
             hint={k?.highRisk ? "accesos por revisar" : k && k.mfaEnabled < k.total ? `${k.total - k.mfaEnabled} sin dos pasos` : undefined}
@@ -1277,9 +1277,9 @@ export default function UsersPage() {
             onClick={() => setFilterRisk(filterRisk === "high" ? "" : "high")}
             pressed={filterRisk === "high"}
             loading={!k && initialLoading}
-          />}
+          />
         </StatRow>
-      </div>
+      </div>}
 
       {metaError && (
         <InlineAlert

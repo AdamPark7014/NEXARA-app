@@ -47,3 +47,19 @@
   color: var(--ui-fg-3);
   font-size: var(--ui-text-sm);
 }
+
+/* De dos en dos o de cuatro en cuatro: ocho checadas nunca dejan una sola en su renglón. */
+.checadas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .checadas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

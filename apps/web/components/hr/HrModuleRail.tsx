@@ -79,7 +79,7 @@ export default function HrModuleRail({
           claseBoton={s.boton}
           boton={
             <>
-              <strong>{abierta}</strong>
+              <strong>{abierta}</strong>{" "}
               <span className={s.cuantas}>
                 {visibles.length} secciones <ExpandMoreRoundedIcon fontSize="small" aria-hidden />
               </span>

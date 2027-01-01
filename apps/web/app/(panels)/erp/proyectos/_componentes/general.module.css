@@ -49,6 +49,12 @@ button.renglon:focus-visible {
   outline-offset: -2px;
 }
 
+@media (max-width: 767px) {
+  .renglon {
+    min-height: 56px;
+  }
+}
+
 .nombre {
   display: grid;
   flex: 1 1 auto;
