@@ -717,7 +717,12 @@ internal fun EquipoEnCampoMapa(
                 },
             ) {
                 CompositionLocalProvider(LocalNxMapaCentroVacio provides NxCentroPuebla) {
-                    NxMapaInicio(pines = pines, modifier = Modifier.fillMaxSize().clearAndSetSemantics { })
+                    NxMapaInicio(
+                        pines = pines,
+                        modifier = Modifier.fillMaxSize().clearAndSetSemantics { },
+                        // El chip de arriba tapaba a quien andaba más al norte.
+                        relleno = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 40.dp, end = 8.dp, bottom = 6.dp),
+                    )
                 }
                 Row(
                     Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.92f))

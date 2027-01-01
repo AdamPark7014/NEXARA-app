@@ -55,10 +55,12 @@ enum ProyectoParaCerrar {
         let total = p.resumen?.avance?.total ?? 0
         let cerradas = p.resumen?.avance?.cerradas ?? 0
         let trabajoCerrado = total > 0 && cerradas >= total
+        let porRevisar = p.resumen?.avance?.porRevisar ?? 0
+        let van = porRevisar > 0 ? "Van \(cerradas) de \(total), \(porRevisar) por revisar" : "Van \(cerradas) de \(total)"
         items.append(Item(
             id: "trabajo",
             titulo: "Todas las actividades cerradas",
-            detalle: total == 0 ? "Todavía no hay actividades" : trabajoCerrado ? "Las \(total) cerradas" : "Van \(cerradas) de \(total)",
+            detalle: total == 0 ? "Todavía no hay actividades" : trabajoCerrado ? "Las \(total) cerradas" : van,
             hecho: trabajoCerrado,
             ir: .actividades
         ))

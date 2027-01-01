@@ -291,6 +291,17 @@ enum MaterialReglas {
         return (titulo, nombres.joined(separator: ", "))
     }
 
+    /// Lo ya aprobado que nadie ha entregado: Inicio lo avisaba y Almacén no lo enseñaba.
+    static func porEntregar(_ filas: [SolicitudMaterial]) -> (titulo: String, quienes: String)? {
+        let suyos = filas.filter { $0.estatus == "APARTADO" }
+        guard !suyos.isEmpty else { return nil }
+        var nombres: [String] = []
+        for x in suyos where !nombres.contains(persona(x)) { nombres.append(persona(x)) }
+        let titulo = suyos.count == 1 ? "Un pedido de material por entregar" : "\(suyos.count) pedidos de material por entregar"
+        let quienes = nombres.joined(separator: ", ")
+        return (titulo, "\(quienes) · ya está apartado")
+    }
+
     static func trabajo(_ x: SolicitudMaterial) -> String {
         x.actividad?.titulo?.nilSiVacio ?? x.para?.nilSiVacio ?? "Material"
     }

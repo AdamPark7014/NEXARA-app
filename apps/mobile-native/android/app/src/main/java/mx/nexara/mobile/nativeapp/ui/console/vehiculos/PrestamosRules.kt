@@ -340,6 +340,13 @@ object PrestamosRules {
     fun faltaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
         v.estado == "APARTADO" && v.atrasado != true && v.extension == null && FlotillaRules.sinRecoger(instante(v.desde), ahora)
 
+    /** «No ha salido: 29 min tarde». null si va a tiempo. */
+    fun tardeDeSalida(v: FilaVehiculoDto, ahora: Instant): String? {
+        if (!faltaEntregar(v, ahora)) return null
+        val minutos = instante(v.desde)?.let { java.time.Duration.between(it, ahora).toMinutes() } ?: return null
+        return "No ha salido: ${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.duracion(minutos)} tarde"
+    }
+
     fun estadoDeFila(v: FilaVehiculoDto, ahora: Instant = NxReloj.ahora()): Pair<String, NxTone> = when {
         v.atrasado == true -> "Va tarde" to NxTone.Danger
         v.extension != null -> "Pide más tiempo" to NxTone.Warning

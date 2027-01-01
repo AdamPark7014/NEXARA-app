@@ -554,15 +554,18 @@ struct ProyectoAvance: Decodable, Hashable {
     var total: Int = 0
     var cerradas: Int = 0
     var abiertas: Int = 0
+    /// Entregadas que su jefe todavía no aprueba.
+    var porRevisar: Int = 0
     /// 0–100. `nil` cuando no hay de dónde calcularlo: no es un cero.
     var porcentaje: Int?
     /// `actividades` · `hitos` · `ninguno`.
     var origen: String = "ninguno"
 
-    private enum CodingKeys: String, CodingKey { case total, cerradas, abiertas, porcentaje, origen }
+    private enum CodingKeys: String, CodingKey { case total, cerradas, abiertas, porRevisar, porcentaje, origen }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        porRevisar = (try? c.decode(Int.self, forKey: .porRevisar)) ?? 0
         total = (try? c.decode(Int.self, forKey: .total)) ?? 0
         cerradas = (try? c.decode(Int.self, forKey: .cerradas)) ?? 0
         abiertas = (try? c.decode(Int.self, forKey: .abiertas)) ?? 0
@@ -575,7 +578,8 @@ struct ProyectoAvance: Decodable, Hashable {
         guard total > 0 else {
             return origen == "hitos" ? "Avance por cronograma" : "Sin actividades ligadas"
         }
-        return "\(cerradas) de \(total) \(total == 1 ? "actividad" : "actividades")"
+        let base = "\(cerradas) de \(total) \(total == 1 ? "actividad" : "actividades")"
+        return porRevisar > 0 ? "\(base) · \(porRevisar) por revisar" : base
     }
 }
 

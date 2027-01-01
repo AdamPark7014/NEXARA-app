@@ -13,6 +13,7 @@ import {
   sugerenciaDeCobrar,
   sugerenciaDeTickets,
   sugerenciaDeTimbrar,
+  debiaSalir,
   sugerenciasDeAlmacen,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
@@ -219,6 +220,17 @@ describe('lo que espera depósito', () => {
 });
 
 describe('lo que espera a cada puesto', () => {
+  it('una salida que ya pasó su hora se dice, con 15 minutos de gracia', () => {
+    const seis40 = new Date('2027-01-01T12:40:00Z');
+    expect(debiaSalir(seis40, new Date('2027-01-01T12:50:00Z'))).toBeNull();
+    expect(debiaSalir(seis40, new Date('2027-01-01T13:11:00Z'))).toBe('06:40');
+    expect(debiaSalir(new Date('2026-12-30T12:40:00Z'), seis40)).toBe('30 dic, 06:40');
+    expect(debiaSalir(null, seis40)).toBeNull();
+    expect(sugerenciasDeCoordinacion({ salen: 2, sinSalir: 1, fuera: 0, tarde: 0, cual: 'Nissan NP300 · Ana Solís', sinComprobar: [] })).toMatchObject([
+      { titulo: '1 vehículo no ha salido', detalle: 'Nissan NP300 · Ana Solís · Ya pasó su hora · 1 por entregar hoy' },
+    ]);
+  });
+
   it('vehículos: primero lo que no ha vuelto, luego lo que sale hoy', () => {
     expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: [] })).toEqual([]);
     expect(sugerenciasDeCoordinacion({ salen: 2, fuera: 1, tarde: 0, sinComprobar: [] })).toMatchObject([

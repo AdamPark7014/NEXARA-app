@@ -181,9 +181,9 @@ final class InicioTecnicoV2Tests: XCTestCase {
     }
 
     func testCadaAccesoEsUnVerboConSuModuloYSuGlifo() {
-        XCTAssertEqual(Reglas.Acceso.allCases.count, 18)
-        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.clave }).count, 18)
-        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.etiqueta }).count, 18)
+        XCTAssertEqual(Reglas.Acceso.allCases.count, 19)
+        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.clave }).count, 19)
+        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.etiqueta }).count, 19)
         XCTAssertTrue(Reglas.Acceso.allCases.allSatisfy { $0.etiqueta.first?.isUppercase == true })
         XCTAssertTrue(Reglas.Acceso.allCases.allSatisfy { !$0.systemImage.isEmpty })
         XCTAssertEqual(Reglas.Acceso.pedirMaterial.modulo, .almacen)

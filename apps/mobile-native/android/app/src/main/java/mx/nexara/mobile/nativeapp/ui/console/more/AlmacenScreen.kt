@@ -185,18 +185,20 @@ fun AlmacenScreen(
 
     // Un pedido de material esperaba respuesta y aquí no se notaba. Sin permiso o sin señal, el renglón no sale.
     val contexto = androidx.compose.ui.platform.LocalContext.current
-    var materialPorAprobar by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var materialEnEspera by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     LaunchedEffect(state.datos) {
         if (onMaterial == null || !AlmacenRules.muestraEscaner(vm.perfil)) return@LaunchedEffect
-        materialPorAprobar = try {
-            mx.nexara.mobile.nativeapp.ui.console.material.MaterialRules.porAprobar(
-                mx.nexara.mobile.nativeapp.data.material.MaterialRepository(contexto.applicationContext).deTodos(soloAbiertas = true),
-                miId = mx.nexara.mobile.nativeapp.data.AuthRepository(contexto.applicationContext).loadSession()?.id,
+        materialEnEspera = try {
+            val abiertas = mx.nexara.mobile.nativeapp.data.material.MaterialRepository(contexto.applicationContext).deTodos(soloAbiertas = true)
+            val miId = mx.nexara.mobile.nativeapp.data.AuthRepository(contexto.applicationContext).loadSession()?.id
+            listOfNotNull(
+                mx.nexara.mobile.nativeapp.ui.console.material.MaterialRules.porEntregar(abiertas),
+                mx.nexara.mobile.nativeapp.ui.console.material.MaterialRules.porAprobar(abiertas, miId = miId),
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Throwable) {
-            materialPorAprobar
+            materialEnEspera
         }
     }
     LaunchedEffect(Unit) {
@@ -321,9 +323,13 @@ fun AlmacenScreen(
                 }
             }
 
-            materialPorAprobar?.takeIf { opera && onMaterial != null && vista != AlmacenRules.Vista.MOVIMIENTOS }?.let { (titulo, quienes) ->
-                item(key = "material-por-aprobar") {
-                    NxGrupo { NxFila(principal = titulo, secundario = quienes, onClick = onMaterial) }
+            materialEnEspera.takeIf { it.isNotEmpty() && opera && onMaterial != null && vista != AlmacenRules.Vista.MOVIMIENTOS }?.let { espera ->
+                item(key = "material-en-espera") {
+                    NxGrupo {
+                        espera.forEachIndexed { i, (titulo, quienes) ->
+                            NxFila(principal = titulo, secundario = quienes, onClick = onMaterial, separador = i < espera.lastIndex)
+                        }
+                    }
                 }
             }
             // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un renglón que se abre aquí mismo.
@@ -446,8 +452,13 @@ fun AlmacenScreen(
                 }
             } else if (datos != null) {
                 // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
-                if (!opera && vista == AlmacenRules.Vista.TODO && compras.puedePedir) {
-                    item(key = "pedir") { NxGrupo { PedirCompraFilas(compras, comprasVm, separador = false) } }
+                if (!opera && vista == AlmacenRules.Vista.TODO && (compras.puedePedir || ordenes.visible)) {
+                    item(key = "pedir") {
+                        NxGrupo {
+                            if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                            if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
+                        }
+                    }
                 }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
                 if (!opera && (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6)) {
@@ -472,7 +483,7 @@ fun AlmacenScreen(
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
                             subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
-                                "Toca un producto para mover, apartar o cambiar su mínimo."
+                                "Toca un producto para darle entrada o salida, apartarlo o cambiar su mínimo."
                             } else {
                                 AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
                             },
@@ -498,7 +509,8 @@ fun AlmacenScreen(
                 // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
                 val enInventario = vista == AlmacenRules.Vista.TODO
                 val pedirAqui = compras.puedePedir && !enInventario
-                if (!opera && (onMaterial != null || pedirAqui || ordenes.visible || enInventario)) {
+                val ordenesAqui = ordenes.visible && !enInventario
+                if (!opera && (onMaterial != null || pedirAqui || ordenesAqui || enInventario)) {
                     item(key = "pedir-y-comprar") {
                         NxGrupo {
                             if (onMaterial != null) {
@@ -506,12 +518,12 @@ fun AlmacenScreen(
                                     principal = "Material para el personal",
                                     secundario = "Pedir, asignar, entregar y comprobar",
                                     onClick = onMaterial,
-                                    separador = pedirAqui || ordenes.visible || enInventario,
+                                    separador = pedirAqui || ordenesAqui || enInventario,
                                 )
                             }
-                            if (pedirAqui) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
-                            if (enInventario) NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = ordenes.visible)
-                            if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
+                            if (pedirAqui) PedirCompraFilas(compras, comprasVm, separador = ordenesAqui)
+                            if (enInventario) NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = false)
+                            if (ordenesAqui) OrdenCompraFilas(ordenes, ordenesVm)
                         }
                     }
                 }

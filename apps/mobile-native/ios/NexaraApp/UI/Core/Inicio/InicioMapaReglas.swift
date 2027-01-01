@@ -211,7 +211,7 @@ enum InicioMapaReglas {
             }
         }
         var salida: [(clave: String, cantidad: Int, texto: String)] = []
-        if bien > 0 { salida.append(("bien", bien, "al día")) }
+        if bien > 0 { salida.append(("bien", bien, "sin atrasos")) }
         if tarde > 0 { salida.append(("tarde", tarde, tarde == 1 ? "atrasado" : "atrasados")) }
         if sin > 0 { salida.append(("sin", sin, "sin actividad")) }
         return salida

@@ -99,7 +99,7 @@ private val ANCHO_FORMULARIO = 520.dp
  * Inicio de sesión premium (20-12-2026, maqueta `pantallas-premium/login.html`): un panel de marca arriba (logo real, NEXARA y el
  * lema, con anillos de textura) y, sobre él, la hoja del formulario: acceso rápido con la cara de cada persona, correo, contraseña,
  * «Recordarme», «Entrar» con el botón de marca y «Usar huella o código». La recuperación de contraseña no existe en el API:
- * se dice «Pídele a tu administrador». Toda la lógica (entrar, acceso rápido, huella) sigue en [LoginViewModel].
+ * se dice «Pide una nueva a tu administrador». Toda la lógica (entrar, acceso rápido, huella) sigue en [LoginViewModel].
  */
 @Composable
 fun LoginScreen(
@@ -239,7 +239,7 @@ fun LoginContenido(
                     )
                     // No hay autoservicio para restablecerla (el API solo la restablece un administrador).
                     Text(
-                        "¿Olvidaste tu contraseña? Pídele a tu administrador.",
+                        "¿Olvidaste tu contraseña? Pide una nueva a tu administrador.",
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                         color = c.fg2,

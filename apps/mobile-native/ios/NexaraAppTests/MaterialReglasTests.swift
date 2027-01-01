@@ -36,6 +36,7 @@ final class MaterialReglasTests: XCTestCase {
     func testAlmacenDiceLoQueEsperaRespuesta() {
         let espera = M.porAprobar([solicitud("PENDIENTE"), solicitud("ENTREGADO")], miId: 1)
         XCTAssertEqual(espera?.titulo, "Un pedido de material por aprobar")
+        XCTAssertNil(MaterialReglas.porEntregar([]))
         XCTAssertEqual(espera?.quienes, "Marco")
         XCTAssertNil(M.porAprobar([solicitud("ENTREGADO")], miId: 1))
         XCTAssertNil(M.porAprobar([solicitud("PENDIENTE")], miId: 7))

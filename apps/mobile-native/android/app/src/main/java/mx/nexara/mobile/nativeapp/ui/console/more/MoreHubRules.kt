@@ -71,7 +71,12 @@ object MoreHubRules {
         CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
         CoreExtraModule.FACTURAS -> "Timbra, cobra y manda el PDF"
         CoreExtraModule.VIATICOS ->
-            if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba con tu ticket"
+            when {
+                rol.direccion -> "Aprueba y asigna viáticos"
+                // La gestora deposita y revisa los de todos; su tarjeta le hablaba como a quien pide.
+                rol.daDeAltaUnidades -> "Deposita y revisa tickets"
+                else -> "Pide y comprueba con tu ticket"
+            }
         CoreExtraModule.CONTROL -> "Estado y avisos del sistema"
         CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"

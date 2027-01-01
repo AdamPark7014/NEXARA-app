@@ -455,6 +455,8 @@ data class ProyectoAvanceDto(
     val cerradas: Int? = null,
     val finalizadas: Int? = null,
     val abiertas: Int? = null,
+    /** Entregadas que su jefe todavía no aprueba. */
+    val porRevisar: Int? = null,
     /** 0–100. `null` cuando no hay de dónde calcularlo: no es un cero. */
     val porcentaje: Int? = null,
     /** `actividades` · `hitos` · `ninguno`. */

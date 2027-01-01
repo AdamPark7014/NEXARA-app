@@ -26,6 +26,8 @@ class MaterialRulesTest {
         assertEquals("Un pedido de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, entregado), miId = 1))
         assertEquals("2 pedidos de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, uno), miId = 1))
         assertEquals(null, MaterialRules.porAprobar(listOf(entregado), miId = 1))
+        assertEquals("Un pedido de material por entregar" to "Marco · ya está apartado", MaterialRules.porEntregar(listOf(uno, uno.copy(estatus = "APARTADO"))))
+        assertEquals(null, MaterialRules.porEntregar(listOf(uno, entregado)))
         // Nadie aprueba lo suyo.
         assertEquals(null, MaterialRules.porAprobar(listOf(uno), miId = 7))
     }

@@ -390,7 +390,9 @@ struct VehiculosView: View {
                                 titulo: PrestamosReglas.nombre(unidad),
                                 subtitulo: PrestamosReglas.porQueNo(unidad, ahora: NxClock.now),
                                 chevron: true,
-                                onClick: { pidiendo = PedirVehiculo(vehiculoId: unidad.id) }
+                                onClick: { pidiendo = PedirVehiculo(vehiculoId: unidad.id) },
+                                leading: { MosaicoDeVehiculo() },
+                                trailing: { EmptyView() }
                             )
                             .accessibilityHint("Pedirlo para otro día")
                         }

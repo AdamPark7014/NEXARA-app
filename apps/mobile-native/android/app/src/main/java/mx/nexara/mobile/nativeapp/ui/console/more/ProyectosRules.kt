@@ -232,7 +232,8 @@ object ProyectosRules {
             return if (avance.origen == "hitos") "Avance por cronograma" else "Sin actividades ligadas"
         }
         val cerradas = avance.cerradas ?: 0
-        return "$cerradas de $total ${if (total == 1) "actividad" else "actividades"}"
+        val porRevisar = avance.porRevisar?.takeIf { it > 0 }?.let { " · $it por revisar" }.orEmpty()
+        return "$cerradas de $total ${if (total == 1) "actividad" else "actividades"}$porRevisar"
     }
 
     /**

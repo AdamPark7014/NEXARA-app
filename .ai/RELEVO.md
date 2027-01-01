@@ -20,6 +20,12 @@
   - Pestañas de las salas: la abierta se ve completa. Prospectos vacío con aire en su tarjeta.
   - Informe: `C:\dev\datos\capataz\nexara-cotizaciones\2027-01-01_0701`. Lo que queda es el título grande y los botones de 44 px de la maqueta aprobada el 24-12: **excepción que solo decide Adam**.
   - Verificado: tipos en 0, 745 pruebas de las salas antes del último ajuste de textos y estilos. Android, iOS y API: no aplica.
+- **2027-01-01 15:30 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 24: lo peor de la ronda 22.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS.
+  - Ronda 22 (revisores nuevos): Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3. Único GRAVE: el mapa grande dejaba a la gente detrás del panel de abajo. Ahora se mide dónde cayó el centro y se recorre lo que falte.
+  - Almacén: lo apartado «por entregar» sale arriba, y pedir o comprar va antes del inventario para quien no lo opera. Desempeño: sin porcentaje con menos de 5 solicitudes.
+  - Vehículos: «No ha salido: 29 min tarde» en ámbar; Inicio dice «1 vehículo no ha salido» a la gestora y «Debía salir 06:40» al conductor (`me/que-sigue`, 15 min de gracia).
+  - Proyectos: «0 de 7 actividades · 1 por revisar» (`avance.porRevisar`, nuevo y opcional). Diseño: acceso «Ver reuniones». La gestora lee en Vehículos y Viáticos lo que ella hace.
+  - Verificado: 42 pruebas de `me/que-sigue` y 31 de `proyecto-salud`; revisión estática de Swift e importaciones de Kotlin. Compilar y probar las apps: GitHub al subir. **Sin ver en pantalla.**
 - **2027-01-01 12:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 23: tableta y cifras que se contradecían.** SIN DESPLEGAR. Sin migraciones. Android e iOS.
   - Compilación de Android del bloque 22 corregida (la factura no trae subtotal: el importe entra con IVA 16 % incluido).
   - Desempeño: con algo por revisar dice «N por revisar» en vez de «100 % con evidencia». Asistencia en tableta: la persona abre a la derecha de la lista, no como acordeón. Almacén: «Avisar cuando queden (metros)».

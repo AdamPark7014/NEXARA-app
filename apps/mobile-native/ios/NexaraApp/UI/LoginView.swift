@@ -119,7 +119,7 @@ struct LoginView: View {
                 .padding(.top, 6)
             // No hay autoservicio para restablecerla (el API solo la restablece un administrador):
             // se dice cómo salir del paso en vez de ofrecer un enlace que no existe.
-            Text("¿Olvidaste tu contraseña? Pídele a tu administrador.")
+            Text("¿Olvidaste tu contraseña? Pide una nueva a tu administrador.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.fg2)
                 .frame(maxWidth: .infinity, alignment: .leading)

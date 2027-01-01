@@ -338,6 +338,13 @@ enum PrestamosReglas {
         v.estado == "APARTADO" && v.atrasado != true && v.extension == nil && FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora)
     }
 
+    /// «No ha salido: 29 min tarde». nil si va a tiempo.
+    static func tardeDeSalida(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> String? {
+        guard faltaEntregar(v, ahora: ahora), let sale = instante(v.desde) else { return nil }
+        let minutos = Int(ahora.timeIntervalSince(sale) / 60)
+        return "No ha salido: \(NxFormat.duracion(minutos: minutos)) tarde"
+    }
+
     static func estado(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> (texto: String, tono: NxTone) {
         if v.atrasado == true { return ("Va tarde", .danger) }
         if v.extension != nil { return ("Pide más tiempo", .warning) }

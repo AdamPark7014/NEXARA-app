@@ -448,9 +448,16 @@ enum DesempenoRules {
         return hr == 0 ? "\(d) d" : "\(d) d \(hr) h"
     }
 
+    /// Con una o dos solicitudes un «100 %» no dice nada: se espera a tener cinco.
+    static func bastan(_ atendidas: Int) -> Bool { atendidas >= 5 }
+
+    static func respuestas(_ atendidas: Int) -> String {
+        atendidas == 1 ? "Respondió 1 solicitud" : "Respondió \(atendidas) solicitudes"
+    }
+
     static func tonoAtencion(_ a: AtencionSolicitudes) -> NxTone {
         if a.pendientesFueraDeMeta > 0 { return .danger }
-        guard let pct = a.dentroDeMetaPct else { return .neutral }
+        guard let pct = a.dentroDeMetaPct, bastan(a.atendidas) else { return .neutral }
         if pct >= 90 { return .success }
         if pct >= 70 { return .warning }
         return .danger

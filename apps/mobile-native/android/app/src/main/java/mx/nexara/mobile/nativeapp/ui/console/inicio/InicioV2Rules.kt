@@ -265,6 +265,7 @@ object InicioV2Rules {
         VER_PROYECTOS("ver-proyectos", "Ver proyectos", CoreExtraModule.PROYECTOS),
         VER_ALMACEN("ver-almacen", "Ver almacén", CoreExtraModule.ALMACEN),
         VER_DOCUMENTOS("ver-documentos", "Ver documentos", CoreExtraModule.DOCUMENTOS),
+        VER_REUNIONES("ver-reuniones", "Ver reuniones", CoreExtraModule.REUNIONES),
         VER_INCIDENCIAS("ver-incidencias", "Ver incidencias", CoreExtraModule.USUARIOS),
         VER_ASISTENCIA("ver-asistencia", "Ver asistencia", CoreExtraModule.USUARIOS),
     }
@@ -277,6 +278,7 @@ object InicioV2Rules {
         Acceso.VER_PROYECTOS to setOf(Puesto.DISENO),
         Acceso.VER_ALMACEN to setOf(Puesto.ALMACEN),
         Acceso.VER_DOCUMENTOS to setOf(Puesto.DISENO),
+        Acceso.VER_REUNIONES to setOf(Puesto.DISENO),
         Acceso.VER_INCIDENCIAS to setOf(Puesto.RH),
         Acceso.VER_ASISTENCIA to setOf(Puesto.RH),
     )
@@ -310,7 +312,7 @@ object InicioV2Rules {
         Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.COTIZAR, Acceso.FACTURAR,
     )
     private val ORDEN_DISENO = listOf(
-        Acceso.VER_PROYECTOS, Acceso.VER_DOCUMENTOS, Acceso.COTIZAR, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.SACAR_VEHICULO,
+        Acceso.VER_PROYECTOS, Acceso.VER_DOCUMENTOS, Acceso.VER_REUNIONES, Acceso.COTIZAR, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.SACAR_VEHICULO,
         Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.CARGAR_GASOLINA, Acceso.FACTURAR,
     )
     private val ORDEN_ALMACEN = listOf(

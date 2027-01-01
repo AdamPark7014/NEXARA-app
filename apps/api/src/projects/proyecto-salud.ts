@@ -10,7 +10,7 @@
  * Módulo puro: sin Prisma, sin fechas implícitas (el instante siempre entra por parámetro),
  * para poder probarlo entero.
  */
-import { isClosedStatus, isFinishedStatus } from '../activities/activity-status.js';
+import { ACTIVITY_STATUS, isClosedStatus, isFinishedStatus, normalizeActivityStatus } from '../activities/activity-status.js';
 import { workDateKey } from '../common/time/workday.js';
 import { esEstadoCerrado, type ProyectoEstado } from './proyecto-estado.js';
 
@@ -67,6 +67,8 @@ export type AvanceProyecto = {
   /** Finalizadas de verdad (las canceladas no son entrega). */
   finalizadas: number;
   abiertas: number;
+  /** Entregadas que su jefe todavía no aprueba: sin esto, un proyecto con trabajo hecho decía «0 de 7». */
+  porRevisar?: number;
   /** 0–100. `null` cuando no hay de dónde calcularlo: mejor eso que un cero que parece fracaso. */
   porcentaje: number | null;
   /** De dónde salió el porcentaje, para poder decirlo en pantalla. */
@@ -96,7 +98,8 @@ export function calcularAvance(
   const cerradas = actividades.filter((a) => isClosedStatus(a?.estatus)).length;
   const finalizadas = actividades.filter((a) => isFinishedStatus(a?.estatus)).length;
   const abiertas = total - cerradas;
-  const conteoActividades = { total, cerradas, finalizadas, abiertas };
+  const porRevisar = actividades.filter((a) => normalizeActivityStatus(a?.estatus) === ACTIVITY_STATUS.POR_VALIDAR).length;
+  const conteoActividades = { total, cerradas, finalizadas, abiertas, ...(porRevisar ? { porRevisar } : {}) };
 
   const hitosVivos = hitos.filter((h) => h?.status !== 'CANCELADO');
   if (hitosVivos.length > 0 && total > 0) {

@@ -73,6 +73,7 @@ struct ModulosView: View {
     }
 
     private var rol: RolDelMenu { RolDelMenu.de(session.currentUser) }
+    private var esGestora: Bool { InicioTecnicoV2Rules.puesto(session.currentUser) == .gestora }
 
     private var usaLista: Bool { ModulosRules.usaLista(tamano: tamanoLetra) }
 
@@ -588,7 +589,7 @@ struct ModulosView: View {
                     .frame(width: 80)
             }
         } else {
-            Text(ModulosRules.resumen(modulo, rol: rol))
+            Text(ModulosRules.resumen(modulo, rol: rol, gestora: esGestora))
                 .font(NxV2Type.nota)
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
@@ -661,7 +662,7 @@ struct ModulosView: View {
         let esFavorito = clavesFavoritas.contains(modulo.clave)
         return NxFila(
             titulo: modulo.etiqueta,
-            subtitulo: ModulosRules.resumen(modulo, rol: rol),
+            subtitulo: ModulosRules.resumen(modulo, rol: rol, gestora: esGestora),
             chevron: !editando,
             onClick: { tocar(modulo) },
             leading: { ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue) },

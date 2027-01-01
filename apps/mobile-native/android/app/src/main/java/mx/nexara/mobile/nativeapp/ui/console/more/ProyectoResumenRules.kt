@@ -194,7 +194,7 @@ object ProyectoResumenRules {
             when {
                 total == 0 -> "Todavía no hay actividades"
                 trabajoCerrado -> "Las $total cerradas"
-                else -> "Van $cerradas de $total"
+                else -> "Van $cerradas de $total" + (avance?.porRevisar?.takeIf { it > 0 }?.let { ", $it por revisar" }.orEmpty())
             },
             trabajoCerrado,
             Ir.ACTIVIDADES,

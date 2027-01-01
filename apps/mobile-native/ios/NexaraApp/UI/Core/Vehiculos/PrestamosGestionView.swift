@@ -81,6 +81,7 @@ struct PrestamosDeQuienGestiona: View {
                 }
             }
         )
+        .conAviso(Reglas.tardeDeSalida(v))
         .nxRenglonAbierto(v.id)
     }
 }

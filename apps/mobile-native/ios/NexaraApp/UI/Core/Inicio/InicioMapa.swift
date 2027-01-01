@@ -329,6 +329,8 @@ struct InicioMapaEquipo: View {
                     }
                 }
                 .mapStyle(.standard)
+                // El chip de arriba tapaba a quien andaba más al norte: el equipo se encuadra en lo que queda libre.
+                .safeAreaPadding(EdgeInsets(top: 40, leading: 8, bottom: 6, trailing: 8))
                 .allowsHitTesting(false)
                 InicioMapaChip {
                     HStack(spacing: 6) {

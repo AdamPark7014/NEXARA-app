@@ -33,6 +33,7 @@ enum InicioTecnicoV2Rules {
         case verProyectos = "ver-proyectos"
         case verAlmacen = "ver-almacen"
         case verDocumentos = "ver-documentos"
+        case verReuniones = "ver-reuniones"
         case verIncidencias = "ver-incidencias"
         case verAsistencia = "ver-asistencia"
 
@@ -59,6 +60,7 @@ enum InicioTecnicoV2Rules {
             case .verProyectos: return "Ver proyectos"
             case .verAlmacen: return "Ver almacén"
             case .verDocumentos: return "Ver documentos"
+            case .verReuniones: return "Ver reuniones"
             case .verIncidencias: return "Ver incidencias"
             case .verAsistencia: return "Ver asistencia"
             }
@@ -83,6 +85,7 @@ enum InicioTecnicoV2Rules {
             case .verProyectos: return .proyectos
             case .verAlmacen: return .almacen
             case .verDocumentos: return .documentos
+            case .verReuniones: return .reuniones
             case .verIncidencias, .verAsistencia: return .usuarios
             }
         }
@@ -106,6 +109,7 @@ enum InicioTecnicoV2Rules {
             case .verProyectos: return "folder"
             case .verAlmacen: return "shippingbox"
             case .verDocumentos: return "folder.badge.person.crop"
+            case .verReuniones: return "person.3"
             case .verIncidencias: return "exclamationmark.shield"
             case .verAsistencia: return "clock"
             }
@@ -119,7 +123,7 @@ enum InicioTecnicoV2Rules {
             case .verTickets: return [.soporte]
             case .verProyectos: return [.diseno]
             case .verAlmacen: return [.almacen]
-            case .verDocumentos: return [.diseno]
+            case .verDocumentos, .verReuniones: return [.diseno]
             case .verIncidencias, .verAsistencia: return [.rh]
             default: return nil
             }
@@ -170,7 +174,7 @@ enum InicioTecnicoV2Rules {
         .verTickets, .pedirHerramienta, .sacarVehiculo, .registrarViatico, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
     ]
     private static let ordenDiseno: [Acceso] = [
-        .verProyectos, .verDocumentos, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
+        .verProyectos, .verDocumentos, .verReuniones, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
     ]
     private static let ordenAlmacen: [Acceso] = [
         .verAlmacen, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,

@@ -163,9 +163,14 @@ object DesempenoRules {
         return if (hr > 0) "$d d $hr h" else "$d d"
     }
 
+    /** Con una o dos solicitudes un «100 %» no dice nada: se espera a tener cinco. */
+    fun bastan(atendidas: Int): Boolean = atendidas >= 5
+
+    fun respuestas(atendidas: Int): String = if (atendidas == 1) "Respondió 1 solicitud" else "Respondió $atendidas solicitudes"
+
     fun tonoAtencion(a: AtencionPersonaDto): Tono = when {
         a.pendientesFueraDeMeta > 0 -> Tono.PELIGRO
-        a.dentroDeMetaPct == null -> Tono.NEUTRO
+        a.dentroDeMetaPct == null || !bastan(a.atendidas) -> Tono.NEUTRO
         a.dentroDeMetaPct >= 90 -> Tono.EXITO
         a.dentroDeMetaPct >= 70 -> Tono.AVISO
         else -> Tono.PELIGRO
@@ -188,7 +193,7 @@ object DesempenoRules {
             else -> "la más vieja ${horasCortas(a.masAntiguaHoras)}"
         }
         return listOf(
-            Cifra("A tiempo", a.dentroDeMetaPct?.let { "${it.roundToInt()} %" } ?: "—", null, tonoAtencion(a)),
+            Cifra("A tiempo", a.dentroDeMetaPct?.takeIf { bastan(a.atendidas) }?.let { "${it.roundToInt()} %" } ?: "—", null, tonoAtencion(a)),
             Cifra("Responde en", horasCortas(a.medianaHoras), null, null),
             Cifra("Atendidas", "${a.atendidas}", "${a.aprobadas} ${if (a.aprobadas == 1) "aprobada" else "aprobadas"} · ${a.rechazadas} ${if (a.rechazadas == 1) "rechazada" else "rechazadas"}", null),
             Cifra("Esperando", "${a.pendientes}", esperando, if (a.pendientesFueraDeMeta > 0) Tono.PELIGRO else null),

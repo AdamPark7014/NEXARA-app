@@ -231,6 +231,14 @@ object MaterialRules {
         return titulo to suyos.map(::persona).distinct().joinToString(", ")
     }
 
+    /** Lo ya aprobado que nadie ha entregado: Inicio lo avisaba y Almacén no lo enseñaba. */
+    fun porEntregar(filas: List<SolicitudMaterialDto>): Pair<String, String>? {
+        val suyos = filas.filter { Estatus.de(it) == Estatus.APARTADO }
+        if (suyos.isEmpty()) return null
+        val titulo = if (suyos.size == 1) "Un pedido de material por entregar" else "${suyos.size} pedidos de material por entregar"
+        return titulo to suyos.map(::persona).distinct().joinToString(", ") + " · ya está apartado"
+    }
+
     fun trabajo(x: SolicitudMaterialDto): String =
         x.actividad?.titulo?.trim()?.ifEmpty { null } ?: x.para?.trim()?.ifEmpty { null } ?: "Material"
 

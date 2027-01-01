@@ -586,6 +586,7 @@ fun VehiculosScreen(
                             NxFila(
                                 principal = PrestamosRules.nombreDe(v),
                                 secundario = PrestamosRules.porQueNo(v, ahora),
+                                inicio = { MosaicoVehiculo() },
                                 onClick = { pidiendo = PedirVehiculo(v.id) },
                                 separador = i < noDisponibles.lastIndex,
                             )

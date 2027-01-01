@@ -435,16 +435,16 @@ private fun Barra(fraccion: Float, tono: Tono?) {
 private fun SeccionAtencion(a: AtencionPersonaDto) {
     val cifras = DesempenoRules.cifrasAtencion(a)
     val meta = cifras.first()
-    NxSeccionMaqueta("Atención a solicitudes") {
+    NxSeccionMaqueta("Solicitudes, últimos 30 días") {
         NxGrupo(pie = DesempenoRules.subtituloAtencion(a), vidrio = true) {
             NxFilaMaqueta(
                 titulo = a.nombre.orEmpty(),
-                subtitulo = "Cuenta los últimos 30 días, no la semana",
+                subtitulo = DesempenoRules.respuestas(a.atendidas),
                 izquierda = { PersonAvatar(a.nombre, a.avatarUrl, size = 36.dp, userId = a.userId) },
                 derecha = {
                     Column(horizontalAlignment = Alignment.End) {
                         ValorDeFila(meta.valor, meta.tono?.tinta() ?: NxTheme.colors.fg)
-                        Text("a tiempo", fontSize = 13.sp, color = NxTheme.colors.muted)
+                        Text(if (DesempenoRules.bastan(a.atendidas)) "a tiempo" else "pocas para medir", fontSize = 13.sp, color = NxTheme.colors.muted)
                     }
                 },
             )

@@ -316,6 +316,14 @@ struct NxFila<Leading: View, Trailing: View>: View {
     var onClick: (() -> Void)?
     let leading: Leading
     let trailing: Trailing
+    /// Una tercera línea en ámbar: lo que va tarde o pide atención (`extra` en Android).
+    private var aviso: String?
+
+    func conAviso(_ texto: String?) -> Self {
+        var copia = self
+        copia.aviso = texto
+        return copia
+    }
 
     init(
         titulo: String,
@@ -360,6 +368,9 @@ struct NxFila<Leading: View, Trailing: View>: View {
                         .foregroundStyle(NxColors.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if let aviso {
+                    Text(aviso).font(NxV2Type.secundario).foregroundStyle(NxColors.warningText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

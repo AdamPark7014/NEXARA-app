@@ -112,7 +112,8 @@ export type DatosQueSigue = {
   /** Viáticos ya depositados a los que les faltan tickets, del más reciente al más viejo. */
   viaticosPorComprobar?: Array<{ id: number; motivo: string | null }>;
   /** El vehículo que ya le aprobaron y está por recoger. */
-  vehiculoPorRecoger?: { id: number; unidad: string } | null;
+  /** `debiaSalir`: la hora («06:40» o «30 dic, 06:40») si ya pasó y nadie ha registrado la salida. */
+  vehiculoPorRecoger?: { id: number; unidad: string; debiaSalir?: string | null } | null;
   pendientes: Array<{ id: number; texto: string }>;
   cotizaciones: Array<{ id: number; folio: string; cliente: string | null; proyecto: string | null; validUntil: Date; total: number }>;
   contactos: Array<{
@@ -207,12 +208,12 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
   }
 
   if (d.vehiculoPorRecoger) {
-    const { id, unidad } = d.vehiculoPorRecoger;
+    const { id, unidad, debiaSalir } = d.vehiculoPorRecoger;
     lista.push({
       clave: `vehiculo:${id}`,
       tipo: 'vehiculo',
       titulo: `Recoger ${unidad}`,
-      detalle: 'Ya te lo aprobaron. Falta registrar la salida.',
+      detalle: debiaSalir ? `Debía salir ${debiaSalir}. Registra la salida o avisa que ya no lo ocupas.` : 'Ya te lo aprobaron. Falta registrar la salida.',
       accion: 'abrir',
       href: '/erp/vehiculos',
       aviso: { title: `Recoge ${unidad}`, message: 'Ya te lo aprobaron. Registra la salida con sus fotos.' },
@@ -373,12 +374,26 @@ export function sugerenciaDeDeposito(porPagar: Array<{ id: number; persona: stri
   };
 }
 
+/** Igual que en las apps: quince minutos de gracia antes de decir que una salida va tarde. */
+const GRACIA_SALIDA_MS = 15 * 60_000;
+
+/** «06:40» si era hoy, «30 dic, 06:40» si fue otro día. `null` si todavía está a tiempo. */
+export function debiaSalir(inicio: Date | null | undefined, ahora: Date): string | null {
+  if (!inicio || inicio.getTime() + GRACIA_SALIDA_MS >= ahora.getTime()) return null;
+  const zona = { timeZone: 'America/Mexico_City' } as const;
+  const hora = inicio.toLocaleTimeString('es-MX', { ...zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const dia = (f: Date) => f.toLocaleDateString('es-MX', { ...zona, day: 'numeric', month: 'short' });
+  return dia(inicio) === dia(ahora) ? hora : `${dia(inicio)}, ${hora}`;
+}
+
 /** Lo que espera a quien lleva vehículos y viáticos (coordinación administrativa): lo que sale, lo que no ha vuelto y lo que falta comprobar. */
-export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; cual?: string | null; sinComprobar: Array<{ persona: string | null; falta: number }> }): Sugerencia[] {
+export function sugerenciasDeCoordinacion(d: { salen: number; sinSalir?: number; fuera: number; tarde: number; cual?: string | null; sinComprobar: Array<{ persona: string | null; falta: number }> }): Sugerencia[] {
   const lista: Sugerencia[] = [];
   if (d.salen + d.fuera > 0) {
     const titulo = d.tarde > 0
       ? d.tarde === 1 ? '1 vehículo no ha regresado' : `${d.tarde} vehículos no han regresado`
+      : d.sinSalir
+        ? d.sinSalir === 1 ? '1 vehículo no ha salido' : `${d.sinSalir} vehículos no han salido`
       : d.salen > 0
         ? d.salen === 1 ? '1 vehículo por entregar hoy' : `${d.salen} vehículos por entregar hoy`
         : d.fuera === 1 ? '1 vehículo anda fuera' : `${d.fuera} vehículos andan fuera`;
@@ -386,8 +401,9 @@ export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tar
     // Cuál y quién lo trae: sin eso había que abrir Vehículos solo para saber a quién buscar.
     const detalle = [
       d.cual,
-      d.tarde > 0 && 'Ya pasó su hora',
+      (d.tarde > 0 || !!d.sinSalir) && 'Ya pasó su hora',
       d.tarde > 0 && d.salen > 0 && `${d.salen} por entregar hoy`,
+      d.tarde === 0 && !!d.sinSalir && d.salen > d.sinSalir && `${d.salen - d.sinSalir} por entregar hoy`,
       enTiempo > 0 && (d.tarde > 0 || d.salen > 0) && (enTiempo === 1 ? '1 anda fuera' : `${enTiempo} andan fuera`),
     ].filter(Boolean).join(' · ') || null;
     lista.push({ clave: 'puesto:vehiculos', tipo: 'vehiculo', titulo, detalle, accion: 'abrir', href: '/erp/vehiculos', aviso: { title: titulo, message: detalle ?? 'Míralo en Vehículos.' } });

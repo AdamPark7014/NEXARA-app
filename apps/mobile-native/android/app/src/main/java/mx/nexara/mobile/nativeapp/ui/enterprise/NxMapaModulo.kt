@@ -157,13 +157,14 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
         val direccion = LocalLayoutDirection.current
         val libreAncho = maxWidth.value - relleno.calculateLeftPadding(direccion).value - relleno.calculateRightPadding(direccion).value
         val libreAlto = maxHeight.value - relleno.calculateTopPadding().value - relleno.calculateBottomPadding().value
-        val margen = if (spec.pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 22f else 10f
+        val margen = if (spec.pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 30f else 10f
         val zoom = remember(puntos, libreAncho, libreAlto, margen) {
             if (encuadre != null && puntos.size == 1) encuadre.zoomUnPunto else NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen)
         }
         val centro = remember(puntos) { NxMapaMedidas.centro(puntos).let { LatLng(it.lat, it.lng) } }
         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(centro, zoom) }
         var cargado by remember { mutableStateOf(false) }
+        val densidadMapa = LocalDensity.current.density
         LaunchedEffect(centro, zoom, cargado, encuadre?.clave) {
             if (!cargado) return@LaunchedEffect
             val destino = CameraUpdateFactory.newLatLngZoom(centro, zoom)
@@ -178,6 +179,11 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
             val llego = abs(camara.position.zoom - zoom) < 0.05f &&
                 abs(camara.position.target.latitude - centro.latitude) < 1e-4 && abs(camara.position.target.longitude - centro.longitude) < 1e-4
             if (!llego && camara.cameraMoveStartedReason != CameraMoveStartedReason.GESTURE) runCatching { camara.move(destino) }
+            if (camara.cameraMoveStartedReason != CameraMoveStartedReason.GESTURE) {
+                runCatching {
+                    centrarEnLoLibre(camara, centro, libreAncho, libreAlto, relleno.calculateLeftPadding(direccion).value, relleno.calculateTopPadding().value, densidadMapa)
+                }
+            }
         }
         // La parada elegida en el carrusel se acerca al centro sin cambiar el zoom que la persona dejó.
         LaunchedEffect(spec.seleccion, cargado) {

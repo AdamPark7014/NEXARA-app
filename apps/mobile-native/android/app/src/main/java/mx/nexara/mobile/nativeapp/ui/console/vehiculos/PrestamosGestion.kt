@@ -120,6 +120,7 @@ internal fun PrestamosDeQuienGestiona(
                 if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = false, negrita = false)
                 prestados.forEachIndexed { i, v ->
                     val (texto, tono) = PrestamosRules.estadoDeFila(v)
+                    val tarde = PrestamosRules.tardeDeSalida(v, ahora)
                     NxFila(
                         principal = PrestamosRules.nombreDe(v),
                         modifier = Modifier.nxRenglonAbierto(v.id),
@@ -129,6 +130,11 @@ internal fun PrestamosDeQuienGestiona(
                         // La que ya debía salir lleva su paso; «debía salir hoy…» ya dice que va tarde.
                         fin = { if (PrestamosRules.faltaEntregar(v, ahora)) NxBotonDeFila("Entregar", onClick = { onAbrir(v.id) }) else NxStatusChip(texto, tono) },
                         onClick = { onAbrir(v.id) },
+                        extra = if (tarde != null) {
+                            { androidx.compose.material3.Text(tarde, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }
+                        } else {
+                            null
+                        },
                         separador = i < prestados.lastIndex,
                     )
                 }

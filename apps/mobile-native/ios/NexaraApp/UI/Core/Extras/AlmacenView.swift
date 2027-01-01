@@ -145,11 +145,7 @@ struct AlmacenView: View {
 
                     // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un
                     // renglón que se abre aquí mismo.
-                    if opera, vista != .movimientos, let espera = MaterialReglas.porAprobar(materialAbierto, miId: session.currentUser.flatMap { Int($0.id) }) {
-                        NxFormGroup {
-                            NxFila(titulo: espera.titulo, subtitulo: espera.quienes, chevron: true, onClick: { verMaterial = true })
-                        }
-                    }
+                    if opera, vista != .movimientos { materialEnEspera }
                     if opera, vista != .movimientos { acciones }
 
                     if porRecibir.visible {
@@ -350,8 +346,12 @@ struct AlmacenView: View {
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
         // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
-        if !opera, vista == .todo, compras.puedePedir {
-            NxFormGroup { PedirCompraFilas(modelo: compras) }
+        if !opera, vista == .todo, compras.puedePedir || ordenes.visible {
+            NxFormGroup {
+                if compras.puedePedir { PedirCompraFilas(modelo: compras) }
+                if compras.puedePedir, ordenes.visible { NxInsetDivider() }
+                if ordenes.visible { OrdenCompraFilas(modelo: ordenes) }
+            }
         }
         if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, clave o almacén")
@@ -370,7 +370,7 @@ struct AlmacenView: View {
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: conMinimo && vista == .todo
-                    ? "Toca un producto para mover, apartar o cambiar su mínimo."
+                    ? "Toca un producto para darle entrada o salida, apartarlo o cambiar su mínimo."
                     : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.
@@ -403,7 +403,7 @@ struct AlmacenView: View {
                     NxInsetDivider()
                     PedirCompraFilas(modelo: compras)
                 }
-                if ordenes.visible {
+                if ordenes.visible, vista != .todo {
                     NxInsetDivider()
                     OrdenCompraFilas(modelo: ordenes)
                 }
@@ -429,6 +429,24 @@ struct AlmacenView: View {
                         .foregroundStyle(NxColors.fg)
                     }
                 )
+            }
+        }
+    }
+
+    /// Lo que espera al almacén: entregar lo apartado y aprobar lo pedido.
+    @ViewBuilder
+    private var materialEnEspera: some View {
+        let entregar = MaterialReglas.porEntregar(materialAbierto)
+        let aprobar = MaterialReglas.porAprobar(materialAbierto, miId: session.currentUser.flatMap { Int($0.id) })
+        if entregar != nil || aprobar != nil {
+            NxFormGroup {
+                if let entregar {
+                    NxFila(titulo: entregar.titulo, subtitulo: entregar.quienes, chevron: true, onClick: { verMaterial = true })
+                }
+                if entregar != nil, aprobar != nil { NxInsetDivider() }
+                if let aprobar {
+                    NxFila(titulo: aprobar.titulo, subtitulo: aprobar.quienes, chevron: true, onClick: { verMaterial = true })
+                }
             }
         }
     }

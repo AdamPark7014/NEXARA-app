@@ -22,6 +22,7 @@ import {
   sugerenciaDeDeposito,
   sugerenciaDeTickets,
   sugerenciaDeTimbrar,
+  debiaSalir,
   sugerenciasDeAlmacen,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
@@ -157,7 +158,7 @@ export class QueSigueService {
         if (!ids.length) return [];
         return this.prisma.viatico.findMany({ where: { id: { in: ids } }, orderBy: { fechaSolicitud: 'desc' }, take: 100, select: { id: true, motivo: true } });
       }),
-      this.seguro(null as { id: number; unidad: string } | null, async () => {
+      this.seguro(null as { id: number; unidad: string; debiaSalir: string | null } | null, async () => {
         // Desde el día anterior: antes de eso no hay nada que recoger, y vencido ya no es suyo.
         const v = await this.prisma.vehicleControl.findFirst({
           where: {
@@ -169,9 +170,9 @@ export class QueSigueService {
             fechaFinAprobada: { gt: ahora },
           },
           orderBy: { fechaInicioAprobada: 'asc' },
-          select: { id: true, nombreVehiculo: true },
+          select: { id: true, nombreVehiculo: true, fechaInicioAprobada: true },
         });
-        return v ? { id: v.id, unidad: v.nombreVehiculo?.trim() || 'tu vehículo' } : null;
+        return v ? { id: v.id, unidad: v.nombreVehiculo?.trim() || 'tu vehículo', debiaSalir: debiaSalir(v.fechaInicioAprobada, ahora) } : null;
       }),
     ]);
 
@@ -248,9 +249,11 @@ export class QueSigueService {
         const salen = prestamos.filter((p) => p.entregaEstatus === 'Pendiente' && p.fechaInicioAprobada && workDateKey(p.fechaInicioAprobada) <= hoy && (!p.fechaFinAprobada || p.fechaFinAprobada > ahora));
         const tarde = fuera.filter((p) => p.fechaFinAprobada && p.fechaFinAprobada < ahora);
         // De lo que cuenta el título: lo que no ha vuelto, si no lo que sale, si no lo que anda fuera. Solo si es uno.
-        const [unico, ...mas] = tarde.length ? tarde : salen.length ? salen : fuera;
+        const sinSalir = salen.filter((p) => debiaSalir(p.fechaInicioAprobada, ahora));
+        const [unico, ...mas] = tarde.length ? tarde : sinSalir.length ? sinSalir : salen.length ? salen : fuera;
         return sugerenciasDeCoordinacion({
           salen: salen.length,
+          sinSalir: sinSalir.length,
           fuera: fuera.length,
           tarde: tarde.length,
           cual: unico && !mas.length ? [unico.nombreVehiculo?.trim(), unico.solicitante?.nombre?.trim()].filter(Boolean).join(' · ') || null : null,

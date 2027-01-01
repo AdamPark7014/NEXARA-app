@@ -214,6 +214,10 @@ class ProyectosRulesTest {
             "8 de 12 actividades",
             ProyectosRules.avanceTexto(proyecto(avance = ProyectoAvanceDto(total = 12, cerradas = 8))),
         )
+        assertEquals(
+            "0 de 7 actividades · 1 por revisar",
+            ProyectosRules.avanceTexto(proyecto(avance = ProyectoAvanceDto(total = 7, cerradas = 0, porRevisar = 1))),
+        )
     }
 
     // ── Plazo ────────────────────────────────────────────────────────────────

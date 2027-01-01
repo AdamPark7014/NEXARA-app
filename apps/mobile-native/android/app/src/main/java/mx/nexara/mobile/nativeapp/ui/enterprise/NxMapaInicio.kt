@@ -156,6 +156,13 @@ object NxMapaMedidas {
         return z.toFloat().coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
     }
 
+    /** Cuánto recorrer la cámara (dp) para que lo que cayó en ([x], [y]) quede en ([aX], [aY]). Menos de 2 dp no se nota: no se mueve. */
+    fun faltaRecorrer(x: Float, y: Float, aX: Float, aY: Float): Pair<Float, Float> {
+        val dx = x - aX
+        val dy = y - aY
+        return (if (Math.abs(dx) < 2f) 0f else dx) to (if (Math.abs(dy) < 2f) 0f else dy)
+    }
+
     /** dp que mide un grado de longitud a ese [zoom] (el dibujo de las capturas usa lo mismo). */
     fun dpPorGradoLng(zoom: Float): Double = MUNDO_DP_ZOOM_0 * Math.pow(2.0, zoom.toDouble()) / 360.0
 }
@@ -214,7 +221,7 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
         val libreAncho = maxWidth.value - relleno.calculateLeftPadding(direccion).value - relleno.calculateRightPadding(direccion).value
         val libreAlto = maxHeight.value - relleno.calculateTopPadding().value - relleno.calculateBottomPadding().value
         // Lo que miden los pines (mitad del círculo de una persona o del punto propio; el alfiler del lugar crece hacia arriba).
-        val margen = if (pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 16f else 8f
+        val margen = if (pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 20f else 8f
         val zoom = remember(puntos, libreAncho, libreAlto, margen, pines.isEmpty()) {
             if (pines.isEmpty()) 11.5f else NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen)
         }
@@ -222,8 +229,13 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(centro, zoom) }
         var cargado by remember { mutableStateOf(false) }
         // Al llegar la posición propia (o al moverse alguien) se vuelve a encuadrar sin recrear el mapa.
+        val densidadMapa = LocalDensity.current.density
         LaunchedEffect(centro, zoom, cargado) {
-            if (cargado) runCatching { camara.move(CameraUpdateFactory.newLatLngZoom(centro, zoom)) }
+            if (!cargado) return@LaunchedEffect
+            runCatching { camara.move(CameraUpdateFactory.newLatLngZoom(centro, zoom)) }
+            runCatching {
+                centrarEnLoLibre(camara, centro, libreAncho, libreAlto, relleno.calculateLeftPadding(direccion).value, relleno.calculateTopPadding().value, densidadMapa)
+            }
         }
         val fotos = rememberFotosDePines(pines)
         GoogleMap(
@@ -252,6 +264,24 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
 }
 
 // ── Pines ───────────────────────────────────────────────────────────────────
+
+/**
+ * Deja [centro] en medio del área libre (lo que no tapan [relleno] de arriba, abajo y a los lados). Google a veces aplica el relleno
+ * al logo y no a la cámara, y el equipo quedaba escondido detrás del panel: aquí se mide dónde cayó y se recorre lo que falte.
+ */
+internal fun centrarEnLoLibre(
+    camara: com.google.maps.android.compose.CameraPositionState,
+    centro: LatLng,
+    anchoDp: Float,
+    altoDp: Float,
+    izquierdaDp: Float,
+    arribaDp: Float,
+    densidad: Float,
+) {
+    val cayo = camara.projection?.toScreenLocation(centro) ?: return
+    val (dx, dy) = NxMapaMedidas.faltaRecorrer(cayo.x / densidad, cayo.y / densidad, izquierdaDp + anchoDp / 2, arribaDp + altoDp / 2)
+    if (dx != 0f || dy != 0f) camara.move(CameraUpdateFactory.scrollBy(dx * densidad, dy * densidad))
+}
 
 /** El verde de marca en la escala de matiz de Google (0–360): el mismo teal del logotipo. */
 private const val MATIZ_MARCA = 165f

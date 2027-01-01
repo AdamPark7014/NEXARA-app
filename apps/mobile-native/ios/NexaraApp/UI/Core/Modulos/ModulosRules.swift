@@ -429,8 +429,11 @@ enum ModulosRules {
 
     /// Una sola línea corta por módulo (≤ `maxCaracteresResumen`), dicha según lo que esa persona hace en él: a
     /// dirección, Herramientas no le dice «Pide herramienta». Glosario: «aprobar», no «autorizar».
-    static func resumen(_ modulo: Modulo, rol: RolDelMenu) -> String {
+    static func resumen(_ modulo: Modulo, rol: RolDelMenu, gestora: Bool = false) -> String {
         guard let extra = modulo.extra else { return resumenClientes }
+        // La gestora entrega, da de alta y deposita: su tarjeta le hablaba como a quien solo pide.
+        if gestora && extra == .vehiculos { return "Salidas, regresos y altas" }
+        if gestora && extra == .viaticos { return "Deposita y revisa tickets" }
         return resumenDe(extra, rol: rol)
     }
 
