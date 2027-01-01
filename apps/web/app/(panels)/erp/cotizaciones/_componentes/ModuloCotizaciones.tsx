@@ -409,7 +409,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
         }
         before={
           viejos || error || porIniciar.cuantas ? (
-            <>
+            <div className={s.avisos}>
               {error ? (
                 <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
                   {error}
@@ -418,6 +418,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
               {porIniciar.cuantas && !filtros.soloSinProyecto ? (
                 <Alert
                   tone="success"
+                  className={s.aviso}
                   action={
                     <LinkButton
                       onClick={() => {
@@ -437,6 +438,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
               {viejos ? (
                 <Alert
                   tone="warning"
+                  className={s.aviso}
                   action={
                     <LinkButton
                       onClick={() => {
@@ -452,7 +454,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                   {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
                 </Alert>
               ) : null}
-            </>
+            </div>
           ) : null
         }
         card={false}

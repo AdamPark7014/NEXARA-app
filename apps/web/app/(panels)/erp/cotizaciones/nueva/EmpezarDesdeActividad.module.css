@@ -9,6 +9,13 @@
   min-width: 0;
 }
 
+/* En el teléfono el marco de la página ya da el margen. */
+@media (max-width: 599px) {
+  .pagina {
+    padding: 0;
+  }
+}
+
 .lista {
   list-style: none;
   margin: 0;

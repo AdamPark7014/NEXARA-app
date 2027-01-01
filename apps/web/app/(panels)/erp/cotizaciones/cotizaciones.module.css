@@ -72,3 +72,26 @@
   flex: none;
   margin-top: 1px;
 }
+
+/* Avisos de arriba: separados entre sí y, en el teléfono, en un solo renglón con su acción a la derecha. */
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avisos > div.aviso {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.avisos > div.aviso > span {
+  margin-left: 0;
+}
+
+@media (max-width: 560px) {
+  .avisos > div.aviso {
+    padding-block: 4px;
+  }
+}

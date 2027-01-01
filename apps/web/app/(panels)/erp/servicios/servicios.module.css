@@ -300,6 +300,13 @@ div.busca > * {
   }
 }
 
+/* En el teléfono los botones van debajo del enlace: sin este aire el dedo toca el equivocado. */
+@media (pointer: coarse) and (max-width: 599px) {
+  .sucursal > .sucursalAcciones {
+    margin-top: 6px;
+  }
+}
+
 @media (max-width: 599px) {
   .buscando > header {
     display: none;
