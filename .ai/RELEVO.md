@@ -5,6 +5,10 @@
 
 
 
+- **2027-01-01 22:49 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 28 en verde en GitHub (corrida 53208718364) y recordatorio del plan.** SIN DESPLEGAR. Sin migraciones.
+  - Desde las 12:00 de un día hábil, el Inicio dice «Manda tu plan para el lunes 4 de enero · Antes de las 18:00» a la gente directa de quien programa que aún no lo manda (`me/que-sigue`). Los avisos de Supervisión no cambian.
+  - Web, Android, iOS: lo muestran sin cambio propio (sale en el bloque de lo que ya debe). API: hecho. Verificado: 43 pruebas y tipos de la API; sin ver en pantalla.
+  - Sigue: capturas nuevas (ronda 25) y calificar el iPad de la ronda 24.
 - **2027-01-01 21:05 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADA SOLO LA WEB en 60adb1317.** OK de Adam escrito a las 20:55 UTC, para esa versión. La API sigue en bfb0deb49, sin reinicio.
   - `publicar.sh --solo-web --imagenes` a las 21:01 UTC (imágenes de la corrida 53198409195). Sin migraciones. 0 errores y 0 reinicios a los cinco minutos. Regreso de la web: `nexara-web:prev` = bfb0deb49.
   - Trae: al mandar una cotización a Comercial, el cliente que ya tiene proyecto o servicio no sale como «(nuevo)» ni elegido. En las apps el mismo arreglo espera su próxima versión.
