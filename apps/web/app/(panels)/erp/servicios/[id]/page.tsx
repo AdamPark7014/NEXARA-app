@@ -324,11 +324,15 @@ export default function FichaClienteServicio() {
                         ) : (
                           <span>{direccionDeSucursal(su) || "Sin dirección"}</span>
                         )}
-                        {su.contactoNombre ? <span>{su.contactoNombre}</span> : null}
-                        {su.contactoTelefono ? (
-                          <a className={s.sucursalTelefono} href={`tel:${su.contactoTelefono.replace(/[^\d+]/g, "")}`} title="Llamar">
-                            {su.contactoTelefono}
-                          </a>
+                        {su.contactoNombre || su.contactoTelefono ? (
+                          <span className={s.sucursalContacto}>
+                            {su.contactoNombre ? <span>{su.contactoNombre}</span> : null}
+                            {su.contactoTelefono ? (
+                              <a className={s.sucursalTelefono} href={`tel:${su.contactoTelefono.replace(/[^\d+]/g, "")}`} title="Llamar">
+                                {su.contactoTelefono}
+                              </a>
+                            ) : null}
+                          </span>
                         ) : null}
                       </span>
                       <span className={s.sucursalTickets}>{su.tickets ? `${su.abiertos} de ${su.tickets} abiertos` : null}</span>

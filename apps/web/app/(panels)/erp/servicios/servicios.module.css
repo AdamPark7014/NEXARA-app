@@ -264,6 +264,14 @@ div.busca > * {
   grid-column: 1 / -1;
 }
 
+/* El contacto y su teléfono bajan juntos de renglón. */
+.sucursalContacto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ui-s4);
+}
+
 /* La dirección abre el mapa y el teléfono llama: se leen como dato y se subrayan al pasar. */
 .sucursalDonde {
   display: flex;
@@ -292,6 +300,10 @@ div.busca > * {
 @media (pointer: coarse) {
   .sucursalDonde {
     row-gap: 0;
+  }
+
+  /* Solo si empieza con el enlace: la ciudad sola no trae ese relleno y se pegaba al nombre. */
+  .sucursalDonde:has(> a:first-child) {
     margin-top: -10px;
   }
 
