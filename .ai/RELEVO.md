@@ -20,7 +20,6 @@
   - Pestañas de las salas: la abierta se ve completa. Prospectos vacío con aire en su tarjeta.
   - Informe: `C:\dev\datos\capataz\nexara-cotizaciones\2027-01-01_0701`. Lo que queda es el título grande y los botones de 44 px de la maqueta aprobada el 24-12: **excepción que solo decide Adam**.
   - Verificado: tipos en 0, 745 pruebas de las salas antes del último ajuste de textos y estilos. Android, iOS y API: no aplica.
-- **2027-01-01 15:30 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 24: lo peor de la ronda 22.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS.
 - **2027-01-01 15:08 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 24: lo peor de la ronda 22.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS.
   - Ronda 22 (revisores nuevos): Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3. Único GRAVE: el mapa grande dejaba a la gente detrás del panel de abajo. Ahora se mide dónde cayó el centro y se recorre lo que falte.
   - Almacén: lo apartado «por entregar» sale arriba, y pedir o comprar va antes del inventario para quien no lo opera. Desempeño: sin porcentaje con menos de 5 solicitudes.
