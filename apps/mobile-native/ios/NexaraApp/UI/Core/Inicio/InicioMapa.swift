@@ -356,16 +356,19 @@ struct InicioMapaEquipo: View {
             .clipped()
             let leyenda = InicioMapaReglas.leyenda(personas, atencion: atencion)
             if !leyenda.isEmpty {
-                HStack(spacing: 14) {
-                    ForEach(leyenda, id: \.clave) { item in
-                        HStack(spacing: 6) {
-                            Circle().fill(colorDeLeyenda(item.clave)).frame(width: 8, height: 8)
-                            Text("\(item.cantidad)").font(NxFont.fijo(size: 12, weight: .bold)).foregroundStyle(NxColors.fg)
-                            Text(item.texto).font(NxFont.fijo(size: 12, weight: .medium)).foregroundStyle(NxColors.muted)
-                        }
+                let renglones = ForEach(leyenda, id: \.clave) { item in
+                    HStack(spacing: 6) {
+                        Circle().fill(colorDeLeyenda(item.clave)).frame(width: 8, height: 8)
+                        Text("\(item.cantidad)").font(NxFont.fijo(size: 12, weight: .bold)).foregroundStyle(NxColors.fg)
+                        Text(item.texto).font(NxFont.fijo(size: 12, weight: .medium)).foregroundStyle(NxColors.muted).lineLimit(1)
                     }
-                    Spacer(minLength: 0)
                 }
+                // Las tres juntas no caben en un teléfono: bajan una por renglón en vez de cortarse.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { renglones }
+                    VStack(alignment: .leading, spacing: 4) { renglones }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)

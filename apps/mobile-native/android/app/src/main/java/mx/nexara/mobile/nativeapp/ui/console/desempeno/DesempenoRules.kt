@@ -194,10 +194,11 @@ object DesempenoRules {
         }
         return listOf(
             Cifra("A tiempo", a.dentroDeMetaPct?.takeIf { bastan(a.atendidas) }?.let { "${it.roundToInt()} %" } ?: "—", null, tonoAtencion(a)),
-            Cifra("Responde en", horasCortas(a.medianaHoras), null, null),
+            // Con pocas solicitudes tampoco se mide la rapidez: «pocas para medir» junto a «< 1 min» se contradecía.
+            Cifra("Responde en", horasCortas(a.medianaHoras), null, null).takeIf { bastan(a.atendidas) },
             Cifra("Atendidas", "${a.atendidas}", "${a.aprobadas} ${if (a.aprobadas == 1) "aprobada" else "aprobadas"} · ${a.rechazadas} ${if (a.rechazadas == 1) "rechazada" else "rechazadas"}", null),
             Cifra("Esperando", "${a.pendientes}", esperando, if (a.pendientesFueraDeMeta > 0) Tono.PELIGRO else null),
-        )
+        ).filterNotNull()
     }
 
     /** «mié 17 dic · Plan 2 h · Real 2 h 30 min · +25 %». */

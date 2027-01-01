@@ -159,10 +159,13 @@ internal fun FestivoLaboraTarjeta(
     f: FestivoDto,
     onEntrada: (() -> Unit)?,
     loading: Boolean = false,
+    /** Ya checó: basta el chip. Con horario propio la tarjeta se queda, porque dice a qué hora sale. */
+    yaEntro: Boolean = false,
 ) {
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tarjeta {
+        if (yaEntro && FestivoRules.cifras(f).isEmpty()) Chip(FestivoRules.chip(f, FestivoRules.Estado.LABORA), FestivoTrabajadoFondo, FestivoTrabajadoTexto)
+        else Tarjeta {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Chip(FestivoRules.chip(f, FestivoRules.Estado.LABORA), FestivoTrabajadoFondo, FestivoTrabajadoTexto)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

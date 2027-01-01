@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -226,6 +227,9 @@ internal fun MapaEquipoContenido(
         else -> NxEncuadre("nadie", listOf(NxCentroPuebla), zoomUnPunto = 11.5f)
     }
 
+    // Lo que de verdad mide el panel: con una cifra fija, en tableta tapaba el globo de quien estaba más abajo.
+    var altoPanel by remember { mutableIntStateOf(0) }
+    val libreAbajo = with(androidx.compose.ui.platform.LocalDensity.current) { altoPanel.toDp() } + 24.dp
     Box(modifier.fillMaxSize()) {
         NxMapaModulo(
             spec = NxMapaModuloSpec(
@@ -236,7 +240,7 @@ internal fun MapaEquipoContenido(
                 encuadre = encuadre,
             ),
             modifier = Modifier.fillMaxSize().semantics { contentDescription = "Mapa del equipo, ${InicioMapaRules.enCampoTexto(personas.size)}" },
-            relleno = PaddingValues(top = 104.dp, bottom = if (persona == null) 190.dp else 330.dp, start = 16.dp, end = 16.dp),
+            relleno = PaddingValues(top = 104.dp, bottom = maxOf(libreAbajo, if (persona == null) 190.dp else 330.dp), start = 16.dp, end = 16.dp),
             alTocarPin = { i ->
                 if (juntos) {
                     val g = grupos.getOrNull(i)
@@ -269,6 +273,7 @@ internal fun MapaEquipoContenido(
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
+                .onSizeChanged { altoPanel = it.height }
                 // En tableta el panel no se estira de orilla a orilla.
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()

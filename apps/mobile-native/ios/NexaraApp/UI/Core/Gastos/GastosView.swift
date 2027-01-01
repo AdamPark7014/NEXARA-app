@@ -624,6 +624,10 @@ private struct FilaDeGasto: View {
                             Text("Ver comprobante o rechazar")
                                 .font(NxType.bodySmall)
                                 .foregroundStyle(NxColors.brandText)
+                        } else if GastosRules.puedeAutorizar(gasto) {
+                            Text("Lo aprueba Dirección")
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -127,8 +127,8 @@ internal fun PrestamosDeQuienGestiona(
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
                         // Con el mismo ícono que las disponibles: es la misma lista de unidades.
                         inicio = { MosaicoVehiculo() },
-                        // La que ya debía salir lleva su paso; «debía salir hoy…» ya dice que va tarde.
-                        fin = { if (PrestamosRules.faltaEntregar(v, ahora)) NxBotonDeFila("Entregar", onClick = { onAbrir(v.id) }) else NxStatusChip(texto, tono) },
+                        // La que sale hoy lleva su paso; «sale hoy…» o «debía salir…» ya dice cómo va.
+                        fin = { if (PrestamosRules.tocaEntregar(v, ahora)) NxBotonDeFila("Entregar", onClick = { onAbrir(v.id) }) else NxStatusChip(texto, tono) },
                         onClick = { onAbrir(v.id) },
                         extra = if (tarde != null) {
                             { androidx.compose.material3.Text(tarde, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }

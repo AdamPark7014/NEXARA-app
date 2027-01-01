@@ -69,6 +69,7 @@ class PagoPeriodoRulesTest {
         assertEquals("9 de 11 días · 2 faltas · 1 retardo", r.asistenciaCorta(a))
         assertEquals("Sin días por checar", r.asistenciaCorta(AsistenciaNominaDto()))
         // Trabajó un día que no se le esperaba: no se lee «1 de 4» junto a 4 faltas ni «1 de 0».
+        assertEquals("5 de 5 días · 1 festivo trabajado · 1 retardo", r.asistenciaCorta(AsistenciaNominaDto(diasEsperados = 5, diasTrabajados = 5, retardos = 1, festivosTrabajados = 1)))
         assertEquals("1 día trabajado · 4 faltas", r.asistenciaCorta(AsistenciaNominaDto(diasEsperados = 4, diasTrabajados = 1, faltasInjustificadas = 4)))
         assertEquals("1 día trabajado", r.asistenciaCorta(AsistenciaNominaDto(diasEsperados = 0, diasTrabajados = 1)))
         assertEquals("1 vez, 25 min", r.asistenciaEnDatos(a).toMap()["Llegó tarde"])

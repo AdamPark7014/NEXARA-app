@@ -992,14 +992,16 @@ export type AsistenciaNomina = {
   minutosFaltantes: number;
   minutosExtraAprobados: number;
   minutosExtraPendientes: number;
+  /** Festivos que trabajó y se le pagan aparte. Opcional: las semanas cerradas antes no lo tienen. */
+  festivosTrabajados?: number;
 };
 
 /** Suma la asistencia de varias semanas (un periodo libre las cruza). */
 export function sumarAsistencia(partes: ReadonlyArray<AsistenciaNomina | undefined>): AsistenciaNomina | null {
   const vivas = partes.filter((p): p is AsistenciaNomina => Boolean(p));
   if (!vivas.length) return null;
-  const total = { ...vivas[0] };
-  for (const p of vivas.slice(1)) for (const k of Object.keys(total) as Array<keyof AsistenciaNomina>) total[k] += p[k];
+  const total: Required<AsistenciaNomina> = { ...vivas[0], festivosTrabajados: vivas[0].festivosTrabajados ?? 0 };
+  for (const p of vivas.slice(1)) for (const k of Object.keys(total) as Array<keyof AsistenciaNomina>) total[k] += p[k] ?? 0;
   return total;
 }
 
@@ -1197,6 +1199,7 @@ function asistenciaDe(
     minutosFaltantes: Math.max(0, periodo.minutosEsperados - periodo.minutosLaborados),
     minutosExtraAprobados: Math.max(0, e.extrasMinutosAprobados || 0),
     minutosExtraPendientes: Math.max(0, e.extrasMinutosPendientes || 0),
+    festivosTrabajados: dias.filter((d) => d.festivoPagado).length,
   };
 }
 

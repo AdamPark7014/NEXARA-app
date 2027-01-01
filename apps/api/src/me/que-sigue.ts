@@ -202,8 +202,8 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       detalle: a.titulo ?? null,
       accion: 'abrir',
       href: `/erp/actividades/${a.id}`,
-      // El folio solo no le dice a nadie qué hacer: el aviso lleva el nombre de la actividad.
-      aviso: { title: `${a.empezada ? 'Retoma' : 'Empieza'}: ${a.titulo ?? nombre}`, message: a.titulo && a.anNumber ? `${a.anNumber}. Sigue abierta.` : 'Sigue abierta.' },
+      // El nombre va primero y solo: con «Empieza:» delante el teléfono lo cortaba y quedaba «Empieza:… AN-0005. Sigue abierta».
+      aviso: { title: a.titulo ?? (a.empezada ? `Retoma ${nombre}` : `Empieza ${nombre}`), message: `${a.empezada ? 'La dejaste a medias: retómala.' : 'Sigue sin empezar.'}${a.titulo && a.anNumber ? ` ${a.anNumber}` : ''}` },
     });
   }
 

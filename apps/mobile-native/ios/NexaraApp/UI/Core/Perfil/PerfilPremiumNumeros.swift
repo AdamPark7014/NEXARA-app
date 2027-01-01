@@ -210,7 +210,7 @@ struct PerfilPremiumNumeros: View {
 
     private func cifraPlana(_ numero: PerfilPremiumRules.NumeroMes) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(numero.clave == "horas" ? "\(numero.valor) h" : numero.valor)
+            Text(numero.clave == "horas" && !numero.valor.hasSuffix("min") ? "\(numero.valor) h" : numero.valor)
                 .font(NxFont.titulo(26, relativeTo: .title2))
                 .monospacedDigit()
                 .foregroundStyle(numero.clave == "puntualidad" && numero.fraccion >= 0.8 ? NxColors.brandText : NxColors.fg)

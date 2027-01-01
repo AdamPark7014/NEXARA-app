@@ -43,9 +43,21 @@ struct FestivoLaboraTarjeta: View {
     /// nil = sin botón (ya checó entrada, o su rol no checa).
     let onEntrada: (() -> Void)?
     var loading: Bool = false
+    /// Ya checó: basta el chip. Con horario propio la tarjeta se queda, porque dice a qué hora sale.
+    var yaEntro = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if yaEntro && FestivoRules.cifras(festivo).isEmpty {
+                NxStatusChip(text: FestivoRules.chip(festivo, estado: .labora), tone: .warning)
+            } else {
+                tarjeta
+            }
+            notaDeDireccion
+        }
+    }
+
+    private var tarjeta: some View {
             FestivoTarjeta {
                 VStack(alignment: .leading, spacing: 10) {
                     NxStatusChip(text: FestivoRules.chip(festivo, estado: .labora), tone: .warning)
@@ -76,6 +88,10 @@ struct FestivoLaboraTarjeta: View {
                     }
                 }
             }
+    }
+
+    @ViewBuilder
+    private var notaDeDireccion: some View {
             if let nota = FestivoRules.nota(festivo) {
                 FestivoTarjeta {
                     HStack(alignment: .top, spacing: 12) {
@@ -100,7 +116,6 @@ struct FestivoLaboraTarjeta: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-        }
     }
 }
 

@@ -363,7 +363,7 @@ struct ViaticosView: View {
     private func renglon(_ viatico: Viatico) -> some View {
         let decide = enEquipo && PasosViaticosRules.teTocaEn(viatico, .autorizar, quien)
         let comprueba = !enEquipo && PasosViaticosRules.teTocaEn(viatico, .comprobar, quien)
-        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide || comprueba) {
+        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide || comprueba, decide: decide) {
             destino = ViaticoDestino(id: viatico.id)
         }
         .nxRenglonAbierto(viatico.id)
@@ -441,6 +441,8 @@ private struct TarjetaViatico: View {
     var mostrarPaso = true
     /// Lleva el botón «Aprobar» o «Comprobar» encima, abajo a la derecha: deja ese hueco, y «Te toca a ti» sobra.
     var conAccion = false
+    /// Las mismas palabras que en Aprobaciones: tocar el renglón abre el detalle, con «Rechazar».
+    var decide = false
     let onClick: () -> Void
 
     private var meta: String {
@@ -511,6 +513,11 @@ private struct TarjetaViatico: View {
                             .font(NxFont.fijo(size: 12))
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if decide {
+                        Text("Ver o rechazar")
+                            .font(NxV2Type.secundarioFuerte)
+                            .foregroundStyle(NxColors.brandText)
                     }
                 }
                 .multilineTextAlignment(.leading)

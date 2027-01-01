@@ -579,6 +579,8 @@ internal fun TarjetaViatico(
             if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PasosViaticosRules.tono(viatico, cerrado = tonoEstado).fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { Text(it, fontSize = 12.sp, color = c.fg2) }
+            // Las mismas palabras que en Aprobaciones: tocar el renglón abre el detalle, con «Rechazar».
+            if (accion == "Aprobar") Text("Ver o rechazar", style = MaterialTheme.typography.labelLarge, color = c.brandText)
         }
         Column(horizontalAlignment = Alignment.End) {
             MontoDeFila(Dinero.pesos(vigente))

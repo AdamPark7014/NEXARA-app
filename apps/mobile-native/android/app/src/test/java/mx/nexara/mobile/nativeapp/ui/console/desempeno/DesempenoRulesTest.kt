@@ -63,6 +63,7 @@ class DesempenoRulesTest {
         // Una sola respondida no es «100 % a tiempo».
         assertEquals(Tono.NEUTRO, r.tonoAtencion(bien.copy(atendidas = 1, dentroDeMetaPct = 100.0)))
         assertEquals("—", r.cifrasAtencion(bien.copy(atendidas = 1, dentroDeMetaPct = 100.0)).first().valor)
+        assertEquals(listOf("A tiempo", "Atendidas", "Esperando"), r.cifrasAtencion(bien.copy(atendidas = 1)).map { it.etiqueta })
         assertEquals("Respondió 1 solicitud", r.respuestas(1))
         val cifras = r.cifrasAtencion(bien.copy(pendientes = 2, pendientesFueraDeMeta = 1, masAntiguaHoras = 6.0))
         assertEquals(listOf("A tiempo", "Responde en", "Atendidas", "Esperando"), cifras.map { it.etiqueta })

@@ -124,7 +124,6 @@ fun NuevoViaticoScreen(
             valor = importe,
             onValorChange = { importe = it },
             label = "¿Cuánto?",
-            ayuda = "Lo que necesitas, con centavos.",
             enabled = !state.enviando,
             imeAction = ImeAction.Next,
         )

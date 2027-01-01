@@ -148,6 +148,7 @@ final class NominaYAusenciasTests: XCTestCase {
         // Trabajó un día que no se le esperaba: no se lee «1 de 4» junto a 4 faltas ni «1 de 0».
         XCTAssertEqual(PagoPeriodoReglas.asistenciaCorta(AsistenciaNomina(diasEsperados: 4, diasTrabajados: 1, faltasInjustificadas: 4)), "1 día trabajado · 4 faltas")
         XCTAssertEqual(PagoPeriodoReglas.asistenciaCorta(AsistenciaNomina(diasEsperados: 0, diasTrabajados: 1)), "1 día trabajado")
+        XCTAssertEqual(PagoPeriodoReglas.asistenciaCorta(AsistenciaNomina(diasEsperados: 5, diasTrabajados: 5, festivosTrabajados: 1)), "5 de 5 días · 1 festivo trabajado")
         let datos = PagoPeriodoReglas.asistenciaEnDatos(a)
         XCTAssertEqual(datos.first { $0.titulo == "Llegó tarde" }?.valor, "1 vez, 25 min")
         XCTAssertEqual(datos.first { $0.titulo == "Horas extra pagadas" }?.valor, "Ninguna")

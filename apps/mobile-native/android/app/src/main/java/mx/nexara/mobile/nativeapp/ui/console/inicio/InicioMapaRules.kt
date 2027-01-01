@@ -235,8 +235,8 @@ object InicioMapaRules {
             else -> bien++
         }
         return buildList {
-            if (bien > 0) add(Leyenda("bien", bien, "sin atrasos"))
-            if (tarde > 0) add(Leyenda("tarde", tarde, if (tarde == 1) "atrasado" else "atrasados"))
+            if (bien > 0) add(Leyenda("bien", bien, "sin actividades atrasadas"))
+            if (tarde > 0) add(Leyenda("tarde", tarde, "con actividad atrasada"))
             if (sin > 0) add(Leyenda("sin", sin, "sin actividad"))
         }
     }

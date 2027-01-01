@@ -89,6 +89,8 @@ describe('el orden de las sugerencias', () => {
     expect(libre.map((s) => s.tipo)).toEqual(['pendiente', 'cotizacion', 'contacto', 'fija', 'fija']);
     expect(libre).toHaveLength(MAX_SUGERENCIAS);
     expect(sugerencias[0]).toMatchObject({ accion: 'abrir', href: '/erp/actividades/9' });
+    // El nombre abre el aviso, sin «Empieza:» delante: el teléfono corta el título y se perdía lo que importa.
+    expect(sugerencias[0].aviso.title).not.toMatch(/^(Empieza|Retoma): /);
     expect(sugerencias[2].detalle).toContain('vence el 05-11');
     expect(sugerencias[2].aviso.title).toBe('Cliente 70 vence el 05-11');
   });

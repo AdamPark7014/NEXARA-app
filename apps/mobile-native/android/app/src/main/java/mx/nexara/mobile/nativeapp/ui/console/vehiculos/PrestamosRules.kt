@@ -340,6 +340,11 @@ object PrestamosRules {
     fun faltaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
         v.estado == "APARTADO" && v.atrasado != true && v.extension == null && FlotillaRules.sinRecoger(instante(v.desde), ahora)
 
+    /** Apartada y sale hoy (o ya debía): Inicio dice «por entregar hoy» y aquí tiene que estar el botón. */
+    fun tocaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
+        v.estado == "APARTADO" && v.atrasado != true && v.extension == null &&
+            instante(v.desde)?.let { !it.atZone(ZONA).toLocalDate().isAfter(ahora.atZone(ZONA).toLocalDate()) } == true
+
     /** Antes de pedir otro: el que ya trae, tiene apartado o espera respuesta. null si no tiene ninguno. Se avisa, no se impide. */
     fun yaTengo(activa: AsignacionActivaDto?, solicitudes: List<SolicitudResumenDto>): String? {
         fun limpio(n: String?) = n?.trim()?.ifEmpty { null }
@@ -385,7 +390,7 @@ object PrestamosRules {
         // Todavía no lo recogen: primero cuándo sale, y hasta cuándo queda ocupada.
         val sale = instante(v.desde).takeIf { v.estado == "APARTADO" }
         val cuando = when {
-            sale != null -> (if (FlotillaRules.sinRecoger(sale, ahora)) "debía salir " else "sale ") + momento(sale, ahora) +
+            sale != null -> (if (sale < ahora) "debía salir " else "sale ") + momento(sale, ahora) +
                 fin?.let { " · regresa " + if (mismoDia(sale, it)) HORA.format(it.atZone(ZONA)) else momento(it, ahora) }.orEmpty()
             fin == null -> "sin fecha de regreso"
             v.atrasado == true -> "debía regresar ${momento(fin, ahora)}"

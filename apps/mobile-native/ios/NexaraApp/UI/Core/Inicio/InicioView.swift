@@ -803,7 +803,8 @@ private struct InicioJornadaCard: View {
                 FestivoLaboraTarjeta(
                     festivo: festivo,
                     onEntrada: entradaFestivo,
-                    loading: vm.checkInLoading
+                    loading: vm.checkInLoading,
+                    yaEntro: jornada != .sinEntrada
                 )
             }
             if festivo == nil || jornada != .sinEntrada {

@@ -424,6 +424,17 @@ struct HojaDeIncidenciaRh: View {
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.vertical, 12)
             }
+            // Junto a «No se le ha pedido», no debajo de la decisión: primero se oye a la persona.
+            if puede?.decidir == true, puede?.pedirVersion == true {
+                NxSecondaryButton(d.versionPedida == true ? "Recordarle su versión" : "Pedirle su versión", enabled: !envio.ocupado, fullWidth: true) {
+                    envio.enviar("No se pudo mandar el aviso") {
+                        llego(
+                            try await IncidenciasRhRepository.pedirVersion(id),
+                            "\(IncidenciasRhReglas.primerNombre(d.persona?.nombre)) ya tiene el aviso para contar su versión."
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -480,16 +491,6 @@ struct HojaDeIncidenciaRh: View {
 
     @ViewBuilder
     private func botones(_ d: IncidenciaDetalle) -> some View {
-        if puede?.decidir == true, puede?.pedirVersion == true {
-            NxSecondaryButton(d.versionPedida == true ? "Recordarle su versión" : "Pedirle su versión", enabled: !envio.ocupado, fullWidth: true) {
-                envio.enviar("No se pudo mandar el aviso") {
-                    llego(
-                        try await IncidenciasRhRepository.pedirVersion(id),
-                        "\(IncidenciasRhReglas.primerNombre(d.persona?.nombre)) ya tiene el aviso para contar su versión."
-                    )
-                }
-            }
-        }
         if puede?.decidir == true || puede?.autorizar == true {
             NxSecondaryButton(destructiva, enabled: !envio.ocupado, fullWidth: true, tint: NxColors.dangerText) {
                 envio.error = nil

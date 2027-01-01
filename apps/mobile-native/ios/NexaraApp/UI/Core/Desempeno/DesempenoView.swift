@@ -407,8 +407,11 @@ struct AtencionSolicitudesCard: View {
                         Text(DesempenoRules.bastan(a.atendidas) ? "a tiempo" : "pocas para medir").font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)
                     }
                 }
-                NxAgrupadaDivisor()
-                cifra("Responde en", DesempenoRules.horasCortas(a.medianaHoras), nil)
+                // Con pocas solicitudes tampoco se mide la rapidez: «pocas para medir» junto a «< 1 min» se contradecía.
+                if DesempenoRules.bastan(a.atendidas) {
+                    NxAgrupadaDivisor()
+                    cifra("Responde en", DesempenoRules.horasCortas(a.medianaHoras), nil)
+                }
                 NxAgrupadaDivisor()
                 cifra("Atendidas", "\(a.atendidas)", "\(a.aprobadas) \(a.aprobadas == 1 ? "aprobada" : "aprobadas") · \(a.rechazadas) \(a.rechazadas == 1 ? "rechazada" : "rechazadas")")
                 NxAgrupadaDivisor()

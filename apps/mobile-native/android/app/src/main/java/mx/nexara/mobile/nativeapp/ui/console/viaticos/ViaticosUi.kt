@@ -86,7 +86,6 @@ fun CampoImporte(
         isError = error != null,
         textStyle = MaterialTheme.typography.headlineSmall.copy(
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End,
         ),
         visualTransformation = MoneyVisualTransformation,
         // El foco es el de la marca en todos los campos: con el tema del módulo salía morado.

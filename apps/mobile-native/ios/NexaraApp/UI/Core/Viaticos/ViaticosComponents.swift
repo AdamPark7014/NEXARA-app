@@ -58,7 +58,6 @@ struct CampoImporte: View {
                         .font(NxFont.fijo(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                         .tint(NxColors.brand)
-                        .multilineTextAlignment(.trailing)
                         .focused($enfocado)
                         .disabled(!habilitado)
                         .accessibilityLabel(titulo)

@@ -394,7 +394,8 @@ struct AlmacenView: View {
         // Herramientas.
         if !opera {
             NxFormGroup {
-                NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
+                // Aquí no opera el almacén: asignar y entregar no le toca.
+                NxFila(titulo: "Material para el personal", subtitulo: "Pedir y comprobar", chevron: true, onClick: {
                     verMaterial = true
                 })
                 if vista == .todo {
@@ -647,6 +648,11 @@ private struct FilaDeExistencia: View {
                     if let estado { NxStatusChip(text: estado, tone: tono) }
                     if let onBorrar {
                         NxMasDeFila(de: nivel.titulo, titulo: "Borrar para siempre", accion: onBorrar)
+                    } else if onAbrir != nil {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
                     }
                 }
                 if let progreso = nivel.progreso {

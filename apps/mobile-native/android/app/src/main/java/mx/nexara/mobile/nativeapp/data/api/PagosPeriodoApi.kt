@@ -63,6 +63,8 @@ data class AsistenciaNominaDto(
     val minutosEsperados: Int? = null,
     val minutosTrabajados: Int? = null,
     val minutosExtraAprobados: Int? = null,
+    /** Festivos que trabajó y se pagan aparte; el servidor viejo no lo manda. */
+    val festivosTrabajados: Int? = null,
 )
 
 data class ReciboDePeriodoDto(val id: Long? = null, val folio: String? = null, val estado: String? = null)

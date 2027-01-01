@@ -418,18 +418,8 @@ private fun HojaDeIncidencia(api: IncidenciasRhApi, id: Long, onCerrar: () -> Un
                         NxGrupo(titulo = if (mia) "Tu versión" else "Su versión") {
                             NxFila(principal = x.version?.texto ?: IncidenciasRhRules.sinVersion(x, mia), separador = false, maxLineasPrincipal = 40, negrita = false)
                         }
-                    }
-                    if (puede?.decidir == true) {
-                        QueProcede(x, clave ?: actual, onElegir = { clave = it })
-                        elegida?.takeIf { it.clave != actual }?.let { o ->
-                            if (IncidenciasRhRules.conMonto(o)) {
-                                NxFormTextField(value = monto, onValueChange = { monto = it }, label = "De cuánto es", keyboardType = KeyboardType.Decimal)
-                            }
-                            val campo = IncidenciasRhRules.campo(o)
-                            NxFormTextField(value = nota, onValueChange = { nota = it.take(500) }, label = campo.etiqueta, singleLine = false, minLines = 2)
-                            campo.pista?.let { Nota(it) }
-                        }
-                        if (puede.pedirVersion == true) {
+                        // Junto a «No se le ha pedido», no debajo de la decisión: primero se oye a la persona.
+                        if (puede?.decidir == true && puede.pedirVersion == true) {
                             NxSecondaryButton(
                                 text = if (x.versionPedida == true) "Recordarle su versión" else "Pedirle su versión",
                                 enabled = !envio.ocupado,
@@ -440,6 +430,17 @@ private fun HojaDeIncidencia(api: IncidenciasRhApi, id: Long, onCerrar: () -> Un
                                     }
                                 },
                             )
+                        }
+                    }
+                    if (puede?.decidir == true) {
+                        QueProcede(x, clave ?: actual, onElegir = { clave = it })
+                        elegida?.takeIf { it.clave != actual }?.let { o ->
+                            if (IncidenciasRhRules.conMonto(o)) {
+                                NxFormTextField(value = monto, onValueChange = { monto = it }, label = "De cuánto es", keyboardType = KeyboardType.Decimal)
+                            }
+                            val campo = IncidenciasRhRules.campo(o)
+                            NxFormTextField(value = nota, onValueChange = { nota = it.take(500) }, label = campo.etiqueta, singleLine = false, minLines = 2)
+                            campo.pista?.let { Nota(it) }
                         }
                     } else {
                         Decidido(x)

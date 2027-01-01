@@ -99,6 +99,8 @@ final class PerfilPremiumRulesTests: XCTestCase {
         XCTAssertEqual(R.formatoHoras(98.5), "98.5")
         XCTAssertEqual(R.formatoHoras(112.0), "112")
         XCTAssertEqual(R.formatoHoras(0), "0")
+        XCTAssertEqual(R.horasTrabajadas(28.0 / 60.0), "28 min")
+        XCTAssertEqual(R.horasTrabajadas(1), "1")
         let direccion = MiPerfilParser.resumenMes(datos(#"{"seMide":true,"horas":{"trabajadas":40.5,"plan":0,"planAlDia":0,"pctDelMes":null,"pctAlDia":null}}"#))
         let numeros = R.numeros(direccion)
         XCTAssertEqual(numeros.count, 1)

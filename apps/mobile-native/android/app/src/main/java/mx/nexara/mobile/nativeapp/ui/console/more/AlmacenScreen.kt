@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
@@ -533,7 +535,8 @@ fun AlmacenScreen(
                             if (onMaterial != null) {
                                 NxFila(
                                     principal = "Material para el personal",
-                                    secundario = "Pedir, asignar, entregar y comprobar",
+                                    // Aquí no opera el almacén: asignar y entregar no le toca.
+                                    secundario = "Pedir y comprobar",
                                     onClick = onMaterial,
                                     separador = pedirAqui || ordenesAqui || enInventario,
                                 )
@@ -624,7 +627,7 @@ internal fun <T> ListaDeAlmacen(elementos: List<T>, fila: @Composable (T) -> Uni
 
 /** El nombre a la izquierda y su chip a la derecha: así abren las dos clases de fila. */
 @Composable
-internal fun TituloConChip(titulo: String, chip: String?, tono: NxTone) {
+internal fun TituloConChip(titulo: String, chip: String?, tono: NxTone, flecha: Boolean = false) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -639,6 +642,7 @@ internal fun TituloConChip(titulo: String, chip: String?, tono: NxTone) {
             modifier = Modifier.weight(1f),
         )
         if (chip != null) NxStatusChip(chip, tono)
+        if (flecha) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -699,7 +703,7 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
     val toque = if (onAbrir != null) Modifier.clickable(onClickLabel = "Ver el producto", onClick = onAbrir) else Modifier
     Column(Modifier.fillMaxWidth().nxRenglonAbierto(nivel.id).then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (onBorrar == null) {
-            TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
+            TituloConChip(AlmacenRules.titulo(nivel), estado, tono, flecha = onAbrir != null)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { TituloConChip(AlmacenRules.titulo(nivel), estado, tono) }

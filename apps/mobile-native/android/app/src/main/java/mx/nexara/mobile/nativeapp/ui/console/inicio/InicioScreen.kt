@@ -787,6 +787,7 @@ private fun JornadaHero(
                     null
                 },
                 loading = state.checkInLoading,
+                yaEntro = jornada != InicioRules.Jornada.SIN_ENTRADA,
             )
         }
         if (festivo == null || jornada != InicioRules.Jornada.SIN_ENTRADA) JornadaTarjeta(

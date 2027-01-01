@@ -28,6 +28,8 @@ export type Asistencia = {
   salidasAntes: number;
   minutosAntes: number;
   minutosEsperados: number;
+  /** Festivos que trabajó y se pagan aparte; las semanas cerradas antes no lo traen. */
+  festivosTrabajados?: number;
   minutosTrabajados: number;
   minutosPermiso: number;
   minutosFaltantes: number;
@@ -177,6 +179,7 @@ export function asistenciaCorta(a: Asistencia | null): string {
     a.faltasInjustificadas ? veces(a.faltasInjustificadas, "falta", "faltas") : null,
     a.faltasJustificadas ? veces(a.faltasJustificadas, "justificada", "justificadas") : null,
     a.vacaciones ? `${a.vacaciones} de vacaciones` : null,
+    a.festivosTrabajados ? veces(a.festivosTrabajados, "festivo trabajado", "festivos trabajados") : null,
     a.retardos ? veces(a.retardos, "retardo", "retardos") : null,
     a.minutosExtraAprobados ? `${minutosAHorasTexto(a.minutosExtraAprobados)} extra`.replace(/ /g, "\u00a0") : null,
   ]

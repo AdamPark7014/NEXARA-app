@@ -65,7 +65,6 @@ struct NuevoViaticoView: View {
                     CampoImporte(
                         titulo: "¿Cuánto?",
                         crudo: $importe,
-                        ayuda: "Lo que necesitas, con centavos.",
                         error: nil,
                         habilitado: !enviando,
                         enfocarAlAbrir: true

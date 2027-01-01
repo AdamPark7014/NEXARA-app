@@ -19,6 +19,8 @@ struct AsistenciaNomina: Decodable, Hashable {
     var minutosEsperados: Int?
     var minutosTrabajados: Int?
     var minutosExtraAprobados: Int?
+    /// Festivos que trabajó y se pagan aparte; el servidor viejo no lo manda.
+    var festivosTrabajados: Int?
 }
 
 struct ReciboDePeriodo: Decodable, Hashable {

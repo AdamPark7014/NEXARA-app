@@ -394,7 +394,7 @@ private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = 
     val c = NxTheme.colors
     Column(modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            if (n.clave == "horas") "${n.valor} h" else n.valor,
+            if (n.clave == "horas" && "min" !in n.valor) "${n.valor} h" else n.valor,
             fontFamily = LetraNexara,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,

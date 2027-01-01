@@ -74,8 +74,8 @@ struct PrestamosDeQuienGestiona: View {
             onClick: { onAbrir(v) },
             leading: { MosaicoDeVehiculo() },
             trailing: {
-                // La que ya debía salir lleva su paso; «debía salir hoy…» ya dice que va tarde.
-                if Reglas.faltaEntregar(v) {
+                // La que sale hoy lleva su paso; «sale hoy…» o «debía salir…» ya dice cómo va.
+                if Reglas.tocaEntregar(v) {
                     NxBotonDeFila(titulo: "Entregar") { onAbrir(v) }
                 } else {
                     NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()

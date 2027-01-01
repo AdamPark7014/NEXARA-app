@@ -338,6 +338,12 @@ enum PrestamosReglas {
         v.estado == "APARTADO" && v.atrasado != true && v.extension == nil && FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora)
     }
 
+    /// Apartada y sale hoy (o ya debía): Inicio dice «por entregar hoy» y aquí tiene que estar el botón.
+    static func tocaEntregar(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> Bool {
+        guard v.estado == "APARTADO", v.atrasado != true, v.extension == nil, let sale = instante(v.desde) else { return false }
+        return sale < ahora || calendario.isDate(sale, inSameDayAs: ahora)
+    }
+
     /// Antes de pedir otro: el que ya trae, tiene apartado o espera respuesta. nil si no tiene ninguno. Se avisa, no se impide.
     static func yaTengo(_ activa: AsignacionActiva?, solicitudes: [SolicitudResumen]) -> String? {
         if let nombre = activa?.vehiculo?.nombre.nilSiVacio {
@@ -383,7 +389,7 @@ enum PrestamosReglas {
         let cuando: String
         if v.estado == "APARTADO", let sale = instante(v.desde) {
             // Todavía no lo recogen: primero cuándo sale, y hasta cuándo queda ocupada.
-            let salida = (FlotillaRules.sinRecoger(inicio: sale, ahora: ahora) ? "debía salir " : "sale ") + momento(sale, ahora: ahora)
+            let salida = (sale < ahora ? "debía salir " : "sale ") + momento(sale, ahora: ahora)
             if let fin = instante(v.hasta) {
                 let regreso = calendario.isDate(sale, inSameDayAs: fin) ? hora(fin) : momento(fin, ahora: ahora)
                 cuando = "\(salida) · regresa \(regreso)"

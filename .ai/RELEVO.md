@@ -11,6 +11,15 @@
   - Teléfono: la pastilla «Sin sección» solo sale cuando hay alguna sin sección.
   - Verificado: tipos de la web en 0 y 284 pruebas de cotizaciones. Android e iOS: **sin compilar aquí**, lo dice la CI al subir.
   - Notado, no tocado: el renglón del teléfono sin folio, fecha ni quién la lleva; «Correo», «Enviar por correo» y «Ya la envié» juntos en el detalle; «Nueva cotización» a pantalla completa con un solo campo.
+- **2027-01-01 19:45 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 26: lo peor de la ronda 23.** SIN DESPLEGAR. Sin migraciones. API, web, Android e iOS.
+  - Ronda 23 (capturas sobre bfb0deb49): Android teléfono ≈8.4, iPhone ≈8.3, tableta Android ≈8.0; iPad por calificar. Adam dijo «Si todo si porfa» a seguir.
+  - Mapa de Inicio: «sin actividades atrasadas» y «con actividad atrasada»; antes «sin atrasos» chocaba con los retardos. En el mapa grande de Android se deja libre lo que mide el panel.
+  - Nómina: la asistencia dice «1 festivo trabajado» (API `festivosTrabajados`, opcional; las semanas cerradas antes no lo traen). El pago no cambió.
+  - Avisos de actividad: el título es el nombre de la actividad; el mensaje dice si falta empezarla o retomarla.
+  - Vehículos: «Entregar» sale desde el día de la salida; «debía salir» desde que pasa la hora. Viáticos: «Ver o rechazar». Gastos: «Lo aprueba Dirección» a quien no decide.
+  - Festivo ya checado: queda el chip y no la tarjeta. Incidencias: «Pedirle su versión» va junto a su versión. Desempeño: con pocas solicitudes no se mide la rapidez. Mis números: «28 min» y no «0.5 h».
+  - Verificado: tipos de API y web en 0, 157 pruebas de la API y 7 de la web, revisión estática de Swift. Android e iOS: **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla.**
+  - Sigue: calificar el iPad, capturas nuevas y ronda 24.
 - **2027-01-01 16:05 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 25: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Solo Android e iOS.
   - Ronda 22 completa: Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3, iPad ≈7.9. Las capturas son de antes del bloque 24.
   - Facturas: con importe y sin conceptos, la ficha y el editor dicen lo mismo («Un concepto sin descripción»); al editar se piden juntos el código postal y la descripción. En iPad, editar abre la misma hoja que «Nueva factura».

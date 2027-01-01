@@ -235,4 +235,14 @@ class PrestamosRulesTest {
         org.junit.Assert.assertFalse(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida("XYZ-1", "Tiida", "Pendiente"))))
         org.junit.Assert.assertFalse(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida("ABC-123", "Tiida", "Aprobada"))))
     }
+
+    /** Inicio dice «por entregar hoy» desde la mañana: el botón está ahí, y el de mañana todavía no. */
+    @Test
+    fun `entregar sale el dia que toca y no antes`() {
+        val v = FilaVehiculoDto(id = 3, nombre = "C", estado = "APARTADO", desde = "2026-12-25T22:00:00Z")
+        org.junit.Assert.assertTrue(PrestamosRules.tocaEntregar(v, java.time.Instant.parse("2026-12-25T15:00:00Z")))
+        org.junit.Assert.assertFalse(PrestamosRules.faltaEntregar(v, java.time.Instant.parse("2026-12-25T15:00:00Z")))
+        org.junit.Assert.assertFalse(PrestamosRules.tocaEntregar(v, java.time.Instant.parse("2026-12-24T15:00:00Z")))
+        org.junit.Assert.assertFalse(PrestamosRules.tocaEntregar(v.copy(estado = "FUERA"), java.time.Instant.parse("2026-12-25T15:00:00Z")))
+    }
 }

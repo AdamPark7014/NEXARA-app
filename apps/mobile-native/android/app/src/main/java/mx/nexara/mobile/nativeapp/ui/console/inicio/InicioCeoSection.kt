@@ -672,6 +672,7 @@ internal object ParaAtender {
  * la última posición de quien tiene la jornada abierta y dio su consentimiento. Sin ubicaciones válidas no se pinta nada.
  */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal fun EquipoEnCampoMapa(
     ubicaciones: List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?,
     excepciones: List<InicioV2Rules.Excepcion>,
@@ -740,10 +741,10 @@ internal fun EquipoEnCampoMapa(
                 ) { Icon(Icons.Outlined.OpenInFull, contentDescription = null, tint = c.fg, modifier = Modifier.size(15.dp)) }
             }
             if (leyenda.isNotEmpty()) {
-                Row(
+                androidx.compose.foundation.layout.FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     leyenda.forEach { l ->
                         val color = when (l.clave) { "tarde" -> c.danger; "sin" -> c.warning; else -> c.success }
