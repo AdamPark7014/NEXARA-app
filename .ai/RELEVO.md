@@ -5,10 +5,11 @@
 
 
 
-- **2027-01-01 23:15 UTC · claude-code · hilo «Web pública hiper profesional» · Web pública nueva lista para publicar como commit aparte.** SIN DESPLEGAR. Sin migraciones. Solo la web pública.
+- **2027-01-01 22:50 UTC · claude-code · hilo «Web pública hiper profesional» · Web pública nueva lista para publicar como commit aparte.** SIN DESPLEGAR. Sin migraciones. Solo la web pública.
   - En internet sigue la portada vieja (película sin la fachada SUCURSAL): producción está en 60adb1317 y nunca tuvo `apps/web/public/portada/2`. Todo lo de este hilo estaba solo en main o en la laptop.
   - Candidato: `953b76184fdc378c9dda7caac8e32bd14ef926d0` = 60adb1317 más solo `apps/web/app/(sitio)`, `apps/web/components/sitio` y `apps/web/public/portada` como están en main. Queda unido a main con un merge que no cambia ningún archivo.
   - **Se publica ese commit con `publicar.sh 953b76184fdc378c9dda7caac8e32bd14ef926d0 --solo-web`, no la punta de main:** main lleva API, panel y apps sin publicar, y con la punta `--solo-web` se detiene.
+  - En main desde las 22:50 UTC: merge `d6ef44ea6`, que no cambia ningún archivo. En el servidor, `publicar.sh 953b7618… --solo-web --solo-revisar` a las 22:53 UTC contestó «REVISADO: todo en orden. No publiqué nada»: API bfb0deb4 y web 60adb1317 en producción, sin migraciones, 13 GB libres. GitHub puede armar las imágenes de ese commit («Armar imágenes para publicar»); no se armaron: esperan el sí de Adam.
   - Nuevo en este bloque: la película de portada se enfoca al detenerse (cuadros de 2560 px en `public/portada/2/hf` y `vf`; se bajan solo con la página quieta y nunca con red justa o ahorro de datos) y en Inicio ya no se repite ninguna foto.
   - Verificado sobre ese árbol exacto, en la laptop: tipos sin errores, 366 pruebas del sitio, compilación y 60 cargas en frío sin errores de JavaScript. Visto en pantalla en computadora y teléfono, junto a lo que hay en internet.
   - Capataz: no es 10. Última vuelta completa 9.0 a 9.7 según el tamaño, 0 bloqueos y 0 graves, con las dos excepciones aprobadas por Adam (`bloques-fijos-altos`, `compra-sin-boletos`). Quedan 16 menores en tablet (fotos chicas para pantalla retina, tarjetas con mucho texto, ritmo entre secciones).
