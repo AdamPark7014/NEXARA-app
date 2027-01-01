@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-01 21:05 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADA SOLO LA WEB en 60adb1317.** OK de Adam escrito a las 20:55 UTC, para esa versión. La API sigue en bfb0deb49, sin reinicio.
+  - `publicar.sh --solo-web --imagenes` a las 21:01 UTC (imágenes de la corrida 53198409195). Sin migraciones. 0 errores y 0 reinicios a los cinco minutos. Regreso de la web: `nexara-web:prev` = bfb0deb49.
+  - Trae: al mandar una cotización a Comercial, el cliente que ya tiene proyecto o servicio no sale como «(nuevo)» ni elegido. En las apps el mismo arreglo espera su próxima versión.
+  - Ojo para la siguiente publicación completa: la API está en bfb0deb49 y la web en 60adb1317; `publicar.sh` toma la versión de la API como base.
+  - Web: hecho. API: no aplica. Android, iOS: pendiente (publicar apps, con OK de Adam).
 - **2027-01-01 20:40 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO bfb0deb49: plataforma completa (API y web), y las 11 cotizaciones de David en Proyectos.** OK de Adam escrito a las 20:32 UTC, para esa versión.
   - Publicado 20:33 UTC con `publicar.sh --imagenes` (imágenes armadas en GitHub, corrida 53189533397) y las migraciones `20261230172000_gasto_datos_del_pago` y `20261230233000_cotizacion_area`. Sin cambio de Docker. 0 errores y 0 reinicios a los cinco minutos.
   - Respaldo antes: `/root/respaldos-predeploy/nexara-20270101-203241-antes-bfb0deb4.dump` (189 MB, legible). Regreso: `nexara-*:prev` = 13c3fdc36; las columnas nuevas no le estorban.
