@@ -16,9 +16,10 @@
   - Se quedan como están, por la maqueta aprobada del 24-12: el tamaño del título y los botones de 44 px del encabezado.
   - Verificado: tipos en 0, 590 pruebas de cotizaciones, servicios, ventas, comercial y proyectos, más una nueva del teléfono. **Sin ver en pantalla:** falta compilar y medir. Android, iOS y API: no aplica.
 - **2027-01-01 11:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 22: nueva calificación y lo peor que salió.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS.
-  - Calificaciones del bloque 21 (`5e3005d33`, revisores nuevos): teléfono Android 8.1, tableta Android 8.0, iPhone 8.2; iPad en revisión. El bloque 21 quedó en verde en GitHub.
+  - Calificaciones del bloque 21 (`5e3005d33`, revisores nuevos): teléfono Android 8.1, tableta Android 8.0, iPhone 8.2, iPad 8.0. El bloque 21 quedó en verde en GitHub.
   - API: «¿Qué sigue?» avisa a quien lleva el almacén de la herramienta aprobada y el material apartado por entregar. Aprobar un vehículo con la salida ya vencida lo presta desde ese momento, y antes lo pregunta.
   - Apps: accesos rápidos de Recursos Humanos (asistencia, incidencias, nómina, personal) y de diseño (documentos); orden de compra con subtotal, IVA 16 % o sin IVA, total y para qué obra; factura sin conceptos lo dice y lo que falta se separa en cliente, factura y empresa; «Plan del día» en vez de «Plan de mañana»; el buscador de módulos ya no encuentra por palabras cortas de la descripción; festivo «se paga como festivo trabajado».
+  - Apps, segunda tanda: una factura capturada solo con su importe abre el editor con ese mismo total (antes $0.00) y el detalle de actividad enseña primero «Qué hay que hacer». iPad calificado: 8.0.
   - iOS: una lectura que se corta por la red se repite una vez (Gastos salía «No se pudo cargar»).
   - Verificado: 85 pruebas del servidor de lo cambiado, tipos de la API en 0 y revisión estática de Swift. Android e iOS compilan y se prueban en GitHub al subir.
   - Web: falta que Supervisión diga «Plan del día» (lo lleva el hilo del panel).

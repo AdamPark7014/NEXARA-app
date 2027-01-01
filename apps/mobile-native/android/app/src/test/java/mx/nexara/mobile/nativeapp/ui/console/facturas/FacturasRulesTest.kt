@@ -229,6 +229,17 @@ class FacturasRulesTest {
     }
 
     @Test
+    fun `una factura con solo su importe abre el editor con el mismo total`() {
+        val b = FacturasRules.borradorDe(borrador)
+        assertEquals("1000", b.conceptos.single().precio)
+        assertEquals(116_000L, FacturasRules.total(b.conceptos))
+        val sinIva = FacturasRules.borradorDe(borrador.copy(subtotal = "1160"))
+        assertEquals("0", sinIva.conceptos.single().iva)
+        assertEquals(116_000L, FacturasRules.total(sinIva.conceptos))
+        assertTrue(FacturasRules.borradorDe(borrador.copy(totalAmount = "0")).conceptos.isEmpty())
+    }
+
+    @Test
     fun `correos y motivos`() {
         assertEquals(listOf("a@b.mx", "c@d.mx"), FacturasRules.correos("a@b.mx; c@d.mx, a@b.mx"))
         assertTrue(FacturasRules.correoValido("pagos@empresa.com.mx"))

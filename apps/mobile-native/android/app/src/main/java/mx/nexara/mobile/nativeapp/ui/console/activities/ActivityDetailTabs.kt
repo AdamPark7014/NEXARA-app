@@ -70,6 +70,24 @@ fun ActivityInfoTab(
         contentPadding = PaddingValues(NxMedidas.MargenLateral),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
+        // Lo primero es el trabajo: el lugar y el contacto dejaban las instrucciones fuera de la vista.
+        if (!editing && (!a.descripcion.isNullOrBlank() || !a.indicaciones.isNullOrBlank())) {
+            item {
+                NxCard {
+                    Text("Qué hay que hacer", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                    if (!a.descripcion.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Descripción", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                        Text(a.descripcion!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                    }
+                    if (!a.indicaciones.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Indicaciones", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                        Text(a.indicaciones!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                    }
+                }
+            }
+        }
         if (topContent != null) {
             item { topContent() }
         }
@@ -184,26 +202,9 @@ fun ActivityInfoTab(
                 }
             }
         } else {
-            // Ficha v3 como la web (2cd930c47): «Qué hay que hacer» primero y, en Core, Datos clave sin repetir lo que
+            // Ficha v3 como la web (2cd930c47): «Qué hay que hacer» va hasta arriba y, en Core, Datos clave sin repetir lo que
             // ya enseñan la cabecera (folio), el lugar (cliente y sucursal), la tira (plan, real, entrega) y la tarjeta de Tiempo.
             val core = !a.coreKind.isNullOrBlank()
-            if (!a.descripcion.isNullOrBlank() || !a.indicaciones.isNullOrBlank()) {
-                item {
-                    NxCard {
-                        Text("Qué hay que hacer", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        if (!a.descripcion.isNullOrBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text("Descripción", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                            Text(a.descripcion!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
-                        }
-                        if (!a.indicaciones.isNullOrBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text("Indicaciones", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                            Text(a.indicaciones!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
-                        }
-                    }
-                }
-            }
             item {
                 NxCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

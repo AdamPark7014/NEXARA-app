@@ -657,6 +657,11 @@ struct ActivityCoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    // Lo primero es el trabajo: el lugar y el contacto dejaban las instrucciones fuera de la vista.
+                    if !editing, !text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || !text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        NxAgrupada { queHayQueHacerCard }
+                    }
                     // El mismo orden que Android: dónde es, tiempo, tira y trayecto, checklist, equipos y pasos.
                     if !lugarTitulo.isEmpty {
                         NxAgrupada {
@@ -765,10 +770,6 @@ struct ActivityCoreDetailView: View {
                     )
                 } else {
                     // Ficha v3 como la web (2cd930c47): «Qué hay que hacer» primero, luego los datos sin repetir.
-                    if !text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        || !text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        NxAgrupada { queHayQueHacerCard }
-                    }
                     NxAgrupada { datosCard }
                     // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
                     // administrativa. Solo sale a quien la API deja ligar.

@@ -314,6 +314,16 @@ final class FacturasTests: XCTestCase {
         XCTAssertEqual(FacturasReglas.problemaDeConcepto(c), "El descuento debe ser menor que el importe.")
     }
 
+    func testUnaFacturaConSoloSuImporteAbreElEditorConElMismoTotal() {
+        let b = R.borrador(de: borrador)
+        XCTAssertEqual(b.conceptos.map(\.precio), ["1000"])
+        XCTAssertEqual(R.total(b.conceptos), 116_000)
+        let sinIva = R.borrador(de: con(borrador) { $0.subtotal = "1160" })
+        XCTAssertEqual(sinIva.conceptos.map(\.iva), ["0"])
+        XCTAssertEqual(R.total(sinIva.conceptos), 116_000)
+        XCTAssertTrue(R.borrador(de: con(borrador) { $0.totalAmount = "0" }).conceptos.isEmpty)
+    }
+
     func testUnaFacturaEnDolaresLlevaSuTipoDeCambioYUnaEnPesosNo() throws {
         let json = #"{"id":1,"type":"ACCOUNTS_RECEIVABLE","status":"DRAFT","currency":"USD","exchangeRate":"18.4300","receptorName":"Cliente","receptorZipCode":"72000"}"#
         var b = R.borrador(de: try JSONDecoder().decode(Factura.self, from: Data(json.utf8)))

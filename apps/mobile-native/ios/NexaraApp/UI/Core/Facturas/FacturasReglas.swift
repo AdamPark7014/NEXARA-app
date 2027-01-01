@@ -520,6 +520,8 @@ enum FacturasReglas {
 
     /// «R601» y «FP03» son las claves guardadas; en la pantalla van sin prefijo.
     static func borrador(de f: Factura) -> Borrador {
+        var renglones: [Concepto] = conceptos(de: f.items)
+        if renglones.isEmpty, let importe = conceptoDelImporte(f) { renglones = [importe] }
         let parcialidades = f.satPaymentMethod == "PPD"
         return Borrador(
             ingreso: esIngreso(f),
@@ -535,8 +537,21 @@ enum FacturasReglas {
             vencimiento: String((f.dueDate ?? "").prefix(10)),
             moneda: limpio(f.currency)?.uppercased() ?? "MXN",
             tipoCambio: corto(f.exchangeRate, ""),
-            conceptos: conceptos(de: f.items)
+            conceptos: renglones
         )
+    }
+
+    /// Una factura capturada solo con su importe abría el editor en $0.00. Entra como un concepto que da el mismo total;
+    /// falta escribir qué es. El IVA sale de lo guardado: sin subtotal, se toma incluido al 16 %.
+    private static func conceptoDelImporte(_ f: Factura) -> Concepto? {
+        guard let total: Double = Double(f.totalAmount?.texto ?? ""), total > 0 else { return nil }
+        let subtotal: Double = Double(f.subtotal?.texto ?? "") ?? 0
+        let sinIva: Bool = subtotal > 0 && abs(subtotal - total) < 0.01
+        let precio: Double = sinIva ? total : total / 1.16
+        var c = Concepto(clave: 1)
+        c.precio = corto(NumeroDeApi(stringLiteral: String(format: "%.6f", precio)), "")
+        c.iva = sinIva ? "0" : "16"
+        return c
     }
 
     /// Solo dígitos y un punto, hasta seis decimales, que es lo que acepta el SAT en cantidad y precio.
