@@ -343,7 +343,10 @@ class CotizacionesRulesTest {
         assertEquals("Bachoco\nIng. Pérez", CotizacionesRules.clienteTexto(cotizacion()))
         assertEquals("Bachoco", CotizacionesRules.clientePrincipal(cotizacion()))
         assertEquals("Ing. Pérez", CotizacionesRules.clientePrincipal(cotizacion(clienteEmpresa = null)))
-        assertEquals("CCTV planta 2 · Comercial", CotizacionesRules.conceptoTexto(cotizacion()))
+        assertEquals("CCTV planta 2 · Obra", CotizacionesRules.conceptoTexto(cotizacion(segmentoEtiqueta = "Obra")))
+        // «Comercial» y «Servicio» se llaman igual que una sección: no se pintan como tipo.
+        assertEquals("CCTV planta 2", CotizacionesRules.conceptoTexto(cotizacion()))
+        assertEquals("CCTV planta 2", CotizacionesRules.conceptoTexto(cotizacion(segmentoEtiqueta = "Servicio")))
         assertEquals("Bachoco", CotizacionesRules.clienteTexto(cotizacion(clienteNombre = null)))
         assertEquals("Ing. Pérez", CotizacionesRules.clienteTexto(cotizacion(clienteEmpresa = null)))
         // Cuando empresa y contacto son la misma cadena no se repite.
@@ -386,8 +389,8 @@ class CotizacionesRulesTest {
 
     @Test
     fun theContextLineJoinsProjectAndSegment() {
-        assertEquals("CCTV planta 2\nComercial", CotizacionesRules.contextoTexto(cotizacion()))
-        assertEquals("Comercial", CotizacionesRules.contextoTexto(cotizacion(projectName = null)))
+        assertEquals("CCTV planta 2\nObra", CotizacionesRules.contextoTexto(cotizacion(segmentoEtiqueta = "Obra")))
+        assertEquals("Obra", CotizacionesRules.contextoTexto(cotizacion(projectName = null, segmentoEtiqueta = "Obra")))
         assertNull(
             CotizacionesRules.contextoTexto(cotizacion(projectName = null, segmentoEtiqueta = null)),
         )

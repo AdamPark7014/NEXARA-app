@@ -86,10 +86,18 @@ object CotizacionesRules {
         else -> estado.etiqueta
     }
 
+    /** Estos tipos se llaman igual que una sección: a la vista se leerían como otra sección distinta. */
+    private val TIPOS_QUE_PARECEN_SECCION = setOf("comercial", "servicio", "servicios", "proyecto", "proyectos")
+
+    /** El tipo («Obra», «Licitación») si no se confunde con la sección; si se confunde, `null`. */
+    fun tipoVisible(etiqueta: String?): String? =
+        etiqueta?.trim()?.ifEmpty { null }?.takeUnless { it.lowercase(ESPANOL) in TIPOS_QUE_PARECEN_SECCION }
+
     /** Etiqueta del segmento; el servidor la manda en español (`ETIQUETA_SEGMENTO`). */
-    fun etiquetaSegmento(row: CotizacionResumenDto): String? =
+    fun etiquetaSegmento(row: CotizacionResumenDto): String? = tipoVisible(
         row.segmentoEtiqueta?.trim()?.ifEmpty { null }
-            ?: row.segmento?.trim()?.lowercase(ESPANOL)?.replaceFirstChar { it.uppercase() }?.ifEmpty { null }
+            ?: row.segmento?.trim()?.lowercase(ESPANOL)?.replaceFirstChar { it.uppercase() },
+    )
 
     // ── Filtros ──────────────────────────────────────────────────────────────
 

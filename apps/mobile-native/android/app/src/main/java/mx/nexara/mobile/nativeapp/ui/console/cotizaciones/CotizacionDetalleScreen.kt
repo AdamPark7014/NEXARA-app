@@ -688,7 +688,7 @@ internal fun CabezaDeCotizacion(
         MoreTarjeta {
             // El cliente ya es el título: aquí solo va el contacto, si es otro nombre, y qué tipo de cliente es.
             val contacto = cotizacion.clientName?.trim()?.takeUnless { it.equals(cliente, ignoreCase = true) }
-            val quien = listOfNotNull(contacto, cotizacion.segmentoEtiqueta).filter { it.isNotBlank() }.joinToString(" · ")
+            val quien = listOfNotNull(contacto, CotizacionesRules.tipoVisible(cotizacion.segmentoEtiqueta)).filter { it.isNotBlank() }.joinToString(" · ")
             val cuando = listOfNotNull(
                 CotizacionesRules.fechaCorta(cotizacion.issueDate)?.let { if (estado == CotizacionesRules.Estado.BORRADOR) "Hecha $it" else "Emitida $it" },
                 CotizacionesRules.fechaCorta(cotizacion.validUntil)?.let { "vigente hasta $it" },

@@ -5,6 +5,10 @@
 
 
 
+- **2027-01-01 14:53 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización en tableta Android, vista; el tipo ya no parece otra sección.** SIN DESPLEGAR. Sin migraciones.
+  - Vista en capturas de tableta Android (gerencia y daniela.hernandez, sobre 4ee2fd6f0): el pie va en un renglón y «¿Para qué es?» se lee y se toca. Copias en `C:\dev\datos\proyectos-claude\nexara\cotizaciones-tableta-2027-01-01`. **iPad: sin ver todavía.**
+  - Android, iPhone y web: los tipos «Comercial» y «Servicio» ya no salen en la fila (en Android tampoco en la ficha), porque se llaman igual que una sección y podían contradecirla. «Obra» y «Licitación» siguen en las apps; en la web, la fila enseña solo el proyecto. El filtro «Tipo» no cambia.
+  - Verificado: web con tipos en 0 y 282 pruebas de cotizaciones. Android e iOS: **sin compilar aquí**, lo dice la CI al subir.
 - **2027-01-01 13:53 UTC · claude-code · hilo «Cotizaciones por sección» · Quinta ronda de diseño: 9.3 de 10.** SIN DESPLEGAR. Sin migraciones. Solo web.
   - Sin bloqueos. Un grave (botones de 40 a 44 px en el encabezado) y dos menores (título de 30 a 38 px): los tres vienen de la maqueta aprobada el 24-12. **No es 10: falta que Adam acepte esa excepción.**
   - El título de la ficha en teléfono acostado ya mide igual que en las demás páginas.

@@ -78,10 +78,19 @@ enum CotizacionesRules {
         )
     }
 
+    /// Estos tipos se llaman igual que una sección: a la vista se leerían como otra sección distinta.
+    private static let tiposQueParecenSeccion: Set<String> = ["comercial", "servicio", "servicios", "proyecto", "proyectos"]
+
+    /// El tipo («Obra», «Licitación») si no se confunde con la sección; si se confunde, `nil`.
+    static func tipoVisible(_ etiqueta: String?) -> String? {
+        guard let etiqueta, !tiposQueParecenSeccion.contains(etiqueta.lowercased(with: espanol)) else { return nil }
+        return etiqueta
+    }
+
     /// Etiqueta del segmento; el servidor la manda en español (`ETIQUETA_SEGMENTO`).
     static func etiquetaSegmento(_ row: CotizacionResumen) -> String? {
-        if let etiqueta = limpio(row.segmentoEtiqueta) { return etiqueta }
-        guard let segmento = limpio(row.segmento) else { return nil }
+        if let etiqueta = limpio(row.segmentoEtiqueta) { return tipoVisible(etiqueta) }
+        guard let segmento = tipoVisible(limpio(row.segmento)) else { return nil }
         let minusculas = segmento.lowercased(with: espanol)
         return minusculas.prefix(1).uppercased(with: espanol) + String(minusculas.dropFirst())
     }

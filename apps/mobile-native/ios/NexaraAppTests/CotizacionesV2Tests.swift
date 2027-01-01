@@ -146,7 +146,7 @@ final class CotizacionesV2Tests: XCTestCase {
         XCTAssertFalse(CotizacionesRules.vigenciaVencida(urgente, hoy: viernes))
         XCTAssertEqual(
             CotizacionesRules.etiquetaAccesible(urgente, hoy: viernes),
-            "Hotel Casa Azul, Videovigilancia IP · Servicio, $142,540.80 MXN, Enviada, Vence en 2 días"
+            "Hotel Casa Azul, Videovigilancia IP, $142,540.80 MXN, Enviada, Vence en 2 días"
         )
 
         // Un borrador con la misma vigencia no grita: la alarma es solo de las enviadas.

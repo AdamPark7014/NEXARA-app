@@ -43,7 +43,7 @@ final class PantallasRonda1Tests: XCTestCase {
                 + #""elaboro": {"id": 3, "nombre": "Mariana López Herrera", "siglas": "MLH"}}"#
         )
         XCTAssertEqual(CotizacionesRules.clientePrincipal(c), "Hotel Casa Azul")
-        XCTAssertEqual(CotizacionesRules.conceptoTexto(c), "Renovación de climas · Servicio")
+        XCTAssertEqual(CotizacionesRules.conceptoTexto(c), "Renovación de climas")
         XCTAssertEqual(CotizacionesRules.autoriaTexto(c), "Elaboró Mariana López Herrera · revisión 2")
 
         let soloContacto = try cotizacion(#"{"id": 6, "clienteNombre": "Dra. Elena Pacheco"}"#)

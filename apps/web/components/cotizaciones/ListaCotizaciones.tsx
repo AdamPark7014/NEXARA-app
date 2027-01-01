@@ -40,7 +40,7 @@ function Contenido({ row, meta, minimo, ahora, casilla }: { row: CotizacionRow; 
           <FolioColor folio={row.folio} />
         </span>
         <b className={s.cliente}>{clienteDe(row)}</b>
-        <span className={s.concepto}>{row.projectName?.trim() || row.segmentoEtiqueta}</span>
+        <span className={s.concepto}>{row.projectName?.trim()}</span>
         {pendiente ? (
           <span className={s.pendiente} data-aviso={pendiente.aviso ? "" : undefined}>
             {pendiente.aviso ? <Ico nombre="clock" size={13} /> : null}
