@@ -181,8 +181,10 @@ struct SupervisionView: View {
             } else if modelo.mias.isEmpty && !devuelto {
                 NxFormGroup(header: "Tu plan") {
                     NxFila(
-                        titulo: "Todavía no lo mandas",
-                        subtitulo: SupervisionReglas.entregaDelPlan(modelo.diaPlan, horaPlan: datos.horaPlan, hoy: modelo.hoy, ahora: NxClock.now)
+                        titulo: datos.seEspera == false ? "Sin plan para ese día" : "Todavía no lo mandas",
+                        subtitulo: SupervisionReglas.entregaDelPlan(
+                            modelo.diaPlan, horaPlan: datos.horaPlan, hoy: modelo.hoy, ahora: NxClock.now, seEspera: datos.seEspera != false
+                        )
                     )
                 }
             }

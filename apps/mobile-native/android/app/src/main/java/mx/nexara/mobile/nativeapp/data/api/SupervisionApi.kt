@@ -165,6 +165,8 @@ data class PlanesSupervisionDto(
     val rol: String? = null,
     val puedeEnviar: Boolean? = null,
     val puedeCerrar: Boolean? = null,
+    /** `false`: lo puede mandar, pero nadie se lo espera (reporta a dirección). API vieja = null. */
+    val seEspera: Boolean? = null,
     val fecha: String? = null,
     /** «17:00»: cuándo se le avisa a quien no ha mandado su plan. */
     val horaPlan: String? = null,

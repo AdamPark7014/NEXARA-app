@@ -155,9 +155,19 @@ enum PrestamosReglas {
 
     // MARK: Pedir
 
-    /// Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde.
+    /// Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde, o la
+    /// entrega de la actividad si es hoy más tarde (en la noche proponía regresar al día siguiente y apartaba la unidad de más).
     static func fechasSugeridas(fechaDeActividad: String?, ahora: Date) -> (sale: Date, regresa: Date) {
-        AsignarReglas.fechasDeActividad(fechaDeActividad, ahora: ahora) ?? (salidaSugerida(ahora: ahora), regresoSugerido(ahora: ahora))
+        AsignarReglas.fechasDeActividad(fechaDeActividad, ahora: ahora)
+            ?? (salidaSugerida(ahora: ahora), entregaDeHoy(fechaDeActividad, ahora: ahora) ?? regresoSugerido(ahora: ahora))
+    }
+
+    /// La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso.
+    private static func entregaDeHoy(_ fecha: String?, ahora: Date) -> Date? {
+        guard let d = instante(fecha), calendario.isDate(d, inSameDayAs: ahora), calendario.component(.hour, from: d) >= 18 else { return nil }
+        let media: TimeInterval = 30 * 60
+        let fin = Date(timeIntervalSince1970: (d.timeIntervalSince1970 / media).rounded(.up) * media)
+        return fin >= ahora.addingTimeInterval(3600) ? fin : nil
     }
 
     /// Primero lo libre, luego por nombre.

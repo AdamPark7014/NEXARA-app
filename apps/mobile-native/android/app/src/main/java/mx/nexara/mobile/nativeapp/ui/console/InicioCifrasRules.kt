@@ -19,7 +19,10 @@ object InicioCifrasRules {
     /** `trasladosInternos`: traslados sin proyecto ni cliente (Adam, 18-12-2026: el de un proyecto va en Proyectos). */
     data class Operativo(val actividades: Int, val vanTarde: Int, val porTipo: Map<String, Int>, val trasladosInternos: Int = 0)
     data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
-    data class Asistencia(val presentes: Int, val total: Int)
+    data class Asistencia(val presentes: Int, val total: Int, val tarde: Int = 0) {
+        /** «con entrada» · «con entrada · 8 tarde». */
+        val etiqueta: String get() = if (tarde > 0) "con entrada · $tarde tarde" else "con entrada"
+    }
 
     /** El resumen del módulo Operativo (`operativo/resumen`): tareas abiertas y lo de Comercial. */
     data class Resumen(val tareasAbiertas: Int?, val clientesFinales: Int, val ventasAbiertas: Int, val prospectos: Int)
@@ -39,7 +42,8 @@ object InicioCifrasRules {
             porCerrar = activos.count { (it.resumen?.avance?.porcentaje ?: 0) >= 90 },
             enRiesgo = activos.count { it.resumen?.enRiesgo == true || it.resumen?.salud == "RETRASADO" || it.resumen?.salud == "EN_RIESGO" },
             programados = filas.count { it.status == "PLANNED" },
-            sinFecha = activos.count { it.resumen?.salud == "SIN_PLAN" },
+            // A quien ve la ficha completa le llega INCOMPLETO en vez de SIN_PLAN: es la misma obra sin fecha.
+            sinFecha = activos.count { it.resumen?.salud == "SIN_PLAN" || (it.resumen?.salud == "INCOMPLETO" && it.endDate.isNullOrBlank()) },
         )
     }
 
@@ -72,8 +76,8 @@ object InicioCifrasRules {
     }
 
     /** Las entradas de hoy del equipo, las mismas personas que Asistencia (sin contarse uno mismo); sin equipo no hay dato. */
-    fun deAsistencia(entradas: List<String?>): Asistencia? =
-        if (entradas.isEmpty()) null else Asistencia(entradas.count { !it.isNullOrBlank() }, entradas.size)
+    fun deAsistencia(entradas: List<String?>, tarde: Int = 0): Asistencia? =
+        if (entradas.isEmpty()) null else Asistencia(entradas.count { !it.isNullOrBlank() }, entradas.size, tarde)
 
     /** Lo propio en el saludo: «Registrar tu entrada», «05:25 tu entrada» o «05:25 a 14:00 tu jornada». Las horas ya vienen cortas. */
     fun deMiJornada(entrada: String?, salida: String?, abierta: Boolean): Pair<String, String> = when {

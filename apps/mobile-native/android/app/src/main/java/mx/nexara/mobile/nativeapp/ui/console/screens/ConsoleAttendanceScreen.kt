@@ -1283,7 +1283,7 @@ private fun EquipoTab(
                     return@LazyColumn
                 }
                 val ahora = Instant.ofEpochMilli(ahoraMs)
-                val porEstado = equipo.groupBy { AsistenciaEquipoListas.seccionDe(it, ahora) }
+                val porEstado = AsistenciaEquipoListas.conFiltro(equipo, filtro).groupBy { AsistenciaEquipoListas.seccionDe(it, ahora) }
                 item(key = "equipo-cifras") {
                     ActividadesTiraDeCifras(
                         items = AsistenciaEquipoListas.cifras(equipo, enComida = state.enComida),

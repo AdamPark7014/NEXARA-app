@@ -54,6 +54,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
 internal object AsistenciaEquipoListas {
     const val CON_ENTRADA = "con"
     const val SIN_ENTRADA = "sin"
+    const val TARDE = "tarde"
     const val EN_COMIDA = "comida"
     const val SALIERON = "salieron"
 
@@ -83,14 +84,20 @@ internal object AsistenciaEquipoListas {
         else -> Seccion.entries.toList()
     }
 
-    /** Tres cifras. La tercera es «en comida» si se sabe (solo hoy); si no, cuántos ya salieron. */
+    /** Quién entra en la lista con esa cifra tocada: solo «tarde» aparta personas; las demás apartan secciones. */
+    fun conFiltro(equipo: List<AttendancePersona>, filtro: String?): List<AttendancePersona> =
+        if (filtro == TARDE) equipo.filter { (it.minutosTarde ?: 0) > 0 } else equipo
+
+    /** Con entrada, sin entrada, cuántos llegaron tarde (solo si hubo) y «en comida» si se sabe (solo hoy); si no, cuántos ya salieron. */
     fun cifras(equipo: List<AttendancePersona>, enComida: Int?): List<NxMetric> {
         if (equipo.isEmpty()) return emptyList()
         val sin = equipo.count { it.estado == AttendanceEstado.AUSENTE }
         val con = equipo.count { it.estado == AttendanceEstado.PRESENTE || it.estado == AttendanceEstado.COMPLETO }
-        return listOf(
+        val tarde = conFiltro(equipo, TARDE).size
+        return listOfNotNull(
             NxMetric(clave = CON_ENTRADA, etiqueta = "Con entrada", valor = "$con"),
             NxMetric(clave = SIN_ENTRADA, etiqueta = "Sin entrada", valor = "$sin", color = if (sin > 0) 0xFFC8321F else null),
+            if (tarde > 0) NxMetric(clave = TARDE, etiqueta = "Tarde", valor = "$tarde", color = AttendanceBadges.AMBAR) else null,
             if (enComida != null) {
                 NxMetric(clave = EN_COMIDA, etiqueta = "En comida", valor = "$enComida")
             } else {

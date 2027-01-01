@@ -94,7 +94,8 @@ enum SupervisionReglas {
     }
 
     /// Qué hacer con el plan de `dia`: se manda el día hábil anterior antes de `horaPlan`; pasada esa hora ya no se dice «antes de».
-    static func entregaDelPlan(_ dia: String?, horaPlan: String?, hoy: String, ahora: Date) -> String {
+    static func entregaDelPlan(_ dia: String?, horaPlan: String?, hoy: String, ahora: Date, seEspera: Bool = true) -> String {
+        if !seEspera { return "Agrega lo que se va a hacer ese día, si te sirve. No es obligatorio." }
         guard minutos(horaPlan) != nil else { return "Agrega lo que se va a hacer ese día y mándalo." }
         if yaVencio(dia, horaPlan: horaPlan, hoy: hoy, ahora: ahora) {
             return "Era para antes de las \(enHoras(horaPlan)). Agrega lo que se va a hacer y mándalo ya."

@@ -169,6 +169,10 @@ final class PrestamosReglasTests: XCTestCase {
             XCTAssertEqual(hoy.sale, en("2026-12-24T16:30:00Z"))
             XCTAssertEqual(hoy.regresa, en("2026-12-25T00:00:00Z"))
         }
+        // De noche, con la entrega hoy mismo, regresa hoy y no mañana a las seis.
+        let noche = en("2026-12-25T02:10:00Z")
+        XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: "2026-12-25T04:50:00.000Z", ahora: noche).regresa, en("2026-12-25T05:00:00Z"))
+        XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: "2026-12-25T02:30:00.000Z", ahora: noche).regresa, en("2026-12-26T00:00:00Z"))
     }
 
     func testLoAsignadoDiceQuienLoMando() {

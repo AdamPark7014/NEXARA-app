@@ -94,6 +94,8 @@ struct PlanesSupervision: Decodable {
     var rol: String?
     var puedeEnviar: Bool?
     var puedeCerrar: Bool?
+    /// `false`: lo puede mandar, pero nadie se lo espera (reporta a dirección). API vieja = nil.
+    var seEspera: Bool?
     var fecha: String?
     /// «17:00»: cuándo se le avisa a quien no ha mandado su plan.
     var horaPlan: String?

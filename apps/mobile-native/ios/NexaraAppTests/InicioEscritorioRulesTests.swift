@@ -50,6 +50,7 @@ final class InicioEscritorioRulesTests: XCTestCase {
             InicioEscritorioRules.asistencia(entradas: ["2026-12-25T16:00:00Z", nil, ""]),
             InicioEscritorioRules.Asistencia(presentes: 1, total: 3)
         )
+        XCTAssertEqual(InicioEscritorioRules.asistencia(entradas: ["x"], tarde: 8)?.etiqueta, "con entrada · 8 tarde")
         XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: nil), "")
         XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 1), "Una decisión te espera.")
         XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 4), "4 decisiones te esperan.")

@@ -621,8 +621,10 @@ describe('quién ve y hace qué', () => {
   it('dirección ve los planes de todos, los que faltan y puede programar', async () => {
     const { service } = armar();
     const antes = await service.listarPlanes({ id: 1 }, COMPANY, FECHA);
-    expect(antes).toMatchObject({ rol: 'supervisor', direccion: true, puedeEnviar: false });
+    expect(antes).toMatchObject({ rol: 'supervisor', direccion: true, puedeEnviar: false, seEspera: false });
     expect(antes.faltantes.map((f) => f.id)).toEqual([20]);
+    // El que sale en «faltan» es el mismo al que se le reclama.
+    expect(await service.listarPlanes({ id: 20 }, COMPANY, FECHA)).toMatchObject({ puedeEnviar: true, seEspera: true });
     const p = await service.enviarPlan({ id: 20 }, COMPANY, { fecha: FECHA, renglones: [{ id: 'r1', personaId: 30, actividad: 'Revisar equipo' }] });
     await expect(service.programarRenglon({ id: 1 }, COMPANY, p.id, 'r1')).resolves.toMatchObject({ yaExistia: false });
   });

@@ -96,10 +96,22 @@ object PrestamosRules {
         return CAMPO.format(if (falta < Duration.ofHours(1)) hoy.plusDays(1) else hoy)
     }
 
-    /** Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde. */
+    /**
+     * Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde, o la
+     * entrega de la actividad si es hoy más tarde (en la noche proponía regresar al día siguiente y apartaba la unidad de más).
+     */
     fun fechasSugeridas(fechaDeActividad: String?, ahora: Instant): Pair<String, String> =
         AsignarRules.fechasDeActividad(fechaDeActividad, ahora)?.let { (a, b) -> CAMPO.format(a) to CAMPO.format(b) }
-            ?: (salidaSugerida(ahora) to regresoSugerido(ahora))
+            ?: (salidaSugerida(ahora) to (entregaDeHoy(fechaDeActividad, ahora) ?: regresoSugerido(ahora)))
+
+    /** La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso. */
+    private fun entregaDeHoy(fecha: String?, ahora: Instant): String? {
+        val z = instante(fecha)?.atZone(ZONA) ?: return null
+        val hoy = ahora.atZone(ZONA)
+        if (z.toLocalDate() != hoy.toLocalDate() || z.hour < 18) return null
+        val fin = z.truncatedTo(ChronoUnit.HOURS).plusMinutes(if (z.minute == 0) 0 else if (z.minute <= 30) 30 else 60)
+        return CAMPO.format(fin).takeIf { !fin.isBefore(hoy.plusMinutes(60)) }
+    }
 
     /** Desde el regreso que tiene, o desde ahora si ya se pasó. */
     fun atajos(hasta: String?, ahora: Instant): List<Pair<String, String>> {

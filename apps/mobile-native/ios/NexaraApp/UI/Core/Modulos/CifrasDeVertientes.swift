@@ -37,7 +37,11 @@ enum CifrasDeVertientes {
             return p.resumen?.enRiesgo == true || salud == "RETRASADO" || salud == "EN_RIESGO"
         }.count
         // Sin fechas no se sabe si va en riesgo: «0 en riesgo» sonaba a que todo iba bien.
-        let sinFecha = activos.filter { $0.resumen?.salud == "SIN_PLAN" }.count
+        // A quien ve la ficha completa le llega INCOMPLETO en vez de SIN_PLAN: es la misma obra sin fecha.
+        let sinFecha = activos.filter { p in
+            let salud = p.resumen?.salud ?? ""
+            return salud == "SIN_PLAN" || (salud == "INCOMPLETO" && (p.endDate ?? "").isEmpty)
+        }.count
         let ultima = enRiesgo == 0 && sinFecha > 0 ? "\(sinFecha) sin fecha" : "\(enRiesgo) en riesgo"
         return Cifras(linea: "\(activos.count) en obra · \(porCerrar) por cerrar · \(ultima)")
     }

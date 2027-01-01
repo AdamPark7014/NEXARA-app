@@ -11,7 +11,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { asignarVehiculo, fetchEstatusVehiculos } from "@/lib/gastos-panel-api";
 import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import { solicitarVehiculo, type VehiculoPedible } from "@/lib/vehiculos-api";
-import { aCampoFecha, avisoDeApartado, comoPedible, conPunto, fechasDeActividad, momentoDe, regresoSugerido, salidaSugerida } from "@/lib/vehiculos-prestamos";
+import { aCampoFecha, avisoDeApartado, comoPedible, conPunto, fechasSugeridas, momentoDe } from "@/lib/vehiculos-prestamos";
 import s from "./vehiculos.module.css";
 
 const comoAnda = (v: VehiculoPedible) =>
@@ -49,7 +49,7 @@ export default function FormularioVehiculo({
   const flotilla = dada ?? deFlotilla.lista;
   const [vehicleId, setVehicleId] = useState(() => (inicial ? String(inicial) : ""));
   const [elegidas, setElegidas] = useState<ActividadElegida[]>([]);
-  const [fechas, setFechas] = useState(() => fechasDeActividad(actividad?.fecha) ?? { sale: salidaSugerida(), regresa: regresoSugerido() });
+  const [fechas, setFechas] = useState(() => fechasSugeridas(actividad?.fecha));
   const [tocoFechas, setTocoFechas] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export default function FormularioVehiculo({
   /** Una actividad de otro día mueve la salida y el regreso a ese día, mientras nadie los haya tocado. */
   const elegirActividad = (nuevas: ActividadElegida[]) => {
     setElegidas(nuevas);
-    if (!tocoFechas) setFechas(fechasDeActividad(nuevas[0]?.fecha) ?? { sale: salidaSugerida(), regresa: regresoSugerido() });
+    if (!tocoFechas) setFechas(fechasSugeridas(nuevas[0]?.fecha));
   };
   const cambiarFecha = (d: Partial<typeof fechas>) => {
     setTocoFechas(true);

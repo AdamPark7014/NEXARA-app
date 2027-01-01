@@ -175,6 +175,10 @@ class PrestamosRulesTest {
         assertEquals("2026-12-28T09:00" to "2026-12-28T18:00", PrestamosRules.fechasSugeridas("2026-12-28T20:00:00.000Z", ahora))
         assertEquals("2026-12-24T10:30" to "2026-12-24T18:00", PrestamosRules.fechasSugeridas("2026-12-24T20:00:00.000Z", ahora))
         assertEquals("2026-12-24T10:30" to "2026-12-24T18:00", PrestamosRules.fechasSugeridas(null, ahora))
+        // De noche, con la entrega hoy mismo, regresa hoy y no mañana a las seis.
+        val noche = Instant.parse("2026-12-25T02:10:00Z")
+        assertEquals("2026-12-24T20:30" to "2026-12-24T23:00", PrestamosRules.fechasSugeridas("2026-12-25T04:50:00.000Z", noche))
+        assertEquals("2026-12-25T18:00", PrestamosRules.fechasSugeridas("2026-12-25T02:30:00.000Z", noche).second)
     }
 
     @Test

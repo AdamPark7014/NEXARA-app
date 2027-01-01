@@ -7,6 +7,11 @@ const proyecto = (status: string, extra: { enRiesgo?: boolean; salud?: string; p
 });
 
 describe("cifrasDeProyectos", () => {
+  it("una ficha incompleta sin fecha de entrega también es obra sin fecha", () => {
+    const fila = { status: "ACTIVE", resumen: { salud: "INCOMPLETO" } };
+    expect(cifrasDeProyectos([fila, { ...fila, endDate: "2027-01-15" }]).sinFecha).toBe(1);
+  });
+
   it("cuenta en obra, por cerrar (90 % o más) y en riesgo, solo de los activos", () => {
     const c = cifrasDeProyectos([
       proyecto("ACTIVE"),

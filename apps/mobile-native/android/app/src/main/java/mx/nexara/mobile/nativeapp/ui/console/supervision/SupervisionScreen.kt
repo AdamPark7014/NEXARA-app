@@ -328,11 +328,12 @@ private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja
         } else if (mias.isEmpty() && !devuelto) {
             NxGrupo(titulo = "Tu plan") {
                 NxFila(
-                    principal = "Todavía no lo mandas",
+                    principal = if (datos.seEspera == false) "Sin plan para ese día" else "Todavía no lo mandas",
                     secundario = SupervisionRules.entregaDelPlan(
                         vm.diaPlan.collectAsState().value,
                         datos.horaPlan,
                         java.time.LocalDateTime.now(java.time.ZoneId.of("America/Mexico_City")),
+                        seEspera = datos.seEspera != false,
                     ),
                     separador = false,
                     maxLineasSecundario = 3,

@@ -88,7 +88,8 @@ object SupervisionRules {
     }.orEmpty()
 
     /** Qué hacer con el plan de [dia]: se manda el día hábil anterior antes de [horaPlan]; pasada esa hora ya no se dice «antes de». */
-    fun entregaDelPlan(dia: LocalDate?, horaPlan: String?, ahora: java.time.LocalDateTime): String {
+    fun entregaDelPlan(dia: LocalDate?, horaPlan: String?, ahora: java.time.LocalDateTime, seEspera: Boolean = true): String {
+        if (!seEspera) return "Agrega lo que se va a hacer ese día, si te sirve. No es obligatorio."
         val hora = horaDe(horaPlan)
         val tarde = yaVencio(dia, horaPlan, ahora)
         return when {

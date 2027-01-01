@@ -537,6 +537,8 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(conComida.last?.etiqueta, "En comida")
         XCTAssertEqual(AsistenciaEquipoListas.cifras(estados, enComida: nil).last?.etiqueta, "Ya salieron")
         XCTAssertTrue(AsistenciaEquipoListas.cifras([], enComida: 3).isEmpty)
+        let conTarde = AsistenciaEquipoListas.cifras(estados, tarde: 2, enComida: 1)
+        XCTAssertEqual(conTarde.map(\.etiqueta), ["Con entrada", "Sin entrada", "Tarde", "En comida"])
         XCTAssertNil(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 0))
         XCTAssertEqual(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 1), "1 persona checó fuera de sitio")
         XCTAssertEqual(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 9), "9 personas checaron fuera de sitio")

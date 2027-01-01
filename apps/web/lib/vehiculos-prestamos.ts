@@ -192,6 +192,23 @@ export function fechasDeActividad(fecha: string | null | undefined, ahora: Date 
   return { sale: `${dia}T09:00`, regresa: `${dia}T18:00` };
 }
 
+/**
+ * Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde, o la entrega
+ * de la actividad si es hoy más tarde (en la noche proponía regresar al día siguiente y apartaba la unidad de más).
+ */
+export function fechasSugeridas(fecha: string | null | undefined, ahora: Date = new Date()): { sale: string; regresa: string } {
+  return fechasDeActividad(fecha, ahora) ?? { sale: salidaSugerida(ahora), regresa: entregaDeHoy(fecha, ahora) ?? regresoSugerido(ahora) };
+}
+
+/** La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso. */
+function entregaDeHoy(fecha: string | null | undefined, ahora: Date): string | null {
+  const d = new Date(fecha ?? "");
+  if (Number.isNaN(d.getTime()) || d.toDateString() !== ahora.toDateString() || d.getHours() < 18) return null;
+  const media = 30 * 60_000;
+  const fin = new Date(Math.ceil(d.getTime() / media) * media);
+  return fin.getTime() >= ahora.getTime() + 2 * media ? aCampoFecha(fin) : null;
+}
+
 /** La flotilla como la ve quien asigna, en la misma forma en que la ve quien pide. */
 export const comoPedible = (v: FilaVehiculo): VehiculoPedible => ({
   id: v.id,

@@ -162,7 +162,11 @@ final class ModulosModelo: ObservableObject {
                   date: AttendanceClock.today(), companyWide: AsistenciasAccess.companyWide(user)
               ), !Task.isCancelled else { return }
         let yo = Int(user.id)
-        asistencia = InicioEscritorioRules.asistencia(entradas: equipo.filter { $0.userId != yo }.map { $0.latest("entrada")?.timestamp })
+        let demas = equipo.filter { $0.userId != yo }
+        asistencia = InicioEscritorioRules.asistencia(
+            entradas: demas.map { $0.latest("entrada")?.timestamp },
+            tarde: demas.filter { ($0.minutosTarde ?? 0) > 0 }.count
+        )
     }
 
     /// Cuántas decisiones esperan a esta persona; si no se pudo leer, se queda lo que ya había.

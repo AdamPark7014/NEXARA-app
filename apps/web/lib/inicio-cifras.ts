@@ -11,6 +11,7 @@ import type { DeQueEsActividad } from "@/lib/team-board-api";
 
 type ProyectoParaCifras = {
   status: string;
+  endDate?: string | null;
   resumen?: { enRiesgo?: boolean; salud?: string; avance?: { porcentaje?: number | null } } | null;
 };
 
@@ -23,7 +24,8 @@ export function cifrasDeProyectos(filas: readonly ProyectoParaCifras[]): CifrasP
     porCerrar: activos.filter((p) => (p.resumen?.avance?.porcentaje ?? 0) >= 90).length,
     enRiesgo: activos.filter((p) => p.resumen?.enRiesgo || p.resumen?.salud === "RETRASADO" || p.resumen?.salud === "EN_RIESGO").length,
     programados: filas.filter((p) => p.status === "PLANNED").length,
-    sinFecha: activos.filter((p) => p.resumen?.salud === "SIN_PLAN").length,
+    // A quien ve la ficha completa le llega INCOMPLETO en vez de SIN_PLAN: es la misma obra sin fecha.
+    sinFecha: activos.filter((p) => p.resumen?.salud === "SIN_PLAN" || (p.resumen?.salud === "INCOMPLETO" && !p.endDate)).length,
   };
 }
 

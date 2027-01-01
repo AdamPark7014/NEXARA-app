@@ -132,8 +132,10 @@ struct AsistenciasEquipoTab: View {
 
     @ViewBuilder
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
+        let tarde = rows.filter { ($0.member.minutosTarde ?? 0) > 0 }
+        let aLaVista = filtro == AsistenciaEquipoListas.conRetardo ? tarde : rows
         ActividadesTiraDeCifras(
-            items: AsistenciaEquipoListas.cifras(rows.map(\.estado), enComida: enComida),
+            items: AsistenciaEquipoListas.cifras(rows.map(\.estado), tarde: tarde.count, enComida: enComida),
             seleccion: filtro,
             pie: AsistenciaEquipoListas.pieDeCifras(
                 fueraDeSitio: rows.filter { AttendanceUx.fueraDeSitioDeFila($0.avisos.map(\.texto)) != nil }.count
@@ -145,7 +147,7 @@ struct AsistenciasEquipoTab: View {
                 filtro = filtro == clave ? nil : clave
             }
         }
-        let secciones = AsistenciaEquipoListas.secciones(filtro: filtro).filter { sec in rows.contains { $0.estado == sec.estado } }
+        let secciones = AsistenciaEquipoListas.secciones(filtro: filtro).filter { sec in aLaVista.contains { $0.estado == sec.estado } }
         if secciones.isEmpty {
             NxEmptyState(
                 title: filtro == AsistenciaEquipoListas.sinEntrada ? "Todos con entrada" : "Nadie por aquí",
@@ -156,7 +158,7 @@ struct AsistenciasEquipoTab: View {
             )
         }
         ForEach(secciones) { sec in
-            seccion(sec, rows.filter { $0.estado == sec.estado })
+            seccion(sec, aLaVista.filter { $0.estado == sec.estado })
         }
     }
 

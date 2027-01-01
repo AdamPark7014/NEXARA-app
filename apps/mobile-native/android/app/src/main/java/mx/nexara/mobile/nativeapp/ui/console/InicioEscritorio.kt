@@ -693,7 +693,7 @@ internal fun InicioDeEscritorio(
             add(ChipDeInicio("mi-jornada", valor, etiqueta, Icons.Outlined.Schedule, if (falta) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL) { onPestana(ConsoleRoutes.Attendance) })
         }
         asistencia.equipo?.let { a ->
-            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
+            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", a.etiqueta, Icons.Outlined.Schedule, if (a.tarde > 0) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->
             add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = datos.evidenciaUnica?.let { id -> onEvidencia?.let { abrir -> { abrir(id) } } } ?: aprobaciones?.let { m -> { onModulo(m) } } ?: if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
@@ -749,7 +749,7 @@ private fun asistenciaDeInicio(): AsistenciaDeInicio {
             if (modo.canManageTeam) launch {
                 val equipo = runCatching { repo.attendanceRange(from = hoy, to = hoy, scope = attendanceScopeParam(sesion)) }.getOrNull() ?: return@launch
                 val personas = mapPersonas(equipo.users.orEmpty(), hoy, sesion?.id).filter { it.userId != sesion?.id }
-                datos = datos.copy(equipo = InicioCifrasRules.deAsistencia(personas.map { it.entradaIso }))
+                datos = datos.copy(equipo = InicioCifrasRules.deAsistencia(personas.map { it.entradaIso }, personas.count { (it.minutosTarde ?: 0) > 0 }))
             }
             if (modo.canRegisterSelf) launch {
                 // Si algo no se pudo leer no se afirma nada.

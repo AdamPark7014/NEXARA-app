@@ -85,12 +85,15 @@ enum InicioEscritorioRules {
     struct Asistencia: Equatable {
         let presentes: Int
         let total: Int
+        var tarde: Int = 0
+        /// «con entrada» · «con entrada · 8 tarde».
+        var etiqueta: String { tarde > 0 ? "con entrada · \(tarde) tarde" : "con entrada" }
     }
 
     /// Presentes = quien ya checó entrada hoy; sin equipo no hay dato.
-    static func asistencia(entradas: [String?]) -> Asistencia? {
+    static func asistencia(entradas: [String?], tarde: Int = 0) -> Asistencia? {
         guard !entradas.isEmpty else { return nil }
-        return Asistencia(presentes: entradas.filter { !($0 ?? "").isEmpty }.count, total: entradas.count)
+        return Asistencia(presentes: entradas.filter { !($0 ?? "").isEmpty }.count, total: entradas.count, tarde: tarde)
     }
 
     /// Lo propio en el saludo: «Registrar tu entrada», «05:25 tu entrada» o «05:25 a 14:00 tu jornada». Las horas ya vienen cortas.
@@ -512,7 +515,7 @@ struct InicioEscritorioView<Resumen: View>: View {
                 chip("mi-jornada", mia.valor, mia.etiqueta, icono: "clock", color: mia.falta ? NxColors.warningText : NxColors.brandText, abrir: onAsistencia)
             }
             if let a = modelo.asistencia {
-                chip("asistencia", "\(a.presentes) / \(a.total)", "con entrada", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
+                chip("asistencia", "\(a.presentes) / \(a.total)", a.etiqueta, icono: "clock", color: a.tarde > 0 ? NxColors.warningText : NxColors.brandText, abrir: tieneAsistencia ? onAsistencia : nil)
             }
             if modelo.evidenciasPorRevisar > 0 {
                 chip("revisar", "\(modelo.evidenciasPorRevisar)", modelo.evidenciasPorRevisar == 1 ? "evidencia por revisar" : "evidencias por revisar", icono: "eye", abrir: modelo.evidenciaUnica.map { id in { onOpenActivity(id) } } ?? onOpenAprobaciones ?? (tieneActividades ? onActividades : nil))

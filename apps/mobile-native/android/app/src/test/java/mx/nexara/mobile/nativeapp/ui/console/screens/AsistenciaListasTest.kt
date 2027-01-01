@@ -48,6 +48,11 @@ class AsistenciaListasTest {
         assertEquals("En comida", conComida.last().etiqueta)
         assertEquals("Ya salieron", AsistenciaEquipoListas.cifras(equipo, enComida = null).last().etiqueta)
         assertTrue(AsistenciaEquipoListas.cifras(emptyList(), enComida = 3).isEmpty())
+        // Quien llegó tarde se cuenta y se puede ver aparte; sin retardos la cifra no sale.
+        val conTarde = equipo + persona(AttendanceEstado.PRESENTE).copy(minutosTarde = 25)
+        assertEquals(listOf("Con entrada", "Sin entrada", "Tarde", "En comida"), AsistenciaEquipoListas.cifras(conTarde, enComida = 1).map { it.etiqueta })
+        assertEquals(1, AsistenciaEquipoListas.conFiltro(conTarde, AsistenciaEquipoListas.TARDE).size)
+        assertEquals(conTarde.size, AsistenciaEquipoListas.conFiltro(conTarde, null).size)
         assertEquals(listOf(Seccion.SIN_ENTRADA), AsistenciaEquipoListas.secciones(AsistenciaEquipoListas.SIN_ENTRADA))
         assertEquals(Seccion.SIN_ENTRADA, AsistenciaEquipoListas.secciones(null).first())
     }

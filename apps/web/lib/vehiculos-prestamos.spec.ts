@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilaVehiculo } from "@/lib/gastos-panel-api";
 import type { AsignacionHistorial, FotoChecklist } from "@/lib/vehiculos-api";
-import { avisoDeApartado, atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, ordenarVehiculos, pedidaPorOtro, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
+import { avisoDeApartado, atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, fechasSugeridas, ordenarVehiculos, pedidaPorOtro, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
 
 const fila = (o: Partial<FilaVehiculo> = {}): FilaVehiculo => ({
   id: 1, nombre: "Camioneta 1", placas: "TXB-07-15", modelo: "Toyota Hilux", estado: "DISPONIBLE", conQuien: null, destino: null, destinoNombre: null,
@@ -53,6 +53,10 @@ describe("vehículos: fechas", () => {
   it("sugiere un regreso que todavía no pasa", () => {
     expect(regresoSugerido(new Date(2026, 11, 16, 9, 0))).toBe("2026-12-16T18:00");
     expect(regresoSugerido(new Date(2026, 11, 16, 17, 30))).toBe("2026-12-17T18:00");
+    const noche = new Date(2026, 11, 16, 20, 10);
+    expect(fechasSugeridas(new Date(2026, 11, 16, 22, 50).toISOString(), noche)).toEqual({ sale: "2026-12-16T20:30", regresa: "2026-12-16T23:00" });
+    expect(fechasSugeridas(new Date(2026, 11, 16, 20, 30).toISOString(), noche).regresa).toBe("2026-12-17T18:00");
+    expect(fechasSugeridas(new Date(2026, 11, 16, 14, 0).toISOString(), new Date(2026, 11, 16, 9, 0)).regresa).toBe("2026-12-16T18:00");
   });
 
   it("los atajos parten del regreso acordado, o de ahora si ya se pasó", () => {

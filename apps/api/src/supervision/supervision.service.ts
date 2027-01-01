@@ -454,7 +454,10 @@ export class SupervisionService {
         .filter((r) => !r.actividadCreadaId && r.choque && (!r.choque.resuelto || r.choque.decidio) && r.choque.deciden.some((d) => d.id === actor.id))
         .map((r) => ({ planId: p.id, autor: p.autor?.nombre ?? '', renglon: r })),
     );
-    const comun = { fecha: fechaIso, horaPlan, horaCierre, puedeEnviar, porDecidir, direccion };
+    // Quien reporta a dirección puede mandar plan, pero nadie se lo espera: reclamárselo contradecía la lista de «Faltan por mandar».
+    const jefe = users.find((u) => u.id === actor.managerId);
+    const seEspera = puedeEnviar && Boolean(jefe && this.coordinadoresDe(jefe, users).some((u) => u.id === actor.id));
+    const comun = { fecha: fechaIso, horaPlan, horaCierre, puedeEnviar, seEspera, porDecidir, direccion };
 
     if (esSupervisor) {
       const enviados = new Set(recibidos.map((p) => p.autorId));

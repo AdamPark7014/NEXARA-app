@@ -32,6 +32,9 @@ class InicioCifrasRulesTest {
             ),
         )!!
         assertEquals(InicioCifrasRules.Proyectos(enObra = 4, porCerrar = 1, enRiesgo = 2, programados = 1), c)
+        // A quien ve la ficha completa le llega INCOMPLETO: sin fecha de entrega es la misma obra sin fecha.
+        val fichas = listOf(proyecto("ACTIVE", salud = "INCOMPLETO"), proyecto("ACTIVE", salud = "INCOMPLETO").copy(endDate = "2027-01-15"))
+        assertEquals(1, InicioCifrasRules.deProyectos(fichas)!!.sinFecha)
         val sinPlan = InicioCifrasRules.deProyectos(listOf(proyecto("ACTIVE", salud = "SIN_PLAN")))
         assertEquals(
             InicioCifrasRules.Cifra(1, "sin fecha", InicioCifrasRules.Tono.ALERTA),
@@ -117,6 +120,8 @@ class InicioCifrasRulesTest {
     fun asistenciaYFraseComoLaWeb() {
         val a = InicioCifrasRules.deAsistencia(listOf("2026-12-16T14:00:00Z", null))
         assertEquals(InicioCifrasRules.Asistencia(presentes = 1, total = 2), a)
+        assertEquals("con entrada", a!!.etiqueta)
+        assertEquals("con entrada · 8 tarde", InicioCifrasRules.deAsistencia(listOf("x"), tarde = 8)!!.etiqueta)
         assertEquals("Nada por aprobar.", InicioCifrasRules.fraseDelDia(0))
         assertEquals("Una decisión te espera.", InicioCifrasRules.fraseDelDia(1))
         assertEquals("3 decisiones te esperan.", InicioCifrasRules.fraseDelDia(3))

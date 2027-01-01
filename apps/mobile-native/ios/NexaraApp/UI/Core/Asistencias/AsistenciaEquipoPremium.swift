@@ -11,6 +11,7 @@ import SwiftUI
 enum AsistenciaEquipoListas {
     static let conEntrada = "con"
     static let sinEntrada = "sin"
+    static let conRetardo = "tarde"
     static let enComida = "comida"
     static let salieron = "salieron"
 
@@ -48,18 +49,20 @@ enum AsistenciaEquipoListas {
         return lejos == 1 ? "1 persona checó fuera de sitio" : "\(lejos) personas checaron fuera de sitio"
     }
 
-    /// Tres cifras. La tercera es «en comida» si se sabe (solo hoy); si no, cuántos ya salieron.
-    static func cifras(_ estados: [AttendanceEstado], enComida comiendo: Int?) -> [NxMetric] {
+    /// Con entrada, sin entrada, cuántos llegaron tarde (solo si hubo) y «en comida» si se sabe (solo hoy); si no, cuántos ya salieron.
+    static func cifras(_ estados: [AttendanceEstado], tarde: Int = 0, enComida comiendo: Int?) -> [NxMetric] {
         guard !estados.isEmpty else { return [] }
         let con = estados.filter { $0 != .ausente && $0 != .justificada }.count
         let sin = estados.filter { $0 == .ausente }.count
         let tercera = comiendo.map { NxMetric(clave: enComida, etiqueta: "En comida", valor: "\($0)") }
             ?? NxMetric(clave: salieron, etiqueta: "Ya salieron", valor: "\(estados.filter { $0 == .completo }.count)")
-        return [
+        var cifras = [
             NxMetric(clave: conEntrada, etiqueta: "Con entrada", valor: "\(con)"),
             NxMetric(clave: sinEntrada, etiqueta: "Sin entrada", valor: "\(sin)", color: sin > 0 ? NxColors.dangerText : nil),
-            tercera,
         ]
+        if tarde > 0 { cifras.append(NxMetric(clave: conRetardo, etiqueta: "Tarde", valor: "\(tarde)", color: NxColors.warningText)) }
+        cifras.append(tercera)
+        return cifras
     }
 }
 
