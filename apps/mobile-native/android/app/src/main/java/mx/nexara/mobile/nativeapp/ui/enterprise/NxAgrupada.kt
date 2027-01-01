@@ -106,7 +106,8 @@ private val AnchoDeParejas = 760.dp
 /**
  * Las filas de un grupo: una debajo de otra en el teléfono y de dos en dos en la tableta acostada, donde una sola columna dejaba
  * medio renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha.
- * [abierta]: su detalle ([debajo]) sale debajo del renglón, en su misma columna; las filas no cambian de lugar al abrir una.
+ * [abierta]: su detalle ([debajo]) sale debajo del renglón, en su misma columna, y la columna de junto sigue de corrido: amarradas
+ * por renglón, abrir a una persona dejaba a su lado un hueco en blanco del alto del detalle.
  */
 @Composable
 fun <T> NxParejas(
@@ -121,7 +122,26 @@ fun <T> NxParejas(
         Column(Modifier.fillMaxWidth()) {
             // En pareja, la abierta y su detalle llevan el mismo fondo: así se sabe de cuál de las dos es.
             val hundido = NxTheme.colors.sunken
-            items.chunked(porRenglon).forEachIndexed { i, juntos ->
+            if (porRenglon == 2 && items.any(abierta)) {
+                val raya = NxColors.BorderSubtle
+                Row(
+                    Modifier.fillMaxWidth().drawBehind {
+                        drawLine(raya, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
+                    },
+                ) {
+                    (0..1).forEach { lado ->
+                        Column(Modifier.weight(1f)) {
+                            items.filterIndexed { i, _ -> i % 2 == lado }.forEachIndexed { i, item ->
+                                if (i > 0) separador()
+                                Column(Modifier.fillMaxWidth().then(if (abierta(item)) Modifier.background(hundido) else Modifier)) {
+                                    fila(item)
+                                    if (abierta(item)) debajo(item)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else items.chunked(porRenglon).forEachIndexed { i, juntos ->
                 if (i > 0) separador()
                 if (porRenglon == 1) {
                     fila(juntos.first())
@@ -134,12 +154,7 @@ fun <T> NxParejas(
                             if (juntos.size > 1) drawLine(raya, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
                         },
                     ) {
-                        juntos.forEach {
-                            Column(Modifier.weight(1f).then(if (abierta(it)) Modifier.background(hundido) else Modifier)) {
-                                fila(it)
-                                if (abierta(it)) debajo(it)
-                            }
-                        }
+                        juntos.forEach { Column(Modifier.weight(1f)) { fila(it) } }
                         if (juntos.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }

@@ -151,7 +151,8 @@ struct NxAgrupadaDivisor: View {
 
 /// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
 /// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
-/// `abierta`: su detalle (`debajo`) sale debajo del renglón, en su misma columna; las filas no cambian de lugar al abrir una.
+/// `abierta`: su detalle (`debajo`) sale debajo del renglón, en su misma columna, y la columna de junto sigue de corrido: amarradas por
+/// renglón, abrir a una persona dejaba a su lado un hueco en blanco del alto del detalle.
 struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
     let items: [Item]
     let abierta: Item.ID?
@@ -184,8 +185,38 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
         }
     }
 
+    @ViewBuilder
     var body: some View {
         let juntos = ancho != nil && items.count > 1
+        if juntos, let abierta, items.contains(where: { $0.id == abierta }) {
+            HStack(alignment: .top, spacing: 0) {
+                columna(0)
+                columna(1)
+            }
+            .overlay { raya }
+        } else {
+            enRenglones(juntos)
+        }
+    }
+
+    /// Los de un lado, uno tras otro: cada columna corre por su cuenta mientras hay un detalle abierto.
+    private func columna(_ lado: Int) -> some View {
+        let suyos = items.enumerated().filter { $0.offset % 2 == lado }.map(\.element)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(suyos.enumerated()), id: \.element.id) { indice, item in
+                if indice > 0 { NxAgrupadaDivisor() }
+                celda(item)
+                    .id(item.id)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var raya: some View {
+        Rectangle().fill(NxColors.border).frame(width: 1).allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private func enRenglones(_ juntos: Bool) -> some View {
         ForEach(Array(renglones.enumerated()), id: \.element.id) { indice, renglon in
             if indice > 0 { NxAgrupadaDivisor() }
             if juntos {
@@ -201,7 +232,7 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
                 // Una raya entre las dos columnas: sin ella dos solicitudes con botones parecían una sola.
                 .overlay {
                     if renglon.segundo != nil {
-                        Rectangle().fill(NxColors.border).frame(width: 1).allowsHitTesting(false).accessibilityHidden(true)
+                        raya
                     }
                 }
             } else {
