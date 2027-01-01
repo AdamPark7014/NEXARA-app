@@ -106,6 +106,35 @@ describe("ficha de cotización v2", () => {
     expect(screen.queryByText(/Meta de la empresa/)).not.toBeInTheDocument();
   });
 
+  it("sin destino, «Enviar» pregunta para qué es con su cliente puesto y sigue con el correo", async () => {
+    let falta = true;
+    const mandados: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(entrada);
+        if (url.includes("cotizaciones/7/destino")) {
+          mandados.push(JSON.parse(String(init?.body)));
+          falta = false;
+          return json({ id: 7, destino: "OPERATIVO", clienteFinalId: 3 });
+        }
+        if (url.includes("cotizaciones/core/7")) return json({ ...BASE, seccion: "OPERATIVO", faltaDestino: falta });
+        if (url.includes("expediente")) return json({ entradas: [], total: 0, puedeNota: true });
+        if (url.includes("opciones")) return json({ proyectos: [{ id: 2, titulo: "Red de datos", cliente: "Clínica Santa Elena", terminado: false }], clientesFinales: [], clientes: [], tipos: [] });
+        return json({ message: "no esperado" }, 404);
+      }),
+    );
+    render(<CotizacionDetallePage />);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Enviar al cliente" }))[0]!);
+    const pregunta = await screen.findByRole("dialog", { name: "Antes de enviarla, ¿para qué es?" });
+    await waitFor(() => expect(within(pregunta).getByRole("combobox")).toHaveDisplayValue("Clínica Santa Elena"));
+    await userEvent.click(within(pregunta).getByRole("button", { name: "Seguir" }));
+    const correo = await screen.findByRole("dialog", { name: "Enviar por correo" });
+    expect(within(correo).getByRole("button", { name: "Enviar" })).toBeEnabled();
+    expect(mandados).toEqual([expect.objectContaining({ destino: "OPERATIVO", suCliente: true })]);
+    expect(empujar).not.toHaveBeenCalled();
+  });
+
   it("borrador al que le falta el cliente: lo siguiente es editar y se dice qué falta", async () => {
     servidor({ ...BASE, clientName: "", salesClientId: null });
     render(<CotizacionDetallePage />);

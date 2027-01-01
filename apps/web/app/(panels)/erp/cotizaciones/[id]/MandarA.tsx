@@ -20,7 +20,7 @@ const llano = (x: string) => x.normalize("NFD").replace(/\p{M}+/gu, "").toLowerC
  * «Mandar a…»: Cotizaciones es solo para borradores. Al mandarla, la cotización sale de la lista y queda
  * dentro de su proyecto, de su cliente de servicio o de su cliente final.
  */
-export default function MandarA({ id, folio, inicial, cliente, onCerrar, onMandada }: { id: number; folio: string; /** Su sección: de ahí sale el destino ya elegido. */ inicial?: string | null; /** Cómo se llama su cliente: si está en la lista, va elegido. */ cliente?: Array<string | null | undefined>; onCerrar: () => void; onMandada: (ruta: string) => void }) {
+export default function MandarA({ id, folio, inicial, cliente, paraEnviar = false, onCerrar, onMandada }: { id: number; folio: string; /** Su sección: de ahí sale el destino ya elegido. */ inicial?: string | null; /** Cómo se llama su cliente: si está en la lista, va elegido. */ cliente?: Array<string | null | undefined>; /** Es el paso antes de enviarla por correo. */ paraEnviar?: boolean; onCerrar: () => void; onMandada: (ruta: string) => void }) {
   const { token } = useUser();
   const [destino, setDestino] = useState<DestinoCotizacion>(DESTINOS.find((d) => d === inicial) ?? "PROYECTO");
   /** undefined: todavía no toca la lista. */
@@ -49,11 +49,11 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
   const nombres = (cliente ?? []).map((n) => llano(n ?? "")).filter(Boolean);
   const iguales = destino === "PROYECTO" ? [] : dados.filter((o) => nombres.includes(llano(o.texto)));
   const propio = (cliente ?? []).map((n) => n?.trim()).find(Boolean);
-  // Ya se le lleva un proyecto o servicio: no es nuevo, y puede que vaya ahí. Se ofrece, pero lo decide la persona.
+  // Ya se le lleva un proyecto o servicio: no es nuevo, pero va elegido igual: «Cliente final» ya lo dijo su sección o la persona.
   const conocido = [...(opciones?.proyectos ?? []).map((p) => p.cliente), ...(servicios?.clientes ?? []).map((c) => c.nombre)].some((n) => nombres.includes(llano(n ?? "")));
   const suyo = destino === "OPERATIVO" && opciones && servicios !== undefined && propio && !iguales.length ? { id: SU_CLIENTE, texto: conocido ? propio : `${propio} (nuevo)` } : null;
   const lista = suyo ? [suyo, ...dados] : dados;
-  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : (suyo && !conocido ? suyo.id : null);
+  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : (suyo?.id ?? null);
 
   const rotulo = destino === "PROYECTO" ? "Proyecto" : destino === "OPERATIVO" ? "Cliente final" : "Cliente de servicio";
 
@@ -81,7 +81,7 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
 
   return (
     <Dialogo
-      titulo="Mandar la cotización"
+      titulo={paraEnviar ? "Antes de enviarla, ¿para qué es?" : "Mandar la cotización"}
       onCerrar={onCerrar}
       ocupado={ocupado}
       pie={
@@ -90,7 +90,7 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
             Cancelar
           </Button>
           <Button variant="primary" loading={ocupado} disabled={eleccion === null || ocupado} onClick={() => void mandar()}>
-            Mandar
+            {paraEnviar ? "Seguir" : "Mandar"}
           </Button>
         </>
       }

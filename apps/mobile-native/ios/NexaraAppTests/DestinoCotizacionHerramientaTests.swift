@@ -47,9 +47,9 @@ final class DestinoCotizacionHerramientaTests: XCTestCase {
         XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: sinLista, cliente: ["Plaza Norte"]))
     }
 
-    func testSiYaEsClienteDeUnProyectoSeOfreceSinElegirlo() {
+    func testSiYaEsClienteDeUnProyectoVaElegidoSinDecirNuevo() {
         let o = OpcionesDestino(clientesFinales: [OpcionDestino(id: 8, nombre: "Hotel Sol")], clientesDeProyecto: ["Colegio  Montebéllo"])
-        XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: o, cliente: ["Colegio Montebello"]))
+        XCTAssertEqual(DestinoGastoRules.propio(.operativo, opciones: o, cliente: ["Colegio Montebello"]), OpcionDestino(id: DestinoGastoRules.suCliente, nombre: "Colegio Montebello"))
         XCTAssertEqual(DestinoGastoRules.conSuCliente(o, cliente: ["Colegio Montebello"])?.map { $0.nombre }, ["Colegio Montebello", "Hotel Sol"])
         XCTAssertEqual(DestinoGastoRules.conSuCliente(o, cliente: ["hotel sol"]), o.clientesFinales)
         XCTAssertEqual(DestinoGastoRules.conSuCliente(o, cliente: []), o.clientesFinales)

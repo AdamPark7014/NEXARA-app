@@ -74,7 +74,7 @@ import {
   totalesDePartidas,
   type DocumentoCotizacion,
 } from "@/lib/cotizacion-documento";
-import { folioAlEnviar } from "@/lib/cotizacion-folio";
+import { folioAlEnviar, folioCorto } from "@/lib/cotizacion-folio";
 import { adoptarValores, sonLosDeSiempre } from "@/lib/cotizacion-valores";
 import { esSeccionPropuesta, type SeccionPropuesta } from "@/lib/vista-previa-vivo";
 import { conCondicionesSugeridas, type SeccionesOpcionales } from "@/lib/cotizacion-personalizacion";
@@ -92,6 +92,7 @@ import SeccionAlcance from "./SeccionAlcance";
 import SeccionPlanos from "./SeccionPlanos";
 import SeccionCotizacion from "./SeccionCotizacion";
 import VistaPrevia from "./VistaPrevia";
+import MandarA from "../[id]/MandarA";
 import DialogoEnvio from "./DialogoEnvio";
 import YaLaEnvie from "./YaLaEnvie";
 import ComoTermino from "./ComoTermino";
@@ -321,7 +322,7 @@ export default function EditorCotizacion({
    * medio, esa versión vieja es justo la que hace que la API avise del choque.
    */
   const recargar = useCallback(async (opciones?: { adoptarVersion?: boolean }) => {
-    if (!token || !idRef.current) return;
+    if (!token || !idRef.current) return false;
     try {
       const d = await obtenerCotizacion(token, idRef.current);
       setDetalle(d);
@@ -329,8 +330,10 @@ export default function EditorCotizacion({
       if (d.sentAt || d.revision > 1) {
         setVersiones(await versionesDeCotizacion(token, idRef.current).catch(() => []));
       }
+      return true;
     } catch {
       // El guardado ya pasó; si la recarga falla, la siguiente lo intenta otra vez.
+      return false;
     }
   }, [token]);
 
@@ -675,6 +678,8 @@ export default function EditorCotizacion({
   const listasCaidas = editable && (cargaPlantillas.noCargo || cargaPaquetes.noCargo);
   const version = `${Math.max(1, (detalle?.revision ?? 1) + (detalle?.sentAt && detalle.estado === "BORRADOR" ? 1 : 0))}.0`;
   const faltasEnvio = faltaParaEnviar(doc, { faltaDestino: detalle?.faltaDestino });
+  // Si el destino es lo único que falta, se pregunta antes del correo en vez de dejar «Enviar» apagado.
+  const preguntaDestino = Boolean(detalle?.faltaDestino) && faltaParaEnviar(doc).length === 0;
 
   const siglasUsuario = useMemo(() => {
     if (!detalle || !user) return undefined;
@@ -1158,7 +1163,23 @@ export default function EditorCotizacion({
         </div>
       </div>
 
-      {envio && detalle ? (
+      {envio && detalle && preguntaDestino ? (
+        <MandarA
+          id={detalle.id}
+          folio={folioCorto(detalle.folio)}
+          inicial={detalle.seccion}
+          cliente={[detalle.clientCompany, detalle.clientName]}
+          paraEnviar
+          onCerrar={() => setEnvio(false)}
+          onMandada={() => {
+            // Si la relectura falla se cierra: el correo se vuelve a abrir con el destino ya puesto.
+            void recargar({ adoptarVersion: true }).then((leida) => {
+              if (!leida) setEnvio(false);
+            });
+          }}
+        />
+      ) : null}
+      {envio && detalle && !preguntaDestino ? (
         <DialogoEnvio
           detalle={detalle}
           cliente={doc.clientName}

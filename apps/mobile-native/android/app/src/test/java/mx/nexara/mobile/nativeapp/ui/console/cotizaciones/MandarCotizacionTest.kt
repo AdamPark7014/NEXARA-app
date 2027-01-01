@@ -81,10 +81,10 @@ class MandarCotizacionTest {
     }
 
     @Test
-    fun `si ya es cliente de un proyecto no dice nuevo ni va elegido pero se ofrece`() {
+    fun `si ya es cliente de un proyecto va elegido sin decir nuevo`() {
         val cliente = listOf("Colegio Montebello", null)
         val o = OpcionesMandarA(clientesDeProyecto = listOf("Colegio  Montebéllo"), clientesFinales = listOf(8L to "Hotel Sol"))
-        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, cliente))
+        assertEquals(DestinoCotizacionRules.SU_CLIENTE to "Colegio Montebello", DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, cliente))
         assertEquals(
             listOf(DestinoCotizacionRules.SU_CLIENTE to "Colegio Montebello", 8L to "Hotel Sol"),
             DestinoCotizacionRules.conSuCliente(o, cliente)?.clientesFinales,

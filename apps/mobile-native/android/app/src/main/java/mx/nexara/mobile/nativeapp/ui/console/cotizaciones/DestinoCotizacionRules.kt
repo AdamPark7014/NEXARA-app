@@ -66,8 +66,8 @@ object DestinoCotizacionRules {
         val lista = opciones.de(destino) ?: return null
         val iguales = lista.filter { llano(it.second) in nombres }
         if (iguales.isNotEmpty() || destino != DestinoCotizacion.OPERATIVO) return iguales.singleOrNull()
-        // Ya se le lleva un proyecto o servicio: puede que vaya ahí, así que lo decide la persona (`conSuCliente`).
-        return if (conocido(opciones, nombres)) null else suyo(opciones, cliente)
+        // También si ya se le lleva un proyecto o servicio: «Cliente final» ya lo dijo su sección o la persona.
+        return suyo(opciones, cliente)
     }
 
     /** La lista para elegir, con el propio cliente de la cotización hasta arriba si no está entre los clientes finales. */

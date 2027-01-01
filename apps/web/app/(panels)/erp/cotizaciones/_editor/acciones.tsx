@@ -201,7 +201,24 @@ export function useAccionesDeCotizacion({
           }}
         />
       ) : null}
-      {dialogo === "enviar" ? (
+      {/* Sin destino la API no la deja salir: se pregunta aquí mismo y se sigue con el correo. */}
+      {dialogo === "enviar" && detalle.faltaDestino ? (
+        <MandarA
+          id={id}
+          folio={folioCorto(detalle.folio)}
+          inicial={detalle.seccion}
+          cliente={[detalle.clientCompany, detalle.clientName]}
+          paraEnviar
+          onCerrar={cerrar}
+          onMandada={() =>
+            void recargar().catch((e) => {
+              cerrar();
+              setError(formatApiError(e, "Ya quedó en su destino, pero no se pudo volver a leer la cotización"));
+            })
+          }
+        />
+      ) : null}
+      {dialogo === "enviar" && !detalle.faltaDestino ? (
         <DialogoEnvio
           detalle={detalle}
           cliente={detalle.clientName ?? ""}

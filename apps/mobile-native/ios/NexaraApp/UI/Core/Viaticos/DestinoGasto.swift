@@ -140,8 +140,8 @@ enum DestinoGastoRules {
         let nombres = cliente.map(llano).filter { !$0.isEmpty }
         let iguales = (destino == .servicio ? opciones.clientes : opciones.clientesFinales).filter { nombres.contains(llano($0.nombre)) }
         if !iguales.isEmpty || destino != .operativo || opciones.fallo(destino) { return iguales.count == 1 ? iguales.first : nil }
-        // Ya se le lleva un proyecto o servicio: puede que vaya ahí, así que lo decide la persona (`conSuCliente`).
-        return conocido(opciones, nombres) ? nil : suyo(opciones, cliente)
+        // También si ya se le lleva un proyecto o servicio: «Cliente final» ya lo dijo su sección o la persona.
+        return suyo(opciones, cliente)
     }
 
     /// Los clientes finales para elegir, con el propio cliente de la cotización hasta arriba si no está entre ellos.

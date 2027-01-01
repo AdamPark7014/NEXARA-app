@@ -41,9 +41,9 @@ describe("Mandar a…", () => {
     expect(api.mandar).toHaveBeenCalledWith("jwt", 5, expect.objectContaining({ destino: "OPERATIVO", clienteFinalId: null, suCliente: true }));
   });
 
-  it("si ya es cliente de un proyecto no dice nuevo ni va elegido, pero se puede elegir", async () => {
+  it("si ya es cliente de un proyecto va elegido y no dice nuevo", async () => {
     abrir("clinica santa elena");
-    await userEvent.selectOptions(await screen.findByRole("combobox"), await screen.findByRole("option", { name: "clinica santa elena" }));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveDisplayValue("clinica santa elena"));
     await userEvent.click(screen.getByRole("button", { name: "Mandar" }));
     expect(api.mandar).toHaveBeenCalledWith("jwt", 5, expect.objectContaining({ suCliente: true }));
     expect(screen.queryByRole("option", { name: /nuevo/ })).toBeNull();
