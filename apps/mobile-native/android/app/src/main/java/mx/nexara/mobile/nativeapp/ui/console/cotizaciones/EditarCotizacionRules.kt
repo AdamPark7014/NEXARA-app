@@ -115,7 +115,7 @@ object EditarCotizacionRules {
     fun mensajeInicial(d: CotizacionDetalleDto): String {
         val saludo = texto(d.clientName)?.let { "Buen día, $it:" } ?: "Buen día:"
         val sobre = texto(d.projectName)?.let { " para «$it»" }.orEmpty()
-        return "$saludo\n\nLe compartimos nuestra propuesta técnica$sobre. Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
+        return "$saludo\n\nLe compartimos nuestra cotización$sobre. Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
     }
 
     data class Copias(val validas: List<String>, val invalidas: List<String>)

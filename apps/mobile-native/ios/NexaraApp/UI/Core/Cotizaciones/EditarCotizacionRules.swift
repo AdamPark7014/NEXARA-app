@@ -155,7 +155,7 @@ enum EditarCotizacionRules {
     static func mensajeInicial(_ d: CotizacionDetalle) -> String {
         let saludo = texto(d.clientName).map { "Buen día, \($0):" } ?? "Buen día:"
         let sobre = texto(d.projectName).map { " para «\($0)»" } ?? ""
-        return "\(saludo)\n\nLe compartimos nuestra propuesta técnica\(sobre). Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
+        return "\(saludo)\n\nLe compartimos nuestra cotización\(sobre). Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
     }
 
     /// Correos separados por coma, punto y coma o espacio.

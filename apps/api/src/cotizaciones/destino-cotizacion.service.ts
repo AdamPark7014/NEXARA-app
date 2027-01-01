@@ -20,15 +20,18 @@ export class DestinoCotizacionService {
   ) {}
 
   /** Manda la cotización a su proyecto, cliente de servicio o cliente final; con `destino: null` la regresa. */
-  async mandar(actor: Actor & { id: number }, companyId: number | null, id: number, cuerpo: DestinoEntrada) {
+  async mandar(actor: Actor & { id: number }, companyId: number | null, id: number, cuerpo: DestinoEntrada & { suCliente?: unknown }) {
     const company = requireCompanyId(companyId);
-    const r = limpiarDestino(cuerpo ?? {});
-    if ('error' in r) throw new BadRequestException(r.error);
+    const suCliente = cuerpo?.suCliente === true && String(cuerpo.destino ?? '').toUpperCase() === 'OPERATIVO' && !cuerpo.clienteFinalId;
+    let r = limpiarDestino(cuerpo ?? {});
+    if ('error' in r && !suCliente) throw new BadRequestException(r.error);
     const cot = await this.prisma.cotizacion.findFirst({
       where: { id, companyId: company, deletedAt: null, AND: [whereCotizacionesVisibles(actor)] },
-      select: { id: true },
+      select: { id: true, salesClientId: true, clientCompany: true, clientName: true, clientPhone: true, clientEmail: true },
     });
     if (!cot) throw new NotFoundException('Cotización no encontrada');
+    if (suCliente) r = limpiarDestino({ destino: 'OPERATIVO', clienteFinalId: await this.suClienteFinal(company, cot, actor.id) });
+    if ('error' in r) throw new BadRequestException(r.error);
     const d = r.datos;
     let a: string | null = null;
     if (d.proyectoId) {
@@ -57,7 +60,39 @@ export class DestinoCotizacionService {
       data: { ...d, ...(d.destino ? { area: null } : {}), destinoAt: d.destino ? new Date() : null, destinoPorId: d.destino ? actor.id : null },
     });
     if (d.destino) await this.actividad?.moverConSuCotizacion(id).catch(() => 0);
-    return { id, destino: d.destino, a };
+    return { id, destino: d.destino, a, clienteFinalId: d.clienteFinalId };
+  }
+
+  /** El cliente final de la propia cotización: el que ya salió de su cliente o se llama igual; si no hay, se da de alta. */
+  private async suClienteFinal(
+    companyId: number,
+    cot: { salesClientId: number | null; clientCompany: string | null; clientName: string | null; clientPhone: string | null; clientEmail: string | null },
+    actorId: number,
+  ): Promise<number | null> {
+    const empresa = cot.clientCompany?.trim() || null;
+    const persona = cot.clientName?.trim() || null;
+    const nombre = (empresa ?? persona)?.slice(0, 200);
+    if (!nombre) return null;
+    const ya = await this.prisma.clienteFinal.findFirst({
+      where: { companyId, OR: [...(cot.salesClientId ? [{ origenSalesClientId: cot.salesClientId }] : []), { nombre: { equals: nombre, mode: 'insensitive' as const } }] },
+      orderBy: [{ archivadoAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+      select: { id: true, archivadoAt: true },
+    });
+    if (ya?.archivadoAt) await this.prisma.clienteFinal.update({ where: { id: ya.id }, data: { archivadoAt: null } });
+    if (ya) return ya.id;
+    const nuevo = await this.prisma.clienteFinal.create({
+      data: {
+        companyId,
+        nombre,
+        contacto: empresa && persona && persona !== empresa ? persona.slice(0, 160) : null,
+        telefono: cot.clientPhone?.trim().slice(0, 40) || null,
+        correo: cot.clientEmail?.trim().slice(0, 200) || null,
+        origenSalesClientId: cot.salesClientId,
+        createdById: actorId,
+      },
+      select: { id: true },
+    });
+    return nuevo.id;
   }
 
   /** Cambia de qué área es, sin mandarla a ningún lado. `null` la deja donde diga su destino. */
@@ -87,7 +122,7 @@ export class DestinoCotizacionController {
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
   @Post(':id/destino')
   @HttpCode(200)
-  mandar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: DestinoEntrada) {
+  mandar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: DestinoEntrada & { suCliente?: unknown }) {
     return this.service.mandar(user, companyId, id, cuerpo);
   }
 

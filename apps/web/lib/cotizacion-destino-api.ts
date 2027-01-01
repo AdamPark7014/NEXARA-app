@@ -18,10 +18,12 @@ export type DestinoElegido = {
   proyectoId?: number | null;
   servicioClienteId?: number | null;
   clienteFinalId?: number | null;
+  /** Cliente final sin elegir: el propio de la cotización; si no está dado de alta, el servidor lo crea. */
+  suCliente?: boolean;
 };
 
 export const mandarCotizacion = (token: string, id: number, d: DestinoElegido) =>
-  erpFetch<{ id: number; destino: DestinoCotizacion | null }>(`cotizaciones/${id}/destino`, token, { method: "POST", body: JSON.stringify(d) });
+  erpFetch<{ id: number; destino: DestinoCotizacion | null; clienteFinalId?: number | null }>(`cotizaciones/${id}/destino`, token, { method: "POST", body: JSON.stringify(d) });
 
 /** A dónde abrir después de mandarla: la pantalla del destino. */
 export function rutaDelDestino(d: DestinoElegido): string {

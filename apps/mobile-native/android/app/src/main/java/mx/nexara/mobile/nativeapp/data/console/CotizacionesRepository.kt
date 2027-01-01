@@ -144,7 +144,8 @@ class CotizacionesRepository internal constructor(
                 destino = d.destino.clave,
                 proyectoId = d.id.takeIf { d.destino == DestinoCotizacion.PROYECTO },
                 servicioClienteId = d.id.takeIf { d.destino == DestinoCotizacion.SERVICIO },
-                clienteFinalId = d.id.takeIf { d.destino == DestinoCotizacion.OPERATIVO },
+                clienteFinalId = d.id.takeIf { d.destino == DestinoCotizacion.OPERATIVO && !d.esSuCliente },
+                suCliente = true.takeIf { d.esSuCliente },
             ),
         ).close()
     }

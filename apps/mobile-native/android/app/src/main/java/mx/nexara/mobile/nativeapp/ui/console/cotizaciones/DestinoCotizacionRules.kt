@@ -17,7 +17,9 @@ enum class DestinoCotizacion(val clave: String, val etiqueta: String) {
 }
 
 /** El destino y el id de su proyecto, cliente de servicio o cliente final. */
-data class DestinoCotizacionElegido(val destino: DestinoCotizacion, val id: Long)
+data class DestinoCotizacionElegido(val destino: DestinoCotizacion, val id: Long) {
+    val esSuCliente: Boolean get() = destino == DestinoCotizacion.OPERATIVO && id == DestinoCotizacionRules.SU_CLIENTE
+}
 
 /** Para elegir: (id, texto). `clientesServicio` nulo = el módulo Servicios no contestó y la opción se apaga. */
 data class OpcionesMandarA(
@@ -33,6 +35,9 @@ data class OpcionesMandarA(
 }
 
 object DestinoCotizacionRules {
+
+    /** «Su propio cliente»: todavía no está entre los clientes finales y se da de alta al mandarla. */
+    const val SU_CLIENTE = 0L
 
     /** Solo cuando el servidor lo pide: una API vieja no manda el campo y no se estorba a nadie. */
     fun pide(d: CotizacionDetalleDto?): Boolean = d?.faltaDestino == true
@@ -50,12 +55,15 @@ object DestinoCotizacionRules {
 
     /**
      * El cliente de la cotización ya está puesto: si en la lista del destino hay uno, y solo uno, con su nombre, va
-     * elegido y no se vuelve a preguntar. Los proyectos sí se eligen: un cliente puede tener varios.
+     * elegido y no se vuelve a preguntar. Si no está entre los clientes finales, se da de alta al mandarla. Los proyectos sí se eligen: un cliente puede tener varios.
      */
     fun propio(destino: DestinoCotizacion?, opciones: OpcionesMandarA?, cliente: List<String?>): Pair<Long, String>? {
         if (destino == null || destino == DestinoCotizacion.PROYECTO) return null
         val nombres = cliente.map { llano(it) }.filter { it.isNotEmpty() }
-        return opciones?.de(destino).orEmpty().filter { llano(it.second) in nombres }.singleOrNull()
+        val lista = opciones?.de(destino) ?: return null
+        val iguales = lista.filter { llano(it.second) in nombres }
+        if (iguales.isNotEmpty() || destino != DestinoCotizacion.OPERATIVO) return iguales.singleOrNull()
+        return cliente.firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } }?.let { SU_CLIENTE to "$it (nuevo)" }
     }
 
     private fun llano(s: String?): String =

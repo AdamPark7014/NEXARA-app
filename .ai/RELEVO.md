@@ -13,6 +13,13 @@
   - Mapa del Inicio: la liga dice «Ver actividades», que es lo que abre; tocar el mapa sigue abriendo el mapa grande. Viático en iPhone: por autorizar ya no repite el estado que dice la cadena.
   - Web y API: no aplica, no cambiaron. Verificado: revisión estática de Swift e importaciones de Kotlin; pruebas nuevas en Android. Compilar y probar: GitHub al subir. **Sin ver en pantalla.**
   - Sigue: capturas nuevas de los cuatro aparatos y volver a calificar. La cotización del iPad («Enviar por correo» pide cliente) es del hilo de cotizaciones, ya avisado.
+- **2027-01-01 16:06 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización se manda a su propio cliente aunque no esté dado de alta.** SIN DESPLEGAR. Sin migraciones. API, web, Android e iOS.
+  - Antes: con la lista de clientes finales vacía pedía «Cliente final · Elegir» y «Enviar» salía apagado, aunque la cotización ya trajera cliente y correo.
+  - Ahora su cliente va elegido como «Colegio Montebello (nuevo)» y se da de alta al mandarla, con su contacto, teléfono y correo. Si ya existe (mismo cliente o mismo nombre) se usa ese; si estaba archivado, se reactiva. Sin nombre de cliente, se sigue preguntando.
+  - API: `POST cotizaciones/:id/destino` acepta `suCliente: true` con destino OPERATIVO y contesta `clienteFinalId`. **La API se publica antes que la web y las apps.**
+  - El correo que se propone dice «nuestra cotización» en vez de «nuestra propuesta técnica».
+  - Verificado: tipos de web y API en 0, 283 pruebas de cotizaciones en la web y las de destino en la API. En la suite completa de la API solo falla `upload-paths.spec.ts`, por las rutas de Windows. Android e iOS: **sin compilar aquí**, lo dice la CI al subir.
+  - iPad visto en capturas (4ee2fd6f0): el pie no tapa nada. Notado, no tocado: la ficha del iPad abre en «Etapas» y lo que se vende queda en «Partidas».
 - **2027-01-01 14:53 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización en tableta Android, vista; el tipo ya no parece otra sección.** SIN DESPLEGAR. Sin migraciones.
   - Vista en capturas de tableta Android (gerencia y daniela.hernandez, sobre 4ee2fd6f0): el pie va en un renglón y «¿Para qué es?» se lee y se toca. Copias en `C:\dev\datos\proyectos-claude\nexara\cotizaciones-tableta-2027-01-01`. **iPad: sin ver todavía.**
   - Android, iPhone y web: los tipos «Comercial» y «Servicio» ya no salen en la fila (en Android tampoco en la ficha), porque se llaman igual que una sección y podían contradecirla. «Obra» y «Licitación» siguen en las apps; en la web, la fila enseña solo el proyecto. El filtro «Tipo» no cambia.

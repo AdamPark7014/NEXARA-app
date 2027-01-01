@@ -128,13 +128,18 @@ enum DestinoGastoRules {
         }
     }
 
+    /// «Su propio cliente»: todavía no está entre los clientes finales y se da de alta al mandarla.
+    static let suCliente = 0
+
     /// El cliente de la cotización ya está puesto: si en la lista del destino hay uno, y solo uno, con su nombre, va
-    /// elegido y no se vuelve a preguntar. Los proyectos sí se eligen: un cliente puede tener varios.
+    /// elegido y no se vuelve a preguntar. Si no está entre los clientes finales, se da de alta al mandarla. Los proyectos sí se eligen: un cliente puede tener varios.
     static func propio(_ destino: DestinoGasto?, opciones: OpcionesDestino?, cliente: [String]) -> OpcionDestino? {
         guard let destino, destino != .proyecto, let opciones else { return nil }
         let nombres = cliente.map(llano).filter { !$0.isEmpty }
         let iguales = (destino == .servicio ? opciones.clientes : opciones.clientesFinales).filter { nombres.contains(llano($0.nombre)) }
-        return iguales.count == 1 ? iguales.first : nil
+        if !iguales.isEmpty || destino != .operativo || opciones.fallo(destino) { return iguales.count == 1 ? iguales.first : nil }
+        let nombre = cliente.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        return nombre.map { OpcionDestino(id: suCliente, nombre: "\($0) (nuevo)") }
     }
 
     private static func llano(_ texto: String) -> String {

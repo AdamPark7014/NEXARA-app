@@ -634,6 +634,8 @@ data class MandarCotizacionBody(
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
     val clienteFinalId: Long? = null,
+    /** Cliente final sin elegir: el propio de la cotización; si no está dado de alta, el servidor lo crea. */
+    val suCliente: Boolean? = null,
 )
 
 data class OpcionesDocumentoDto(

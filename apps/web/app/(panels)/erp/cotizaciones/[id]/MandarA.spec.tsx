@@ -31,6 +31,13 @@ describe("Mandar a…", () => {
     expect(api.mandar).toHaveBeenCalledWith("jwt", 5, expect.objectContaining({ destino: "OPERATIVO", clienteFinalId: 7 }));
   });
 
+  it("si su cliente no está dado de alta, va elegido y se da de alta al mandarla", async () => {
+    abrir("Plaza Norte");
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveDisplayValue("Plaza Norte (nuevo)"));
+    await userEvent.click(screen.getByRole("button", { name: "Mandar" }));
+    expect(api.mandar).toHaveBeenCalledWith("jwt", 5, expect.objectContaining({ destino: "OPERATIVO", clienteFinalId: null, suCliente: true }));
+  });
+
   it("con dos del mismo nombre o un proyecto, se pregunta", async () => {
     abrir("Hotel Sol");
     await screen.findByRole("option", { name: "Elige cliente final" });

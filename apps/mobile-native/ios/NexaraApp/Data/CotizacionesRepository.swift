@@ -816,13 +816,17 @@ final class CotizacionesRepository {
             let proyectoId: Int?
             let servicioClienteId: Int?
             let clienteFinalId: Int?
+            /// El propio cliente de la cotización; si no está dado de alta, el servidor lo crea.
+            let suCliente: Bool?
         }
+        let suyo = destino == .operativo && ligaId == DestinoGastoRules.suCliente
         try await CoreRepository.requireOnline()
         _ = try await ApiClient.shared.postJSON("cotizaciones/\(id)/destino", body: Body(
             destino: destino.rawValue,
             proyectoId: destino == .proyecto ? ligaId : nil,
             servicioClienteId: destino == .servicio ? ligaId : nil,
-            clienteFinalId: destino == .operativo ? ligaId : nil
+            clienteFinalId: destino == .operativo && !suyo ? ligaId : nil,
+            suCliente: suyo ? true : nil
         ))
     }
 

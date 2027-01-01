@@ -70,6 +70,17 @@ class MandarCotizacionTest {
     }
 
     @Test
+    fun `si su cliente no esta dado de alta va elegido y se da de alta al mandarla`() {
+        val vacia = OpcionesMandarA()
+        val propio = DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, vacia, listOf(null, " Plaza Norte "))
+        assertEquals(DestinoCotizacionRules.SU_CLIENTE to "Plaza Norte (nuevo)", propio)
+        assertTrue(DestinoCotizacionRules.elegido(DestinoCotizacion.OPERATIVO, propio?.first)?.esSuCliente == true)
+        assertFalse(DestinoCotizacionElegido(DestinoCotizacion.OPERATIVO, 7L).esSuCliente)
+        // Un cliente de servicio no se da de alta desde aquí.
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.SERVICIO, vacia, listOf("Plaza Norte")))
+    }
+
+    @Test
     fun `dice que falta con el texto del servidor`() {
         assertEquals(
             "Elige si va a un proyecto, a un cliente de servicio o a un cliente final.",

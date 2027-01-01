@@ -11,6 +11,9 @@ import Dialogo from "../_editor/Dialogo";
 
 const DESTINOS: DestinoCotizacion[] = ["PROYECTO", "SERVICIO", "OPERATIVO"];
 
+/** «Su propio cliente»: todavía no está entre los clientes finales y se da de alta al mandarla. */
+const SU_CLIENTE = 0;
+
 const llano = (x: string) => x.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
 
 /**
@@ -35,7 +38,7 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
     void opcionesServicio(token).then(setServicios);
   }, [token]);
 
-  const lista: Array<{ id: number; texto: string }> =
+  const dados: Array<{ id: number; texto: string }> =
     destino === "PROYECTO"
       ? (opciones?.proyectos ?? []).map((p) => ({ id: p.id, texto: `${p.titulo}${p.cliente ? ` · ${p.cliente}` : ""}${p.terminado ? " (terminado)" : ""}` }))
       : destino === "OPERATIVO"
@@ -44,26 +47,30 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
 
   // El cliente de la cotización ya está puesto: no se vuelve a preguntar. Los proyectos sí: puede tener varios.
   const nombres = (cliente ?? []).map((n) => llano(n ?? "")).filter(Boolean);
-  const iguales = destino === "PROYECTO" ? [] : lista.filter((o) => nombres.includes(llano(o.texto)));
-  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : null;
+  const iguales = destino === "PROYECTO" ? [] : dados.filter((o) => nombres.includes(llano(o.texto)));
+  const propio = (cliente ?? []).map((n) => n?.trim()).find(Boolean);
+  const nuevo = destino === "OPERATIVO" && opciones && propio && !iguales.length ? { id: SU_CLIENTE, texto: `${propio} (nuevo)` } : null;
+  const lista = nuevo ? [nuevo, ...dados] : dados;
+  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : (nuevo?.id ?? null);
 
   const rotulo = destino === "PROYECTO" ? "Proyecto" : destino === "OPERATIVO" ? "Cliente final" : "Cliente de servicio";
 
   const mandar = async () => {
-    if (!token || !eleccion) return;
+    if (!token || eleccion === null) return;
     setOcupado(true);
     setError(null);
     const d = {
       destino,
       proyectoId: destino === "PROYECTO" ? eleccion : null,
       servicioClienteId: destino === "SERVICIO" ? eleccion : null,
-      clienteFinalId: destino === "OPERATIVO" ? eleccion : null,
+      clienteFinalId: destino === "OPERATIVO" && eleccion !== SU_CLIENTE ? eleccion : null,
+      ...(eleccion === SU_CLIENTE ? { suCliente: true } : {}),
     };
     try {
-      await mandarCotizacion(token, id, d);
-      const nombre = lista.find((o) => o.id === eleccion)?.texto ?? NOMBRE_DESTINO_COTIZACION[destino];
+      const r = await mandarCotizacion(token, id, d);
+      const nombre = eleccion === SU_CLIENTE ? propio : lista.find((o) => o.id === eleccion)?.texto ?? NOMBRE_DESTINO_COTIZACION[destino];
       toast.success(`${folio} quedó en ${nombre}.`);
-      onMandada(rutaDelDestino(d));
+      onMandada(rutaDelDestino({ ...d, clienteFinalId: d.clienteFinalId ?? r.clienteFinalId }));
     } catch (e) {
       setError(formatApiError(e, "No se pudo mandar la cotización"));
       setOcupado(false);
@@ -80,7 +87,7 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
           <Button onClick={onCerrar} disabled={ocupado}>
             Cancelar
           </Button>
-          <Button variant="primary" loading={ocupado} disabled={!eleccion || ocupado} onClick={() => void mandar()}>
+          <Button variant="primary" loading={ocupado} disabled={eleccion === null || ocupado} onClick={() => void mandar()}>
             Mandar
           </Button>
         </>
@@ -111,7 +118,7 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
         ))}
       </div>
       <Field label={rotulo} required hint={destino === "OPERATIVO" && opciones && !lista.length ? "Da de alta al cliente en Operativo." : undefined}>
-        <Select value={eleccion ?? ""} onChange={(e) => setTocada(e.target.value ? Number(e.target.value) : null)}>
+        <Select value={eleccion ?? ""} onChange={(e) => setTocada(e.target.value === "" ? null : Number(e.target.value))}>
           <option value="">{opciones ? `Elige ${rotulo.toLowerCase()}` : "Cargando…"}</option>
           {lista.map((o) => (
             <option key={o.id} value={o.id}>

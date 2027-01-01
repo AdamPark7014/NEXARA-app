@@ -38,6 +38,15 @@ final class DestinoCotizacionHerramientaTests: XCTestCase {
         XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: o, cliente: [" "]))
     }
 
+    func testSiSuClienteNoEstaDadoDeAltaVaElegido() {
+        let propio = DestinoGastoRules.propio(.operativo, opciones: OpcionesDestino(), cliente: [" ", " Plaza Norte "])
+        XCTAssertEqual(propio, OpcionDestino(id: DestinoGastoRules.suCliente, nombre: "Plaza Norte (nuevo)"))
+        XCTAssertNil(DestinoGastoRules.propio(.servicio, opciones: OpcionesDestino(), cliente: ["Plaza Norte"]))
+        // Si la lista no se pudo leer, no se sabe si ya existe: se pregunta.
+        let sinLista = OpcionesDestino(noCargaron: [ListaDeApoyoRules.clientesFinales])
+        XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: sinLista, cliente: ["Plaza Norte"]))
+    }
+
     func testHerramientaOperativoNoLlevaLiga() {
         XCTAssertNil(DestinoGastoRules.falta(.operativo, proyectoId: nil, clienteId: nil))
         let elegido = DestinoGastoRules.elegido(.proyecto, proyectoId: 31, clienteId: 31, foraneo: false)

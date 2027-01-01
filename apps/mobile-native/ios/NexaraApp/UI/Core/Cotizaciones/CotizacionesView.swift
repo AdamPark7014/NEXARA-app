@@ -310,7 +310,7 @@ struct CotizacionesView: View {
                         conForaneo: false,
                         titulo: "¿Para qué es?",
                         operativoConClienteFinal: true,
-                        clientePropio: [item.cliente]
+                        clientePropio: item.cliente == "Sin cliente" ? [] : [item.cliente]
                     ) { Task { await leerOpcionesEnvio() } }
                     .task { await leerOpcionesEnvio() }
                 }
