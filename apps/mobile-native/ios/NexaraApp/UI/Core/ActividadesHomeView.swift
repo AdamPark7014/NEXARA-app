@@ -701,7 +701,7 @@ struct TeamMemberDetailView: View {
     /// Contrato C: a tiempo, eficiencia, productividad y cerradas del rango.
     @ViewBuilder
     private func kpis(_ p: TeamBoardUser) -> some View {
-        let tiles = ActividadesKpis.tiles(p.kpis)
+        let tiles = ActividadesKpis.conDato(ActividadesKpis.tiles(p.kpis))
         if !tiles.isEmpty {
             LazyVGrid(
                 columns: [GridItem(.flexible(), spacing: NxSpacing.listGap), GridItem(.flexible(), spacing: NxSpacing.listGap)],
@@ -721,16 +721,20 @@ struct TeamMemberDetailView: View {
                 value: p.clockInAt != nil ? ActividadesTexto.hora(p.clockInAt) : "Sin entrada",
                 hint: p.clockInAt != nil ? "Entrada registrada" : "Sin registro"
             )
-            ActPersonStat(
-                label: "En jornada",
-                value: ActividadesTexto.minutosPizarra(p.workedMinutes),
-                hint: "Desde la entrada"
-            )
-            ActPersonStat(
-                label: "En actividad",
-                value: ActividadesTexto.minutosPizarra(p.activityElapsedMinutes),
-                hint: p.activityStartedAt != nil ? "Desde \(ActividadesTexto.hora(p.activityStartedAt))" : (p.currentActivity != nil ? "Sin iniciar" : "Sin actividad")
-            )
+            if p.clockInAt != nil {
+                ActPersonStat(
+                    label: "En jornada",
+                    value: ActividadesTexto.minutosPizarra(p.workedMinutes),
+                    hint: "Desde la entrada"
+                )
+            }
+            if p.clockInAt != nil || p.activityStartedAt != nil {
+                ActPersonStat(
+                    label: "En actividad",
+                    value: ActividadesTexto.minutosPizarra(p.activityElapsedMinutes),
+                    hint: p.activityStartedAt != nil ? "Desde \(ActividadesTexto.hora(p.activityStartedAt))" : (p.currentActivity != nil ? "Sin iniciar" : "Sin actividad")
+                )
+            }
         }
     }
 

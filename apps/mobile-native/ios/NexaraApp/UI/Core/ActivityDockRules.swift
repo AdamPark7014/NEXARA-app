@@ -121,7 +121,8 @@ enum ActivityDockRules {
         let pausable = pausable(sesion: sesion, despachador: despachador, estatus: estatus)
         let step = flow?.status ?? CoreEvidence.entryPhoto
         let reviewStatus = flow?.reviewStatus
-        if isEvidenceLocked(status: step, reviewStatus: reviewStatus) {
+        // Sin el avance a la mano manda el estatus: «En revisión» con «Tomar foto de entrada» pedía rehacer lo entregado.
+        if isEvidenceLocked(status: step, reviewStatus: reviewStatus) || (flow == nil && enRevision(estatus)) {
             return Dock(
                 kind: .ver,
                 label: "Ver evidencias",
@@ -180,14 +181,18 @@ enum ActivityDockRules {
         return Dock(kind: .evidencias, label: correccion ? "Corregir · \(label)" : label, hint: hint, pausable: pausable)
     }
 
+    private static func enRevision(_ estatus: String?) -> Bool {
+        (estatus ?? "").range(of: "validar", options: .caseInsensitive) != nil
+    }
+
     /// Pasos de evidencia para la lista del detalle. Sin flujo = nada empezado:
     /// todo pendiente salvo el primero, que es el actual.
     /// `deEscritorio` es lo que ya dice el detalle: antes de iniciar no hay flujo y se prometían «Fotos en sitio» a trabajo de oficina.
-    static func pasos(flow: EvidenceFlowState?, coreKind: String?, fotosRequeridas: Int, deEscritorio: Bool = false) -> [Paso] {
+    static func pasos(flow: EvidenceFlowState?, coreKind: String?, fotosRequeridas: Int, deEscritorio: Bool = false, estatus: String? = nil) -> [Paso] {
         let steps = CoreEvidence.steps(for: coreKind)
         let current = flow?.status ?? CoreEvidence.entryPhoto
         let reviewStatus = flow?.reviewStatus
-        let locked = isEvidenceLocked(status: current, reviewStatus: reviewStatus)
+        let locked = isEvidenceLocked(status: current, reviewStatus: reviewStatus) || (flow == nil && enRevision(estatus))
         let rejected = flow?.rejectedList ?? []
         let campos = CoreEvidence.ordered(flow?.campos)
         let fotos = flow?.photoList.count ?? 0
@@ -220,7 +225,7 @@ enum ActivityDockRules {
             if locked && s == CoreEvidence.exitPhoto {
                 detalle = "Enviada a revisión"
             } else if estado == .hecho && s == CoreEvidence.evidencePhotos {
-                detalle = escritorio ? "Listo" : campos.isEmpty ? "\(fotos) foto\(fotos == 1 ? "" : "s")" : "Campos completos"
+                detalle = escritorio || flow == nil ? "Listo" : campos.isEmpty ? "\(fotos) foto\(fotos == 1 ? "" : "s")" : "Campos completos"
             } else if estado == .hecho {
                 detalle = "Listo"
             } else if rejected.contains(s) && reviewStatus == "REJECTED" {

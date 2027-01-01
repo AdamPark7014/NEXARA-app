@@ -297,7 +297,7 @@ fun ActivityDetailScreen(
         val coords = withContext(Dispatchers.IO) { mx.nexara.mobile.nativeapp.util.DeviceLocation.ultimaConocida(context.applicationContext) }
         posicionPropia = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules.posicionPropia(coords)
     }
-    val pasosFicha = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired, detail.deEscritorio == true)
+    val pasosFicha = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired, detail.deEscritorio == true, detail.estatus)
 
     val dockDetalle = ActivityDockRules.principal(
         puedeIniciar = puedeIniciar,

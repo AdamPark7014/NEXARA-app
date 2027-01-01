@@ -334,7 +334,7 @@ struct ActivityCoreDetailView: View {
 
     /// Los pasos de evidencia de quien la ejecuta; vacío si solo consulta (sin trazo de evidencia en el anillo).
     private var pasosFicha: [ActivityDockRules.Paso] {
-        captura ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas, deEscritorio: raw["deEscritorio"] as? Bool ?? false) : []
+        captura ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas, deEscritorio: raw["deEscritorio"] as? Bool ?? false, estatus: text("estatus")) : []
     }
 
     /// «Entregar a más tardar» de la actividad («17:00»), o nil si su límite es el fin del día.

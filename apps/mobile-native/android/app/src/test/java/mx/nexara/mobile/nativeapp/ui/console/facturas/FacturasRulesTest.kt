@@ -184,10 +184,13 @@ class FacturasRulesTest {
         val vacio = FacturasRules.Borrador(emision = "2026-12-24", vencimiento = "2027-01-23")
         assertTrue(FacturasRules.falta(vacio)!!.contains("cliente"))
         val conNombre = vacio.copy(nombre = "Cliente")
-        assertTrue(FacturasRules.falta(conNombre)!!.contains("código postal"))
+        // Un borrador se guarda sin código postal; a medias no, porque estaría mal escrito.
+        assertEquals("El código postal fiscal lleva 5 dígitos", FacturasRules.falta(conNombre.copy(cp = "72")))
+        assertNull(FacturasRules.falta(conNombre.copy(conceptos = listOf(concepto()))))
+        assertEquals("Escribe la descripción.", FacturasRules.falta(conNombre.copy(conceptos = listOf(concepto().copy(descripcion = "")))))
         assertEquals(
-            "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto",
-            FacturasRules.falta(conNombre.copy(conceptos = listOf(concepto().copy(descripcion = "")))),
+            "Para timbrar falta: RFC, CP fiscal y descripción del concepto.",
+            FacturasRules.faltaDespues(conNombre.copy(conceptos = listOf(concepto().copy(descripcion = "")))),
         )
         val conCp = conNombre.copy(cp = "72000")
         assertEquals("Agrega al menos un concepto", FacturasRules.falta(conCp))
@@ -208,7 +211,7 @@ class FacturasRulesTest {
         assertEquals("99", nueva.satPaymentForm)
         assertEquals("XAXX010101000", nueva.receptorRfc)
         assertEquals("Cliente", nueva.receptorName)
-        assertEquals(1500.5, nueva.items.single().unitPrice, 0.0)
+        assertEquals(1500.5, nueva.items!!.single().unitPrice, 0.0)
         assertEquals("03", FacturasRules.cuerpo(b.copy(metodo = "PUE"), nueva = true).satPaymentForm)
         // Al editar no se cambia de tipo ni de cliente.
         val edicion = FacturasRules.cuerpo(b, nueva = false)
@@ -238,6 +241,10 @@ class FacturasRulesTest {
     fun `una factura con solo su importe abre el editor con el mismo total`() {
         val b = FacturasRules.borradorDe(borrador)
         assertEquals("1000", b.conceptos.single().precio)
+        // Sin tocar el renglón del importe se pueden guardar los datos del cliente, y no se mandan conceptos.
+        assertNull(FacturasRules.falta(b))
+        assertNull(FacturasRules.cuerpo(b, nueva = false).items)
+        assertEquals("Escribe la descripción.", FacturasRules.falta(b.copy(conceptos = listOf(b.conceptos.single().copy(precio = "900")))))
         assertEquals(116_000L, FacturasRules.total(b.conceptos))
         assertEquals(1_067_200L, FacturasRules.total(FacturasRules.borradorDe(borrador.copy(totalAmount = "10672.00")).conceptos))
         assertTrue(FacturasRules.borradorDe(borrador.copy(totalAmount = "0")).conceptos.isEmpty())

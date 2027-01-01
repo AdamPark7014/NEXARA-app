@@ -1364,6 +1364,11 @@ enum ActividadesKpis {
         return "\(hechas ?? 0)/\(total ?? 0)"
     }
 
+    /// Solo las que dicen algo: siete tarjetas con «—» empujaban «Asignar actividad» fuera de la pantalla.
+    static func conDato(_ tiles: [Tile]) -> [Tile] {
+        tiles.filter { $0.valor != "—" && $0.valor != "0/0" }
+    }
+
     static func rechazadasTexto(_ rechazadas: Int?) -> String {
         guard let rechazadas else { return "de lo asignado" }
         if rechazadas <= 0 { return "ninguna rechazada" }

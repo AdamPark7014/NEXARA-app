@@ -53,6 +53,8 @@ class ActividadesListaRulesTest {
         val hoy = MyActivityItemDto(id = 1, fechaInicio = "2026-12-18T16:30:00.000Z", cliente = "IPADE Santa Fe")
         assertEquals("10:30 · IPADE Santa Fe", ActividadesListaRules.detalle(hoy, ahora))
         assertEquals("Mañana 10:30", ActividadesListaRules.detalle(MyActivityItemDto(id = 2, fechaInicio = "2026-12-19T16:30:00.000Z"), ahora))
+        // Sin hora de inicio se dice cuándo se entrega, no el puro título.
+        assertEquals("Entrega hoy 15:09", ActividadesListaRules.detalle(MyActivityItemDto(id = 3, fechaMaxima = "2026-12-18T21:09:00.000Z"), ahora))
     }
 
     @Test

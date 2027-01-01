@@ -266,7 +266,8 @@ data class FacturaBody(
     val satPaymentForm: String,
     /** Solo al corregir una que no va en pesos. */
     val exchangeRate: Double? = null,
-    val items: List<FacturaConceptoBody>,
+    /** null = los conceptos no se tocaron. */
+    val items: List<FacturaConceptoBody>?,
 )
 
 data class FacturaPagoBody(

@@ -5,6 +5,14 @@
 
 
 
+- **2027-01-01 19:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 27: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Web, Android e iOS; API no aplica.
+  - Ronda 23 completa: Android teléfono ≈8.4, iPhone ≈8.3, tableta Android ≈8.0, iPad ≈8.1 (capturas de antes del bloque 26).
+  - Factura en borrador: se guarda sin código postal (a medias no) y sin tocar el renglón armado con el importe, que entonces no se manda. El editor dice completo «Para timbrar falta: RFC, CP fiscal y descripción del concepto». La web tampoco exige el código postal para guardar. Timbrar sigue pidiendo todo en el servidor.
+  - Actividad «En revisión» sin el avance cargado: «Ver evidencias» y los pasos hechos; antes pedía «Tomar foto de entrada» con «0 de 4».
+  - Préstamo de vehículo: «Entregar» o «Registrar regreso» es el botón de abajo. Lista de hoy: «Entrega hoy 15:09» cuando no hay hora de inicio. Ficha de persona: solo las cifras con dato.
+  - Revisado, no era defecto: «falta la firma final» al aprobar un vehículo ya lo dice el servidor; la cámara sin salida es del simulador, que no tiene cámara.
+  - Verificado: tipos de la web y revisión estática de Swift sin errores. Android e iOS: **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla.**
+  - Sigue: «Recordar» en viáticos para la gestora, soporte abre Asistencia en «Equipo», capturas nuevas y ronda 24.
 - **2027-01-01 18:26 UTC · claude-code · hilo «Cotizaciones por sección» · El cliente que ya tiene proyecto no sale como «nuevo».** SIN DESPLEGAR. Sin migraciones. Web, Android e iOS; API no aplica.
   - Antes: al mandar la cotización de Colegio Montebello, que ya tiene un proyecto, decía «Colegio Montebello (nuevo)» ya elegido.
   - Ahora, si el cliente ya está en un proyecto o en Servicios, sale hasta arriba de la lista sin «(nuevo)» y sin elegirse solo: la persona decide si va a su proyecto o a cliente final. Si de verdad es nuevo, sigue ya elegido.

@@ -223,7 +223,8 @@ struct FacturaCuerpo: Encodable {
     var satPaymentForm: String
     /// Solo al corregir una que no va en pesos.
     var exchangeRate: Double?
-    var items: [FacturaConceptoCuerpo]
+    /// nil = los conceptos no se tocaron.
+    var items: [FacturaConceptoCuerpo]?
 }
 
 struct FacturaPagoCuerpo: Encodable {

@@ -275,6 +275,7 @@ private fun HojaDelPrestamo(
     val salida = PrestamosRules.flujoDeQuienGestiona(v, devolucion = false)
     val regreso = PrestamosRules.flujoDeQuienGestiona(v, devolucion = true)
     val esPrestamo = (v.prestamoId ?: 0L) > 0L
+    val toca = regreso ?: salida
     NxSheet(
         onDismiss = onCerrar,
         titulo = PrestamosRules.nombreDe(v),
@@ -282,6 +283,13 @@ private fun HojaDelPrestamo(
         abrirCompleta = true,
         etiquetaCancelar = "Cerrar",
         idEnPanel = idEnPanel,
+        // Lo que sigue es un botón abajo, no un renglón más entre «Extender» y «Cancelar».
+        pie = if (toca == null) null else ({
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton(
+                text = if (regreso != null) "Registrar regreso" else "Entregar",
+                onClick = { onChecklist(toca) },
+            )
+        }),
     ) {
         Text(PrestamosRules.resumenDeFila(v, ahora), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
         NxPersonaAcciones(personaId = v.conQuien?.id, yoId = yoId, nombre = v.conQuien?.nombre, telefono = v.conQuien?.telefono, alAbrir = onCerrar)
@@ -296,8 +304,6 @@ private fun HojaDelPrestamo(
             }
         }
         NxGrupo {
-            regreso?.let { NxFila(principal = "Registrar regreso", secundario = "Con las fotos y el tablero", onClick = { onChecklist(it) }) }
-            salida?.let { NxFila(principal = "Entregar", secundario = "Con las fotos y el tablero", onClick = { onChecklist(it) }) }
             if (esPrestamo && v.extension == null) NxFila(principal = "Extender préstamo", onClick = { onHoja(HojaDeGestion.Extender) })
             NxFila(principal = "Reportar problema", onClick = { onHoja(HojaDeGestion.Reportar) }, separador = salida != null)
             // Lo que no se quiere tocar por error va al final y en rojo.

@@ -55,9 +55,15 @@ enum ActividadesListaReglas {
         return ActividadesTexto.cuandoMx(a.fechaInicio, ahora: ahora)
     }
 
+    /// «Entrega hoy 15:09»: sin hora de inicio el renglón salía solo con el título.
+    private static func entrega(_ a: MyActivityItem, ahora: Date) -> String? {
+        let texto = ActividadesTexto.entrega(inicio: a.fechaInicio, maxima: a.fechaMaxima, conPeriodo: a.periodo != nil, ahora: ahora)
+        return texto.isEmpty ? nil : "Entrega \(texto)"
+    }
+
     /// «10:30 · IPADE Santa Fe»: cuándo y dónde, sin folio. Ya entregada, «En revisión · IPADE Santa Fe»: la hora ya no importa.
     static func detalle(_ a: MyActivityItem, ahora: Date = NxClock.now) -> String {
-        [InicioRules.yaEnviada(a) ? "En revisión" : cuando(a, ahora: ahora), ActividadesPremiumReglas.lugar(a)].compactMap { $0 }.joined(separator: " · ")
+        [InicioRules.yaEnviada(a) ? "En revisión" : cuando(a, ahora: ahora) ?? entrega(a, ahora: ahora), ActividadesPremiumReglas.lugar(a)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// La palabra del botón chico de la primera de la cola cuando otra va corriendo; nil = solo se abre.

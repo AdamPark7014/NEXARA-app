@@ -75,6 +75,9 @@ object BoardKpis {
         )
     }
 
+    /** Solo las que dicen algo: siete tarjetas con «—» empujaban «Asignar actividad» fuera de la pantalla. */
+    fun conDato(tiles: List<Tile>): List<Tile> = tiles.filter { it.valor != "—" && it.valor != "0/0" }
+
     /** «Ninguna rechazada» · «1 rechazada» · «3 rechazadas». */
     fun rechazadasTexto(rechazadas: Int?): String = when {
         rechazadas == null -> "de lo asignado"

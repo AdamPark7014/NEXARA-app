@@ -376,6 +376,13 @@ enum FacturasReglas {
         var moneda = "MXN"
         var tipoCambio = ""
         var conceptos: [Concepto] = []
+        /// El renglón que se armó solo con el importe: mientras siga igual no se pide ni se manda.
+        var delImporte: Concepto?
+    }
+
+    private static func importeSinTocar(_ b: Borrador) -> Bool {
+        guard let solo = b.delImporte else { return false }
+        return b.conceptos == [solo]
     }
 
     private static func numero(_ texto: String?) -> Double? {
@@ -441,22 +448,32 @@ enum FacturasReglas {
         if limpio(b.nombre) == nil {
             return b.ingreso ? "Elige el cliente o escribe su razón social" : "Elige el proveedor o escribe su nombre"
         }
-        if !soloDigitos(b.cp, 5) {
-            // Las dos de una vez: una por una parecía que nunca acababa de pedir.
-            let sinDescribir = b.conceptos.contains { limpio($0.descripcion) == nil }
-            return sinDescribir
-                ? "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto"
-                : "Escribe el código postal fiscal (5 dígitos)"
-        }
+        // Vacío se guarda (es un borrador) y se dice en `faltaDespues`; a medias, no.
+        if limpio(b.cp) != nil, !soloDigitos(b.cp, 5) { return "El código postal fiscal lleva 5 dígitos" }
         // Vacío se puede guardar: el servidor lo pide al timbrar.
         if b.moneda != "MXN", limpio(b.tipoCambio) != nil, tipoDeCambio(b.tipoCambio) == nil {
             return "El tipo de cambio lleva hasta 4 decimales"
         }
         if b.conceptos.isEmpty { return "Agrega al menos un concepto" }
+        if importeSinTocar(b) { return nil }
         for (i, c) in b.conceptos.enumerated() {
             if let problema = problemaDeConcepto(c) { return b.conceptos.count > 1 ? "Concepto \(i + 1): \(problema)" : problema }
         }
         return nil
+    }
+
+    /// Lo que el borrador todavía necesita para timbrarse, todo de una vez y con las palabras de la ficha; `nil` si nada.
+    static func faltaDespues(_ b: Borrador) -> String? {
+        guard b.ingreso else { return nil }
+        var datos: [String] = []
+        if limpio(b.rfc) == nil { datos.append("RFC") }
+        if limpio(b.cp) == nil { datos.append("CP fiscal") }
+        if limpio(b.regimen) == nil { datos.append("régimen fiscal") }
+        if b.conceptos.contains(where: { limpio($0.descripcion) == nil }) { datos.append("descripción del concepto") }
+        guard let ultimo = datos.last else { return nil }
+        if datos.count == 1 { return "Para timbrar falta: \(ultimo)." }
+        let anteriores: String = datos.dropLast().joined(separator: ", ")
+        return "Para timbrar falta: \(anteriores) y \(ultimo)."
     }
 
     static func cuerpo(_ b: Borrador, nueva: Bool) -> FacturaCuerpo {
@@ -475,7 +492,7 @@ enum FacturasReglas {
             // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
             satPaymentForm: b.metodo == "PPD" ? "99" : b.forma,
             exchangeRate: nueva || b.moneda == "MXN" ? nil : tipoDeCambio(b.tipoCambio),
-            items: b.conceptos.map { c in
+            items: !nueva && importeSinTocar(b) ? nil : b.conceptos.map { c in
                 FacturaConceptoCuerpo(
                     description: limpio(c.descripcion) ?? "",
                     quantity: numero(c.cantidad) ?? 0,
@@ -548,7 +565,8 @@ enum FacturasReglas {
             vencimiento: String((f.dueDate ?? "").prefix(10)),
             moneda: limpio(f.currency)?.uppercased() ?? "MXN",
             tipoCambio: corto(f.exchangeRate, ""),
-            conceptos: renglones
+            conceptos: renglones,
+            delImporte: (f.items ?? []).isEmpty ? renglones.first : nil
         )
     }
 

@@ -190,7 +190,7 @@ fun BoardPersonScreen(
             }
 
             // Contrato C: a tiempo, eficiencia, productividad y cerradas del rango.
-            val tiles = BoardKpis.tiles(p.kpis)
+            val tiles = BoardKpis.conDato(BoardKpis.tiles(p.kpis))
             if (tiles.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
@@ -214,13 +214,13 @@ fun BoardPersonScreen(
                         hint = if (p.clockInAt != null) "Entrada registrada" else "Sin registro",
                         modifier = Modifier.weight(1f),
                     )
-                    PersonStat(
+                    if (p.clockInAt != null) PersonStat(
                         label = "En jornada",
                         value = CoreActivityRules.formatBoardMinutes(p.workedMinutes),
                         hint = "Desde la entrada",
                         modifier = Modifier.weight(1f),
                     )
-                    PersonStat(
+                    if (p.clockInAt != null || p.activityStartedAt != null) PersonStat(
                         label = "En actividad",
                         value = CoreActivityRules.formatBoardMinutes(p.activityElapsedMinutes),
                         hint = p.activityStartedAt?.let { "Desde ${CoreActivityRules.formatClock(it)}" } ?: if (p.currentActivity != null) "Sin iniciar" else "Sin actividad",

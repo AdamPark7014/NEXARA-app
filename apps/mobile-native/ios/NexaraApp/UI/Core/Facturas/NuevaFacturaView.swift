@@ -207,8 +207,8 @@ struct NuevaFacturaView: View {
     private var dock: some View {
         let falta = R.falta(modelo.borrador)
         return DockDeFactura(etiqueta: modelo.borrador.moneda == "MXN" ? "Total con IVA" : "Total con IVA · \(modelo.borrador.moneda)", importe: Dinero.pesos(R.total(modelo.borrador.conceptos))) {
-            if let falta {
-                Text(falta)
+            if let aviso = falta ?? R.faltaDespues(modelo.borrador) {
+                Text(aviso)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

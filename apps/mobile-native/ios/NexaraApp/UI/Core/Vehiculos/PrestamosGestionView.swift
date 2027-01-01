@@ -109,7 +109,15 @@ struct HojaDelPrestamo: View {
     private var regreso: ChecklistVehiculoAccion? { Reglas.accion(v, devolucion: true) }
 
     var body: some View {
-        NxSheet(title: nombre, cancelLabel: "Cerrar", size: .alta, onCancel: { dismiss() }) {
+        // Lo que sigue es un botón, no un renglón más entre «Extender» y «Cancelar».
+        NxSheet(
+            title: nombre,
+            cancelLabel: "Cerrar",
+            actionLabel: regreso != nil ? "Registrar regreso" : salida != nil ? "Entregar" : nil,
+            size: .alta,
+            onCancel: { dismiss() },
+            onAction: { if let paso = regreso ?? salida { abrir(paso) } }
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Reglas.resumen(v, ahora: NxClock.now)).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg)
@@ -144,14 +152,6 @@ struct HojaDelPrestamo: View {
 
     private var acciones: some View {
         NxFormGroup {
-            if let regreso {
-                NxFila(titulo: "Registrar regreso", subtitulo: "Con las fotos y el tablero", chevron: true, onClick: { abrir(regreso) })
-                NxInsetDivider()
-            }
-            if let salida {
-                NxFila(titulo: "Entregar", subtitulo: "Con las fotos y el tablero", chevron: true, onClick: { abrir(salida) })
-                NxInsetDivider()
-            }
             if prestamoId > 0, v.extension == nil {
                 NxFila(titulo: "Extender préstamo", chevron: true, onClick: { hoja = .extender })
                 NxInsetDivider()

@@ -283,7 +283,11 @@ object FacturasRules {
         val moneda: String = "MXN",
         val tipoCambio: String = "",
         val conceptos: List<Concepto> = emptyList(),
+        /** El renglón que se armó solo con el importe: mientras siga igual no se pide ni se manda. */
+        val delImporte: Concepto? = null,
     )
+
+    private fun importeSinTocar(b: Borrador): Boolean = b.delImporte != null && b.conceptos == listOf(b.delImporte)
 
     private fun numero(texto: String): Double? = texto.trim().removePrefix("$").replace(",", "").toDoubleOrNull()?.takeIf { it.isFinite() }
 
@@ -326,15 +330,28 @@ object FacturasRules {
     /** Lo primero que falta, en una frase; `null` = se puede guardar. */
     fun falta(b: Borrador): String? = when {
         b.nombre.isBlank() -> if (b.ingreso) "Elige el cliente o escribe su razón social" else "Elige el proveedor o escribe su nombre"
-        !Regex("\\d{5}").matches(b.cp.trim()) ->
-            // Las dos de una vez: una por una parecía que nunca acababa de pedir.
-            if (b.conceptos.any { it.descripcion.isBlank() }) "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto" else "Escribe el código postal fiscal (5 dígitos)"
+        // Vacío se guarda (es un borrador) y se dice en [faltaDespues]; a medias, no.
+        b.cp.isNotBlank() && !Regex("\\d{5}").matches(b.cp.trim()) -> "El código postal fiscal lleva 5 dígitos"
         // Vacío se puede guardar: el servidor lo pide al timbrar.
         b.moneda != "MXN" && b.tipoCambio.isNotBlank() && tipoDeCambio(b.tipoCambio) == null -> "El tipo de cambio lleva hasta 4 decimales"
         b.conceptos.isEmpty() -> "Agrega al menos un concepto"
+        importeSinTocar(b) -> null
         else -> b.conceptos.withIndex().firstNotNullOfOrNull { (i, c) ->
             problemaDeConcepto(c)?.let { if (b.conceptos.size > 1) "Concepto ${i + 1}: $it" else it }
         }
+    }
+
+    /** Lo que el borrador todavía necesita para timbrarse, todo de una vez y con las palabras de la ficha; `null` si nada. */
+    fun faltaDespues(b: Borrador): String? {
+        if (!b.ingreso) return null
+        val datos = listOfNotNull(
+            "RFC".takeIf { b.rfc.isBlank() },
+            "CP fiscal".takeIf { b.cp.isBlank() },
+            "régimen fiscal".takeIf { b.regimen.isBlank() },
+            "descripción del concepto".takeIf { b.conceptos.any { it.descripcion.isBlank() } },
+        )
+        if (datos.isEmpty()) return null
+        return "Para timbrar falta: " + (if (datos.size == 1) datos.first() else datos.dropLast(1).joinToString(", ") + " y " + datos.last()) + "."
     }
 
     fun cuerpo(b: Borrador, nueva: Boolean): FacturaBody = FacturaBody(
@@ -352,7 +369,7 @@ object FacturasRules {
         // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
         satPaymentForm = if (b.metodo == "PPD") "99" else b.forma,
         exchangeRate = if (nueva || b.moneda == "MXN") null else tipoDeCambio(b.tipoCambio),
-        items = b.conceptos.map { c ->
+        items = if (!nueva && importeSinTocar(b)) null else b.conceptos.map { c ->
             FacturaConceptoBody(
                 description = c.descripcion.trim(),
                 quantity = numero(c.cantidad) ?: 0.0,
@@ -414,6 +431,7 @@ object FacturasRules {
         moneda = f.currency?.trim()?.uppercase()?.ifEmpty { null } ?: "MXN",
         tipoCambio = corto(f.exchangeRate, ""),
         conceptos = conceptosDe(f.items).ifEmpty { listOfNotNull(conceptoDelImporte(f)) },
+        delImporte = conceptoDelImporte(f).takeIf { f.items.isNullOrEmpty() },
     )
 }
 

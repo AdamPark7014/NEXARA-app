@@ -206,7 +206,9 @@ final class FacturasTests: XCTestCase {
         var b = R.Borrador(emision: "2026-12-24", vencimiento: "2027-01-23")
         XCTAssertEqual(R.falta(b)?.contains("cliente"), true)
         b.nombre = "Cliente"
-        XCTAssertEqual(R.falta(b)?.contains("código postal"), true)
+        b.cp = "72"
+        XCTAssertEqual(R.falta(b), "El código postal fiscal lleva 5 dígitos")
+        XCTAssertEqual(R.faltaDespues(b), "Para timbrar falta: RFC.")
         b.cp = "72000"
         XCTAssertEqual(R.falta(b), "Agrega al menos un concepto")
         b.conceptos = [concepto(precio: "")]
@@ -228,7 +230,7 @@ final class FacturasTests: XCTestCase {
         XCTAssertEqual(nueva.satPaymentForm, "99")
         XCTAssertEqual(nueva.receptorRfc, "XAXX010101000")
         XCTAssertEqual(nueva.receptorName, "Cliente")
-        XCTAssertEqual(nueva.items.first?.unitPrice, 1500.5)
+        XCTAssertEqual(nueva.items?.first?.unitPrice, 1500.5)
         // Al editar no se cambia de tipo ni de cliente.
         let edicion = R.cuerpo(b, nueva: false)
         XCTAssertNil(edicion.type)
@@ -319,6 +321,9 @@ final class FacturasTests: XCTestCase {
         XCTAssertEqual(b.conceptos.map(\.precio), ["1000"])
         XCTAssertEqual(R.total(b.conceptos), 116_000)
         XCTAssertEqual(R.total(R.borrador(de: con(borrador) { $0.totalAmount = "10672.00" }).conceptos), 1_067_200)
+        // Sin tocar el renglón del importe se pueden guardar los datos del cliente, y no se mandan conceptos.
+        XCTAssertNil(R.falta(b))
+        XCTAssertNil(R.cuerpo(b, nueva: false).items)
         XCTAssertTrue(R.borrador(de: con(borrador) { $0.totalAmount = "0" }).conceptos.isEmpty)
     }
 

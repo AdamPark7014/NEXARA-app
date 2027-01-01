@@ -197,6 +197,18 @@ final class ActivityDetailRulesTests: XCTestCase {
         XCTAssertEqual(ActivityDockRules.hechos(pasos), 0)
     }
 
+    /// Con el avance sin llegar, «En revisión» pedía otra vez la foto de entrada y decía «0 de 4».
+    func testEnRevisionSinFlujo_noPideRehacer() {
+        let dock = ActivityDockRules.principal(
+            puedeIniciar: false, sesion: nil, despachador: false, estatus: "Por Validar",
+            captura: true, flow: nil, coreKind: "tarea", fotosRequeridas: 4
+        )
+        XCTAssertEqual(dock?.label, "Ver evidencias")
+        let pasos = ActivityDockRules.pasos(flow: nil, coreKind: "tarea", fotosRequeridas: 4, estatus: "Por Validar")
+        XCTAssertEqual(ActivityDockRules.hechos(pasos), pasos.count)
+        XCTAssertFalse(pasos.contains { $0.detalle.hasPrefix("0 ") })
+    }
+
     /// De escritorio se empieza con un botón, sin foto: la entrada cuenta como hecha por su hora.
     func testEscritorioSinFoto_entradaHechaPorSuHora() throws {
         let json = #"{"status":"EVIDENCE_PHOTOS","entryPhotoUrl":null,"entryPhotoUploadedAt":"2026-12-21T18:14:00.000Z"}"#

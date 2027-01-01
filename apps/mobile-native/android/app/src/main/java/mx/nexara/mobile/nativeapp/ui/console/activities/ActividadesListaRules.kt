@@ -54,9 +54,13 @@ object ActividadesListaRules {
         }
     }
 
+    /** «Entrega hoy 15:09»: sin hora de inicio el renglón salía solo con el título. */
+    private fun entrega(a: MyActivityItemDto, ahora: Instant): String? =
+        EquipoEstado.entrega(a.fechaInicio, a.fechaMaxima, a.periodo != null, ahora).ifEmpty { null }?.let { "Entrega $it" }
+
     /** «10:30 · IPADE Santa Fe»: cuándo y dónde, sin folio. Ya entregada, «En revisión · IPADE Santa Fe»: la hora ya no importa. */
     fun detalle(a: MyActivityItemDto, ahora: Instant = NxReloj.ahora()): String =
-        listOfNotNull(if (InicioRules.yaEnviada(a)) "En revisión" else cuando(a, ahora), InicioRules.lugar(a)).joinToString(" · ")
+        listOfNotNull(if (InicioRules.yaEnviada(a)) "En revisión" else cuando(a, ahora) ?: entrega(a, ahora), InicioRules.lugar(a)).joinToString(" · ")
 
     /** Una línea con su color; [tono] `null` = gris. */
     data class Linea(val texto: String, val tono: NxTone? = null)

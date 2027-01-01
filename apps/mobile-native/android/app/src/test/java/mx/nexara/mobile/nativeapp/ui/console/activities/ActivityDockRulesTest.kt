@@ -59,6 +59,17 @@ class ActivityDockRulesTest {
         assertEquals("Tomar foto de inicio", dock(coreKind = "comercial")?.label)
     }
 
+    /** Con el avance sin llegar, «En revisión» pedía otra vez la foto de entrada y decía «0 de 4». */
+    @Test
+    fun enRevisionSinFlujoNoPideRehacer() {
+        val d = dock(estatus = "Por Validar")
+        assertEquals(Kind.VER, d?.kind)
+        assertEquals("Ver evidencias", d?.label)
+        val pasos = ActivityDockRules.pasos(null, "tarea", 4, estatus = "Por Validar")
+        assertTrue(pasos.all { it.estado == ActivityDockRules.PasoEstado.HECHO })
+        assertTrue(pasos.none { it.detalle.startsWith("0 ") })
+    }
+
     @Test
     fun fotosEnSitioCuentaLasQueFaltan() {
         val flow = EvidenceFlowDto(status = "EVIDENCE_PHOTOS", entryPhotoUrl = "u", evidencePhotos = listOf("a", "b"))

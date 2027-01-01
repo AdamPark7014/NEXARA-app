@@ -83,7 +83,7 @@ fun NuevaFacturaScreen(
                 Text(if (b.moneda == "MXN") "Total con IVA" else "Total con IVA · ${b.moneda}", style = MaterialTheme.typography.titleSmall, color = NxColors.Fg2, modifier = Modifier.weight(1f))
                 NxDineroText(Dinero.pesos(FacturasRules.total(b.conceptos)), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
             }
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+            (falta ?: FacturasRules.faltaDespues(b))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
             ErrorDeHoja(s.error)
             NxPrimaryButton(
                 text = if (editarId == null) "Guardar borrador" else "Guardar cambios",

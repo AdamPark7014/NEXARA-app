@@ -539,8 +539,9 @@ export default function InvoicingPage() {
       setFormErr("Indica el nombre del receptor.");
       return;
     }
-    if (!form.receptorZipCode.trim()) {
-      setFormErr("Indica el código postal del receptor.");
+    // Vacío se guarda, porque es un borrador: el servidor lo pide al timbrar.
+    if (form.receptorZipCode.trim() && !/^\d{5}$/.test(form.receptorZipCode.trim())) {
+      setFormErr("El código postal del receptor lleva 5 dígitos.");
       return;
     }
     const problema = problemaDeConceptos(form.conceptos);

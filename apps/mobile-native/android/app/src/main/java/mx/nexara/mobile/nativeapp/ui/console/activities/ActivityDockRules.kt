@@ -79,7 +79,8 @@ object ActivityDockRules {
         val pausable = sesion != null && !despachador && SesionActividadRules.puedePausar(sesion, estatus)
         val step = flow?.status ?: CoreActivityRules.STEP_ENTRY
         val reviewStatus = flow?.reviewStatus
-        if (CoreActivityRules.isEvidenceLocked(step, reviewStatus)) {
+        // Sin el avance a la mano manda el estatus: «En revisión» con «Tomar foto de entrada» pedía rehacer lo entregado.
+        if (CoreActivityRules.isEvidenceLocked(step, reviewStatus) || (flow == null && enRevision(estatus))) {
             return Dock(
                 Kind.VER,
                 "Ver evidencias",
@@ -127,6 +128,8 @@ object ActivityDockRules {
         return Dock(Kind.EVIDENCIAS, if (correccion) "Corregir · $label" else label, hint, pausable)
     }
 
+    private fun enRevision(estatus: String?): Boolean = estatus.orEmpty().contains("validar", ignoreCase = true)
+
     /**
      * Pasos de evidencia para la lista del detalle. `null` flujo = nada
      * empezado: todo pendiente salvo el primero, que es el actual.
@@ -137,10 +140,11 @@ object ActivityDockRules {
         fotosRequeridas: Int,
         /** Lo que ya dice el detalle: antes de iniciar no hay flujo y se prometían «Fotos en sitio» a trabajo de oficina. */
         deEscritorio: Boolean = false,
+        estatus: String? = null,
     ): List<Paso> {
         val steps = CoreActivityRules.evidenceStepsForKind(coreKind)
         val current = flow?.status ?: CoreActivityRules.STEP_ENTRY
-        val locked = CoreActivityRules.isEvidenceLocked(current, flow?.reviewStatus)
+        val locked = CoreActivityRules.isEvidenceLocked(current, flow?.reviewStatus) || (flow == null && enRevision(estatus))
         val rejected = CoreActivityRules.rejectedStepsList(flow?.rejectedSteps, flow?.rejectedStep)
         val campos = CoreActivityRules.camposOrdenados(flow?.campos)
         val fotos = flow?.evidencePhotos.orEmpty().size
@@ -163,7 +167,7 @@ object ActivityDockRules {
             val detalle = when {
                 locked && s == CoreActivityRules.STEP_EXIT -> "Enviada a revisión"
                 estado == PasoEstado.HECHO && s == CoreActivityRules.STEP_PHOTOS ->
-                    if (campos.isNotEmpty()) "Campos completos" else if (escritorio) "Listo" else "$fotos foto${if (fotos == 1) "" else "s"}"
+                    if (campos.isNotEmpty()) "Campos completos" else if (escritorio || flow == null) "Listo" else "$fotos foto${if (fotos == 1) "" else "s"}"
                 estado == PasoEstado.HECHO -> "Listo"
                 s in rejected && flow?.reviewStatus == "REJECTED" -> "Por corregir"
                 estado == PasoEstado.ACTUAL && s == CoreActivityRules.STEP_PHOTOS ->
