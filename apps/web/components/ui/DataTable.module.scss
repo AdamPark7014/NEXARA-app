@@ -338,6 +338,10 @@
     min-width: 44px;
     min-height: 44px;
   }
+  /* Y 8 px entre el botón de una fila y el de la siguiente: sin aire eran una torre de cajas pegadas. */
+  td .rowActions {
+    padding-block: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

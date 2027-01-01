@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import CrossPanelLink from "@/components/CrossPanelLink";
 import styles from "./ContextRail.module.css";
 
@@ -24,9 +24,19 @@ export default function ContextRail({
   items: ContextRailItem[];
   ariaLabel?: string;
 }) {
+  const fila = useRef<HTMLElement>(null);
+  const activa = items.find((i) => i.active)?.id;
+  // La pestaña abierta siempre se ve: en la tableta la última quedaba cortada al entrar.
+  useEffect(() => {
+    const nav = fila.current;
+    const abierta = nav?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!nav || !abierta) return;
+    const sobra = abierta.offsetLeft - nav.offsetLeft + abierta.offsetWidth + 24 - nav.clientWidth;
+    if (sobra > nav.scrollLeft) nav.scrollLeft = sobra;
+  }, [activa]);
   return (
     // `data-scroll-x`: en el teléfono la fila se desliza a propósito, como las pestañas de PanelTabs.
-    <nav aria-label={ariaLabel} className={styles.rail} data-scroll-x>
+    <nav ref={fila} aria-label={ariaLabel} className={styles.rail} data-scroll-x>
       {items.map((item) => {
         const clase = [styles.item, item.onClick || item.href ? "" : styles.fijo].filter(Boolean).join(" ");
         if (item.href) {

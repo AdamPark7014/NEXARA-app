@@ -31,14 +31,15 @@ export default function SeccionActividades(props: SeccionProps) {
   const [errorSinProyecto, setErrorSinProyecto] = useState<string | null>(null);
   const [cargandoSinProyecto, setCargandoSinProyecto] = useState(true);
   const cargarSinProyecto = () => { setCargandoSinProyecto(true); actividadesSinProyecto(props.token, p.id).then((rows) => { setSinProyecto(rows); setErrorSinProyecto(null); }).catch((e) => setErrorSinProyecto(e instanceof Error ? e.message : "No se pudieron cargar las actividades sin proyecto.")).finally(() => setCargandoSinProyecto(false)); };
+  // Sin nada que ligar la sección no sale: iba primero, vacía, antes que las actividades del proyecto.
   // Quien solo consulta el proyecto no ve esa sección: tampoco se pide (la API se la niega).
   useEffect(() => { if (!props.soloLectura) cargarSinProyecto(); }, [props.token, props.soloLectura, p.id, p.activities.length]);
   const cerrado = p.status === "CANCELLED" || p.status === "COMPLETED";
   const etapaDe = (id?: number | null) => (id ? (p.milestones.find((h) => h.id === id)?.name ?? null) : null);
   return (
     <div className={styles.pila}>
-      {props.soloLectura ? null : <RecordSection title="Actividades del cliente sin proyecto" subtitle="Del mismo cliente, dentro de las fechas planeadas del proyecto.">
-        {errorSinProyecto ? <Alert tone="danger">{errorSinProyecto}<Button onClick={cargarSinProyecto}>Reintentar</Button></Alert> : cargandoSinProyecto ? <p role="status">Cargando actividades…</p> : !p.startDate || !p.endDate ? <p>Completa las fechas planeadas para buscar actividades.</p> : !sinProyecto.length ? <p>No hay actividades sin proyecto dentro de estas fechas.</p> : <>
+      {props.soloLectura || (!errorSinProyecto && (cargandoSinProyecto || !sinProyecto.length)) ? null : <RecordSection title="Actividades del cliente sin proyecto" subtitle="Del mismo cliente, dentro de las fechas planeadas del proyecto.">
+        {errorSinProyecto ? <Alert tone="danger">{errorSinProyecto}<Button onClick={cargarSinProyecto}>Reintentar</Button></Alert> : <>
           <ul className={styles.listaCasillas}>{sinProyecto.map((a) => <li key={a.id}><Checkbox label={a.anNumber + " · " + a.titulo} checked={elegidas.includes(a.id)} onChange={(e) => setElegidas((ids) => e.target.checked ? [...ids, a.id] : ids.filter((i) => i !== a.id))} /></li>)}</ul>
           <Button disabled={cerrado || props.ocupado || !elegidas.length} onClick={() => void props.mutar(() => ligarActividades(props.token, p.id, elegidas), "Actividades ligadas.").then((ok) => { if (ok) { setElegidas([]); cargarSinProyecto(); } })}>Ligar {elegidas.length || ""}</Button>
         </>}

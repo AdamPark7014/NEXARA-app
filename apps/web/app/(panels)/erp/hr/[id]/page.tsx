@@ -294,10 +294,10 @@ export default function EmployeeDetailPage() {
       <PageHeader
         eyebrow="Recursos Humanos · Ficha"
         title={employee.nombre}
+        retrato={<Avatar url={employee.avatarUrl} name={employee.nombre} size={44} />}
         subtitle={[employee.puesto, employee.department?.nombre].filter(Boolean).join(" · ") || "Colaborador"}
         meta={
           <>
-            <Avatar url={employee.avatarUrl} name={employee.nombre} size={28} />
             <Tag variant={stateColor(employee.estadoRRHH)} dot>{employee.estadoRRHH ?? "Activo"}</Tag>
             <Tag variant={contractColor(employee.tipoContrato)}>{employee.tipoContrato ?? "Sin contrato"}</Tag>
             <Tag variant="default">{employeeId}</Tag>
@@ -412,7 +412,7 @@ export default function EmployeeDetailPage() {
                 >
                   <FotoDeChecada src={src} alt={`Foto de ${label.toLowerCase()}, ${when}`} />
                   <div style={{ padding: "8px 12px" }}>
-                    <Tag variant={p.type === "entrada" ? "positive" : "accent"}>{label}</Tag>
+                    <Tag variant={p.type === "entrada" ? "positive" : "default"}>{label}</Tag>
                     <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
                       {when}
                     </div>
@@ -424,7 +424,7 @@ export default function EmployeeDetailPage() {
         )}
         {punches.length > CHECADAS_A_LA_VISTA && !todasLasChecadas ? (
           <p className={s.mas}>
-            <Button size="sm" variant="secondary" onClick={() => setTodasLasChecadas(true)}>Ver las {punches.length}</Button>
+            <Button size="sm" variant="secondary" onClick={() => setTodasLasChecadas(true)}>Ver las {punches.length} checadas</Button>
           </p>
         ) : null}
       </Section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
@@ -156,6 +156,11 @@ export default function IncidenciasPage() {
   const acceso = tablero?.acceso;
   const c = tablero?.cifras;
   const mesDicho = nombreDelMes(mes);
+  // La API manda lo del mes y, además, lo de meses anteriores que nadie ha decidido: se dice cuál es cuál.
+  const grupos = [
+    { titulo: mesDicho, deAntes: false, filas: visibles.filter((i) => i.fecha.slice(0, 7) >= mes) },
+    { titulo: "De meses anteriores, sin decidir", deAntes: true, filas: visibles.filter((i) => i.fecha.slice(0, 7) < mes) },
+  ].filter((g) => g.filas.length);
   const vistas = [
     { id: "incidencias" as const, label: "Incidencias" },
     { id: "personal" as const, label: "Personal" },
@@ -340,19 +345,23 @@ export default function IncidenciasPage() {
                 }
               >
                 <div className={s.columna} aria-busy={cargando || undefined}>
-                  <ListaDeTarjetas etiqueta="Incidencias">
-                    {visibles.map((i) => (
-                      <FilaIncidencia
-                        key={i.id}
-                        i={i}
-                        href={`${RUTA_INCIDENCIAS}/${i.id}`}
-                        activa={i.id === idAlLado}
-                        onElegir={conDetalle ? () => setElegida(i.id) : undefined}
-                      />
-                    ))}
-                  </ListaDeTarjetas>
+                  {grupos.map((g) => (
+                    <Fragment key={g.titulo}>
+                      {grupos.length > 1 || g.deAntes ? <h2 className={s.grupo}>{g.titulo}</h2> : null}
+                      <ListaDeTarjetas etiqueta={g.titulo}>
+                        {g.filas.map((i) => (
+                          <FilaIncidencia
+                            key={i.id}
+                            i={i}
+                            href={`${RUTA_INCIDENCIAS}/${i.id}`}
+                            activa={i.id === idAlLado}
+                            onElegir={conDetalle ? () => setElegida(i.id) : undefined}
+                          />
+                        ))}
+                      </ListaDeTarjetas>
+                    </Fragment>
+                  ))}
                   <p className={s.nota}>
-                    <Ico nombre="alert" size={16} />
                     <span>Las incidencias llegan solas desde Asistencia, Almacén y Actividades. Nadie tiene que acordarse de levantarlas.</span>
                   </p>
                 </div>

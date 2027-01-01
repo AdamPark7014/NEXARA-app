@@ -96,12 +96,12 @@ describe("ExpedienteEmpleado", () => {
       permisos: [{ id: 1, type: "VACATION", status: "APPROVED", startDate: "2026-12-01T00:00:00.000Z", endDate: "2026-12-05T00:00:00.000Z" }],
     });
     render(<ExpedienteEmpleado token="t" userId={50} />);
-    expect(await screen.findByText("1/12/2026")).toBeInTheDocument();
-    expect(screen.getByText("1/6/2027")).toBeInTheDocument();
-    expect(screen.getByText(/vence 1\/3\/2028/)).toBeInTheDocument();
-    expect(screen.getByText(/^2\/12\/2026 · Retardo/)).toBeInTheDocument();
-    expect(screen.getByText(/1\/12\/2026 → 5\/12\/2026/)).toBeInTheDocument();
-    expect(screen.queryByText(/30\/11\/2026/)).not.toBeInTheDocument();
+    expect(await screen.findByText("1 dic 2026")).toBeInTheDocument();
+    expect(screen.getByText("1 jun 2027")).toBeInTheDocument();
+    expect(screen.getByText(/vence 1 mar 2028/)).toBeInTheDocument();
+    expect(screen.getByText(/^2 dic 2026 · Retardo/)).toBeInTheDocument();
+    expect(screen.getByText(/1 dic 2026 → 5 dic 2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/30 nov 2026|30\/11\/2026/)).not.toBeInTheDocument();
   });
 
   const deRh = {

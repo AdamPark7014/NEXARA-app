@@ -26,6 +26,7 @@ export default function PageHeader({
   subtitle,
   actions,
   meta,
+  retrato,
   variant = "default",
   density = "default",
   className,
@@ -40,6 +41,8 @@ export default function PageHeader({
   actions?: ReactNode;
   /** Píldoras/badges extra debajo del subtítulo (status, sla, dueño…). */
   meta?: ReactNode;
+  /** La foto de la persona de la página, junto a su nombre. */
+  retrato?: ReactNode;
   variant?: Variant;
   /** ops = título compacto, subtítulo corto, menos aire (ERP/OPS). */
   density?: Density;
@@ -59,6 +62,7 @@ export default function PageHeader({
       description={subtitle}
       actions={actions}
       meta={meta}
+      retrato={retrato}
       eyebrow={eyebrow}
       breadcrumbs={breadcrumbs}
       back={backHref ? { href: backHref, label: backLabel } : undefined}

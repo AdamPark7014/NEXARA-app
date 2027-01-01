@@ -151,7 +151,7 @@ export default function HrKpisPage() {
     try {
       const [dash, engData] = await Promise.all([
         apiFetch("hr/dashboard", token),
-        apiFetch("analytics/bi/engineers?limit=15", token).catch(() => []),
+        apiFetch("analytics/bi/engineers?limit=200", token).catch(() => []),
       ]);
       setInsights(dash as PeopleInsights);
       setEngineers(Array.isArray(engData) ? engData : []);
@@ -166,8 +166,8 @@ export default function HrKpisPage() {
   useEffect(() => { void load(); }, [load]);
 
   const avgCompletion = useMemo(() => engineers.length
-    ? Math.round(engineers.reduce((s, e) => s + e.completionRate, 0) / engineers.length)
-    : 0, [engineers]);
+    ? Math.round((engineers.reduce((s, e) => s + e.completed, 0) / Math.max(1, engineers.reduce((s, e) => s + e.totalActivities, 0))) * 100)
+    : null, [engineers]);
 
   const visibleEngineers = useMemo(() => {
     const q = deferredQ.trim().toLowerCase();
@@ -181,7 +181,7 @@ export default function HrKpisPage() {
   );
 
   const columns: Column<EngineerRow>[] = [
-    { key: "engineerName", label: "Ingeniero", render: (r) => <PersonaTocable id={r.engineerId} nombre={r.engineerName}>{r.engineerName}</PersonaTocable> },
+    { key: "engineerName", label: "Persona", render: (r) => <PersonaTocable id={r.engineerId} nombre={r.engineerName}>{r.engineerName}</PersonaTocable> },
     { key: "totalActivities", label: "Órdenes (90 días)", width: 140, numeric: true, align: "right", render: (r) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.totalActivities}</span> },
     { key: "completed", label: "Cerradas", width: 100, numeric: true, align: "right", render: (r) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.completed}</span> },
     {
@@ -258,9 +258,9 @@ export default function HrKpisPage() {
               { label: "Plantilla activa", value: k.headcount, href: "/erp/hr", sub: `${k.hires12m} ${k.hires12m === 1 ? "alta" : "altas"} en 12 meses`, big: true },
               { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", href: "/erp/hr?estado=Baja", sub: `${k.inactiveOrBaja} bajas o inactivas` },
               { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning", href: "/erp/hr/attendance" },
-              { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent", href: "/erp/hr/attendance" },
+              { label: "Presentes por día", value: k.avgDailyPresent ? nf1.format(k.avgDailyPresent) : "Sin datos", sub: "Últimos 14 días", tone: "default", href: "/erp/hr/attendance" },
               { label: "Permisos por aprobar", value: k.pendingLeaves || "Ninguno", tone: k.pendingLeaves ? "warning" : "default", href: "/erp/hr?seccion=permisos", sub: `${k.approvedLeavesThisMonth} ${k.approvedLeavesThisMonth === 1 ? "aprobado" : "aprobados"} este mes` },
-              { label: "Cierre de órdenes", value: `${avgCompletion}%`, href: "#productividad", sub: "Promedio de ingenieros, 90 días" },
+              { label: "Actividades cerradas", value: avgCompletion == null ? "Sin datos" : `${avgCompletion}%`, href: "#productividad", sub: "De las asignadas en 90 días" },
             ]}
           />
 
@@ -276,7 +276,7 @@ export default function HrKpisPage() {
             <DashGrid>
               <DashCol span={6}>
                 <DashPanel title="Presencia en los últimos 14 días" subtitle="Personas con jornada registrada por día">
-                  <ol aria-label="Personas presentes por día" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", alignItems: "flex-end", gap: 4, height: 72 }}>
+                  {insights.trends.present14d.some((p) => p.count) ? <ol aria-label="Personas presentes por día" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", alignItems: "flex-end", gap: 4, height: 72 }}>
                     {insights.trends.present14d.map((p) => (
                       <li
                         key={p.date}
@@ -293,11 +293,11 @@ export default function HrKpisPage() {
                         }} />
                       </li>
                     ))}
-                  </ol>
+                  </ol> : <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)" }}>Nadie ha registrado jornada en estos días.</p>}
                   <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <DashPill tone={k.lateEvents30d ? "warning" : "positive"}>Tardanzas (30 días): {k.lateEvents30d}</DashPill>
                     <DashPill tone={k.lunchLate30d ? "warning" : "neutral"}>Regresos tarde de comida: {k.lunchLate30d}</DashPill>
-                    <DashPill tone="accent">Calificación promedio: {nf1.format(k.avgPerformanceRating)} de 5</DashPill>
+                    {k.reviewsCount ? <DashPill tone="neutral">Calificación promedio: {nf1.format(k.avgPerformanceRating)} de 5</DashPill> : null}
                   </div>
                 </DashPanel>
               </DashCol>
@@ -324,7 +324,7 @@ export default function HrKpisPage() {
                   )}
                 </DashPanel>
               </DashCol>
-              <DashCol span={6}>
+              <DashCol span={insights.pendingLeaveQueue.length ? 6 : 12}>
                 <DashPanel title="Mayor carga de trabajo" subtitle="Horas promedio por día, últimos 30 días">
                   <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", maxHeight: 280, overflowY: "auto" }}>
                     {insights.workloadTop.map((w) => (
@@ -347,7 +347,7 @@ export default function HrKpisPage() {
                   </ul>
                 </DashPanel>
               </DashCol>
-              <DashCol span={6}>
+              {insights.pendingLeaveQueue.length ? <DashCol span={6}>
                 <DashPanel title="Permisos por aprobar" subtitle="Solicitudes en espera de Recursos Humanos">
                   <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8, maxHeight: 240, overflowY: "auto" }}>
                     {insights.pendingLeaveQueue.map((l) => (
@@ -358,7 +358,6 @@ export default function HrKpisPage() {
                         </div>
                       </li>
                     ))}
-                    {!insights.pendingLeaveQueue.length && <li style={{ fontSize: 13, color: "var(--text-tertiary)" }}>No hay permisos pendientes.</li>}
                   </ul>
                   {insights.pendingLeaveQueue.length > 0 && (
                     <Link href="/erp/hr?seccion=permisos" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: "var(--ui-brand-text)", padding: "8px 0" }}>
@@ -366,14 +365,14 @@ export default function HrKpisPage() {
                     </Link>
                   )}
                 </DashPanel>
-              </DashCol>
+              </DashCol> : null}
             </DashGrid>
           </div>
 
-          <div id="productividad" style={{ scrollMarginTop: 96 }} />
-          <Section title="Productividad en campo" subtitle="Órdenes de trabajo de los últimos 90 días">
+          <div id="productividad" style={{ scrollMarginTop: 96, height: 24 }} />
+          <Section title="Actividades por responsable" subtitle="Las asignadas en los últimos 90 días, de quien más cierra a quien menos">
             <FilterToolbar
-              search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar ingeniero…", ariaLabel: "Buscar ingeniero" }}
+              search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar persona…", ariaLabel: "Buscar persona" }}
               onClear={() => setSearchQ("")}
               resultCount={visibleEngineers.length}
               rightActions={engineers.length > 0 ? (
@@ -382,7 +381,7 @@ export default function HrKpisPage() {
                   size="sm"
                   iconLeft="⬇"
                   onClick={() => exportToExcel(visibleEngineers, [
-                    { key: "engineerName", label: "Ingeniero" },
+                    { key: "engineerName", label: "Persona" },
                     { key: "totalActivities", label: "Órdenes (90 días)" },
                     { key: "completed", label: "Cerradas" },
                     { key: "completionRate", label: "% de cierre", format: (v) => `${String(v)}%` },
@@ -397,8 +396,8 @@ export default function HrKpisPage() {
               columns={columns}
               rows={visibleEngineers}
               rowKey={(r) => r.engineerId}
-              ariaLabel="Productividad por ingeniero"
-              emptyTitle={searchQ ? "Ningún ingeniero coincide" : "Sin datos"}
+              ariaLabel="Actividades por responsable"
+              emptyTitle={searchQ ? "Nadie coincide" : "Sin datos"}
               emptyDescription={searchQ ? "Prueba con otro nombre." : "No hay órdenes cerradas en los últimos 90 días."}
             />
           </Section>

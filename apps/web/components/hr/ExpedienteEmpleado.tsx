@@ -14,6 +14,7 @@ import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog"
 import { HojaCambio, HojaDatos, HojaDocumento } from "@/components/hr/EditarExpediente";
 import { documentoRh, eventoRh, resumenDeCambio } from "@/lib/expediente-rh";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
+import { nombreDeTipo } from "@/lib/incidencias-rh";
 import s from "./expediente.module.css";
 
 type Props = {
@@ -30,6 +31,9 @@ const etiquetas: Record<string, string> = {
   UNPAID: "Permiso sin goce de sueldo",
   APPROVED: "Aprobado", REJECTED: "Rechazado", CANCELLED: "Cancelado",
 };
+
+/** «4 mar 2024»: con «4/3/2024» no se sabe si es marzo o abril. */
+const DIA = { day: "numeric", month: "short", year: "numeric" } as const;
 
 const texto = (valor: string) => etiquetas[valor] ?? valor;
 
@@ -123,14 +127,14 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
             ["Puesto", laborales.puesto],
             ["Área", laborales.area],
             ["Jefe", laborales.manager?.nombre],
-            ["Ingreso", laborales.fechaIngreso ? formatoFechaLocal(laborales.fechaIngreso, undefined, "") : null],
+            ["Ingreso", laborales.fechaIngreso ? formatoFechaLocal(laborales.fechaIngreso, DIA, "") : null],
             ["Contrato", laborales.tipoContrato],
             ["Estatus RH", laborales.estadoRRHH],
-            ["Fin de contrato", laborales.contratoVenceAt ? formatoFechaLocal(laborales.contratoVenceAt, undefined, "") : null],
+            ["Fin de contrato", laborales.contratoVenceAt ? formatoFechaLocal(laborales.contratoVenceAt, DIA, "") : null],
           ].map(([label, value]) => (
             <div key={String(label)}>
               <dt style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{label}</dt>
-              <dd style={{ margin: "4px 0 0" }}>{value || "Sin registrar"}</dd>
+              <dd style={{ margin: "4px 0 0" }}>{value || <span style={{ color: "var(--text-tertiary)" }}>Sin registrar</span>}</dd>
             </div>
           ))}
         </dl>
@@ -154,7 +158,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
                 ["NSS", sensibles.nss],
                 ["Teléfono", sensibles.telefono],
                 ["Correo personal", sensibles.correoContacto],
-                ["Nacimiento", sensibles.fechaNacimiento ? formatoFechaLocal(sensibles.fechaNacimiento, undefined, "") : null],
+                ["Nacimiento", sensibles.fechaNacimiento ? formatoFechaLocal(sensibles.fechaNacimiento, DIA, "") : null],
                 ["Domicilio", [sensibles.direccion, sensibles.colonia, sensibles.ciudad, sensibles.estado, sensibles.codigoPostal].filter(Boolean).join(", ")],
                 ["Emergencia", [sensibles.contactoEmergenciaNombre, sensibles.contactoEmergenciaTelefono].filter(Boolean).join(" · ")],
                 ["Sueldo semanal", sensibles.sueldoSemanal != null ? new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(sensibles.sueldoSemanal)) : null],
@@ -162,7 +166,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
               ].map(([label, value]) => (
                 <div key={String(label)}>
                   <dt style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{label}</dt>
-                  <dd style={{ margin: "4px 0 0" }}>{value || "Sin registrar"}</dd>
+                  <dd style={{ margin: "4px 0 0" }}>{value || <span style={{ color: "var(--text-tertiary)" }}>Sin registrar</span>}</dd>
                 </div>
               ))}
             </dl>
@@ -205,7 +209,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
                 {typeof d.archivoUrl === "string" && (/^https:\/\//i.test(d.archivoUrl) || /^\/uploads\//.test(d.archivoUrl))
                   ? <a href={d.archivoUrl} target="_blank" rel="noreferrer">Ver archivo</a>
                   : <span>Archivo no disponible</span>}
-                {d.expiresAt ? ` · vence ${formatoFechaLocal(d.expiresAt)}` : ""}
+                {d.expiresAt ? ` · vence ${formatoFechaLocal(d.expiresAt, DIA)}` : ""}
                 {puedeEditar && <>{" "}<Button size="sm" variant="ghost" aria-label={`Quitar ${documentoRh(d.tipo)}`} onClick={() => setConfirmar({
                   title: `¿Quitar ${documentoRh(d.tipo)}?`,
                   message: "Sale del expediente. Queda anotado quién lo quitó.",
@@ -221,7 +225,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       {incidencias?.length ? <Section title="Incidencias">
           <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
             {incidencias.map((i: any) => (
-              <li key={i.id}>{formatoFechaLocal(i.fecha)} · {i.tipo} · {i.concepto}</li>
+              <li key={i.id}>{formatoFechaLocal(i.fecha, DIA)} · {nombreDeTipo(i.tipo)} · {i.concepto}</li>
             ))}
           </ul>
       </Section> : null}
@@ -229,7 +233,7 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       {permisos?.length ? <Section title="Permisos y vacaciones">
           <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
             {permisos.map((p: any) => (
-              <li key={p.id}>{texto(p.type)} · {texto(p.status)} · {formatoFechaLocal(p.startDate)} → {formatoFechaLocal(p.endDate)}</li>
+              <li key={p.id}>{texto(p.type)} · {texto(p.status)} · {formatoFechaLocal(p.startDate, DIA)} → {formatoFechaLocal(p.endDate, DIA)}</li>
             ))}
           </ul>
       </Section> : null}

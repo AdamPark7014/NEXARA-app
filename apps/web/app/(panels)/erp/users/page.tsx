@@ -1177,7 +1177,7 @@ export default function UsersPage() {
           data-acceso={u.lastLoginAt ? "" : undefined}
           title={u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? undefined}
         >
-          {formatWhen(u.lastLoginAt)}
+          {u.lastLoginAt ? formatWhen(u.lastLoginAt) : "Nunca ha entrado"}
         </span>
       ),
     },
@@ -1347,6 +1347,7 @@ export default function UsersPage() {
                 { value: "low", label: "Bajo" },
               ],
               allowAll: true,
+              allLabel: "Cualquier riesgo",
             },
           ]}
           onClear={clearFilters}
