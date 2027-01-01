@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HorasSinProyecto from "@/app/(panels)/erp/costos/page";
 import CostosPorProyecto from "@/app/(panels)/erp/costos/por-proyecto/page";
 import TarifasDeCosto from "@/app/(panels)/erp/costos/tarifas/page";
-import { EntradaACostos } from "@/components/costos/piezas";
+import { usePuedeVerCostos } from "@/components/costos/piezas";
 import SeccionCostos from "@/app/(panels)/erp/proyectos/_componentes/SeccionCostos";
 import { normalizeLegacyPath } from "@/lib/legacy-path-remap";
 
@@ -118,6 +118,11 @@ const LIGADAS = {
 };
 const panel = () => screen.getByRole("complementary", { name: "A dónde va la actividad elegida" });
 const post = (id: number) => llamadas.find((l) => l.metodo === "POST" && l.url.endsWith(`/por-ligar/${id}`));
+
+/** Como la usa Proyectos: el enlace sale solo si puede. */
+function EntradaACostos() {
+  return usePuedeVerCostos() ? <a href="/erp/costos">Horas sin proyecto</a> : null;
+}
 
 describe("Entrada desde Proyectos", () => {
   it("sale a quien puede ligar horas", async () => {

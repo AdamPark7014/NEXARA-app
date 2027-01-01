@@ -5,6 +5,12 @@
 
 
 
+- **2027-01-01 13:25 UTC · claude-code · hilo «Cotizaciones por sección» · Tercera y cuarta ronda de diseño: 6.3 y 8.8 de 10.** SIN DESPLEGAR. Sin migraciones. Solo web.
+  - Cotizaciones: en tableta, Reportes, Archivo e Importar van en «Más opciones» (al llegar «Reportes» el encabezado brincaba); un solo botón principal por pantalla (el del detalle al lado es secundario); «Agrupar por: Sección».
+  - Proyectos: en el teléfono, estado, responsable y cliente van en «Filtros» y lo demás en «Más opciones»; en escritorio las columnas quedan alineadas entre clientes.
+  - Pestañas de las salas: la abierta se ve completa. Prospectos vacío con aire en su tarjeta.
+  - Informe: `C:\dev\datos\capataz\nexara-cotizaciones\2027-01-01_0701`. Lo que queda es el título grande y los botones de 44 px de la maqueta aprobada el 24-12: **excepción que solo decide Adam**.
+  - Verificado: tipos en 0, 745 pruebas de las salas antes del último ajuste de textos y estilos. Android, iOS y API: no aplica.
 - **2027-01-01 12:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 23: tableta y cifras que se contradecían.** SIN DESPLEGAR. Sin migraciones. Android e iOS.
   - Compilación de Android del bloque 22 corregida (la factura no trae subtotal: el importe entra con IVA 16 % incluido).
   - Desempeño: con algo por revisar dice «N por revisar» en vez de «100 % con evidencia». Asistencia en tableta: la persona abre a la derecha de la lista, no como acordeón. Almacén: «Avisar cuando queden (metros)».

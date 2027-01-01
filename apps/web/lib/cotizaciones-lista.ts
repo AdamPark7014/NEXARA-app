@@ -384,7 +384,7 @@ export function ordenar<T extends Pick<CotizacionRow, "total" | "createdAt" | "i
 }
 
 export const AGRUPACIONES = [
-  { id: "area", label: "Área" },
+  { id: "area", label: "Sección" },
   { id: "ninguna", label: "Sin agrupar" },
   { id: "semana", label: "Semana" },
   { id: "cliente", label: "Cliente" },

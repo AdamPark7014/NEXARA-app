@@ -56,11 +56,20 @@
 }
 
 @media (min-width: 768px) {
-  .cliente {
+  .titulo {
     font-size: clamp(30px, 2.8vw, 40px);
     font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.035em;
+  }
+}
+
+/* Teléfono acostado: el mismo título chico que los módulos. */
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
+  .titulo {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
   }
 }
 

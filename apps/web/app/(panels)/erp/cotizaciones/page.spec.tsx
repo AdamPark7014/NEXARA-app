@@ -182,7 +182,7 @@ describe("lista de cotizaciones", () => {
   it("el borrador viejo se marca en su tarjeta y arriba", async () => {
     api();
     render(<CotizacionesPage />);
-    expect(within(await tarjeta("Hotel Centro")).getByText("Folio viejo, sin nomenclatura")).toBeInTheDocument();
+    expect(within(await tarjeta("Hotel Centro")).getByText("Folio viejo")).toBeInTheDocument();
     expect(screen.getByText(/1 borrador con folio viejo/)).toBeInTheDocument();
   });
 

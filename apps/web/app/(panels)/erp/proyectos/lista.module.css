@@ -56,6 +56,30 @@
   }
 }
 
+/* En el teléfono, la búsqueda y su botón de filtros van en el mismo renglón. */
+.buscarYFiltrar {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.buscarYFiltrar > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.panelFiltros {
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  padding: 8px;
+}
+
+.panelFiltros .select {
+  max-width: none;
+}
+
 @media (max-width: 640px) {
   /* Con el piso táctil de 44 px los chips crecen: separa las filas para que el dedo no toque el vecino. */
   .subbarra {
@@ -267,6 +291,37 @@
   .tabla th:last-child,
   .tabla td:last-child {
     display: none;
+  }
+}
+
+/* Escritorio: las mismas columnas en la tabla de cada cliente, para leerlas de arriba abajo. La del nombre ocupa lo que sobra. */
+@media (min-width: 1280px) {
+  .porCliente .tabla table {
+    table-layout: fixed;
+  }
+
+  .porCliente .tabla :is(th, td):nth-last-child(2) {
+    width: 210px;
+  }
+
+  .porCliente .tabla :is(th, td):nth-last-child(3) {
+    width: 236px;
+  }
+
+  .porCliente .tabla :is(th, td):nth-child(2) {
+    width: 190px;
+  }
+
+  .porCliente .tabla :is(th, td):nth-child(3) {
+    width: 150px;
+  }
+
+  .porCliente .tabla :is(th, td):last-child {
+    width: 56px;
+  }
+
+  .porCliente .tabla :is(th, td):nth-child(4):nth-last-child(4) {
+    width: 124px;
   }
 }
 

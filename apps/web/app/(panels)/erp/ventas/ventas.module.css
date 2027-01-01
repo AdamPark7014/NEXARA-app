@@ -73,6 +73,12 @@
   margin-bottom: 16px;
 }
 
+/* Vacío, la barra va dentro de la tarjeta: con el aire de la tarjeta. */
+.barraEnTarjeta {
+  margin: 0;
+  padding: 16px 16px 0;
+}
+
 .pistaArrastre {
   color: var(--ui-fg-3);
   font-size: 13px;

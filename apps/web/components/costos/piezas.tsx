@@ -137,8 +137,8 @@ function fueNegado(e: unknown): boolean {
 }
 
 /** Costos no está en el menú: se entra desde Proyectos, y solo le sale a quien de verdad puede ligar horas. */
-export function EntradaACostos() {
+export function usePuedeVerCostos(): boolean {
   const { user, token } = useUser();
   const acceso = useAccesoCostos(canUserAccessPath(user, "/erp/costos") ? token : null);
-  return acceso?.puedeLigar || acceso?.veTodo ? <ButtonLink href="/erp/costos">Horas sin proyecto</ButtonLink> : null;
+  return Boolean(acceso?.puedeLigar || acceso?.veTodo);
 }

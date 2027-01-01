@@ -364,9 +364,9 @@ export default function VentasPage() {
               }
             />
           ) : (
-            <div className={s.barra}>
+            <div className={`${s.barra} ${vacio ? s.barraEnTarjeta : ""}`}>
               {chips}
-              <span className={s.pistaArrastre}>Arrastra una tarjeta para moverla de etapa.</span>
+              {vacio ? null : <span className={s.pistaArrastre}>Arrastra una tarjeta para moverla de etapa.</span>}
             </div>
           )
         }

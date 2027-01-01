@@ -23,7 +23,7 @@ export function clienteDe(row: Pick<CotizacionRow, "clienteEmpresa" | "clienteNo
 /** Lo que dice el renglón de abajo solo cuando alguien tiene que hacer algo, o dónde quedó la que ya se mandó. */
 function pendienteDe(row: CotizacionRow, ahora: Date): { texto: string; aviso: boolean } | null {
   if (pideAtencion(row, ahora)) return { texto: seguimientoDe(row, ahora).texto, aviso: true };
-  if (row.necesitaRefolio) return { texto: "Folio viejo, sin nomenclatura", aviso: true };
+  if (row.necesitaRefolio) return { texto: "Folio viejo", aviso: true };
   if (row.mandadaA) return { texto: `${DONDE[row.mandadaA.tipo]} ${row.mandadaA.nombre}`, aviso: false };
   return row.estado === "ENVIADA" ? { texto: seguimientoDe(row, ahora).texto, aviso: false } : null;
 }

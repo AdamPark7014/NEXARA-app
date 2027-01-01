@@ -199,21 +199,21 @@ function Abierta({
   const botonPrincipal = (a: AccionDePanel) => {
     if (a === "esperar") {
       return (
-        <Button variant="primary" disabled>
+        <Button variant="secondary" disabled>
           La tiene dirección
         </Button>
       );
     }
     if (a === "pedir-aprobacion") {
       return (
-        <Button variant="primary" loading={pidiendo} disabled={Boolean(ocupado)} onClick={() => void pedir()}>
+        <Button variant="secondary" loading={pidiendo} disabled={Boolean(ocupado)} onClick={() => void pedir()}>
           Pedir aprobación
         </Button>
       );
     }
     const texto = a === "editar" ? "Seguir editando" : a === "ganada" && detalle.estado === "APROBADA" ? "Crear proyecto" : etiquetaDeAccion(a, detalle);
     return (
-      <Button variant="primary" loading={ocupado === a} disabled={Boolean(ocupado)} onClick={() => ejecutar(a)}>
+      <Button variant="secondary" loading={ocupado === a} disabled={Boolean(ocupado)} onClick={() => ejecutar(a)}>
         {texto}
       </Button>
     );

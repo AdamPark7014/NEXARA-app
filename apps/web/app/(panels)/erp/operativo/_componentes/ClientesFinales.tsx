@@ -165,7 +165,7 @@ export default function ClientesFinales({
               Archivados
             </FilterChip>
           </FilterChips>
-          <SearchInput placeholder="Cliente, contacto, teléfono o RFC" aria-label="Buscar clientes finales" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+          <SearchInput placeholder="Nombre, teléfono o RFC" aria-label="Buscar clientes finales" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
         </div>
 
         {!filas ? (

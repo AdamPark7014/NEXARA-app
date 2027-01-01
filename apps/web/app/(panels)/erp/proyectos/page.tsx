@@ -41,7 +41,7 @@ import {
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useUser } from "@/components/UserContext";
 import { seccionesDeProyectos } from "@/lib/secciones-de-area";
-import { EntradaACostos } from "@/components/costos/piezas";
+import { usePuedeVerCostos } from "@/components/costos/piezas";
 import { DIRECCION_VISIBLE, ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
 import { formatApiError } from "@/lib/erp-api";
@@ -62,6 +62,10 @@ import { hitoVencido, hoyISO } from "@/lib/proyecto-plan";
 import { GRUPOS_CLIENTE, NOMBRE_GRUPO_CLIENTE, leerSituaciones, situacionDe, type GrupoCliente, type SituacionCliente } from "@/lib/clientes-de-proyecto";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { toneDe } from "./_componentes/tono";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import { Ico } from "@/components/cotizaciones/iconos";
+import menu from "@/components/cotizaciones/cotizaciones.module.css";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import styles from "./lista.module.css";
 import v2 from "./lista-v2.module.css";
 
@@ -382,6 +386,8 @@ export default function ProyectosPage() {
 
   /** Semáforo activo que no es una de las tarjetas de arriba (llegó por una liga). */
   const filtroSinTarjeta = FILTROS_SALUD.find((f) => f.valor === salud && !["", "RIESGO", "RETRASADO", "INCOMPLETO"].includes(f.valor)) ?? null;
+  const enTelefono = useAnchoMenorQue(601);
+  const veCostos = usePuedeVerCostos();
   const hayFiltros = Boolean(q.trim() || estado || salud || responsable || cliente || soloSobrecosto);
   const quitarFiltros = () => {
     setSoloSobrecosto(false);
@@ -391,6 +397,8 @@ export default function ProyectosPage() {
     setResponsable("");
     setCliente("");
   };
+  /** En el teléfono van dentro de «Filtros»: el botón dice cuántos hay puestos. */
+  const filtrosPuestos = [estado, responsable, cliente].filter(Boolean).length;
   const primeraCarga = cargando && items.length === 0;
   const sinRegistros = !cargando && items.length === 0;
 
@@ -613,6 +621,46 @@ export default function ProyectosPage() {
     />
   );
 
+  const veObra = (DIRECCION_VISIBLE || muestra) && ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "");
+  const selectores = (
+    <>
+      <Select
+        aria-label="Responsable"
+        controlSize="sm"
+        wrapperClassName={styles.select}
+        value={responsable}
+        onChange={(e) => setResponsable(e.target.value)}
+      >
+        <option value="">Todos los responsables</option>
+        {user?.id && responsables.some(([id]) => id === user.id) ? <option value={String(user.id)}>Yo</option> : null}
+        {responsables
+          .filter(([id]) => id !== user?.id)
+          .map(([id, nombre]) => (
+            <option key={id} value={String(id)}>
+              {nombre}
+            </option>
+          ))}
+      </Select>
+      {/* Durante la primera carga ya ocupa su lugar: al aparecer después empujaba la barra (CLS). */}
+      {primeraCarga || clientesConProyecto.length > 1 || cliente ? (
+        <Select
+          aria-label="Cliente"
+          controlSize="sm"
+          wrapperClassName={styles.select}
+          value={cliente}
+          onChange={(e) => setCliente(e.target.value)}
+        >
+          <option value="">Todos los clientes</option>
+          {clientesConProyecto.map(([id, nombre]) => (
+            <option key={id} value={String(id)}>
+              {nombre}
+            </option>
+          ))}
+        </Select>
+      ) : null}
+    </>
+  );
+
   const encabezado = {
     className: styles.pagina,
     franja,
@@ -626,11 +674,21 @@ export default function ProyectosPage() {
           Nuevo proyecto
         </ButtonLink>
       ),
-    // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
-    secondaryActions: (
+    // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). En el teléfono, en fila se cortaban.
+    secondaryActions: enTelefono ? (
+      <Desplegable etiqueta="Más opciones" claseBoton={`${menu.botonControl} ${menu.soloIcono}`} boton={<Ico nombre="more" />}>
+        {() => (
+          <>
+            {veObra ? <OpcionDeMenu href="/erp/proyectos/obra">Tiempos de obra</OpcionDeMenu> : null}
+            {veCostos ? <OpcionDeMenu href="/erp/costos">Horas sin proyecto</OpcionDeMenu> : null}
+            <OpcionDeMenu href="/erp/proyectos/archivo">Archivo</OpcionDeMenu>
+          </>
+        )}
+      </Desplegable>
+    ) : (
       <>
-        {(DIRECCION_VISIBLE || muestra) && ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "") ? <ButtonLink href="/erp/proyectos/obra">Tiempos de obra</ButtonLink> : null}
-        <EntradaACostos />
+        {veObra ? <ButtonLink href="/erp/proyectos/obra">Tiempos de obra</ButtonLink> : null}
+        {veCostos ? <ButtonLink href="/erp/costos">Horas sin proyecto</ButtonLink> : null}
         <ButtonLink href="/erp/proyectos/archivo">Archivo</ButtonLink>
       </>
     ),
@@ -876,16 +934,57 @@ export default function ProyectosPage() {
         <>
           <ModuleToolbar
             search={
-              <SearchInput
-                ref={buscador}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Proyecto o cliente"
-                aria-label="Buscar proyectos"
-                shortcut="/"
-              />
+              <div className={styles.buscarYFiltrar}>
+                <SearchInput
+                  ref={buscador}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Proyecto o cliente"
+                  aria-label="Buscar proyectos"
+                  shortcut="/"
+                />
+                {enTelefono ? (
+                  <Desplegable
+                    etiqueta="Filtros"
+                    rol="dialog"
+                    claseBoton={`${menu.botonControl} ${menu.soloIcono}`}
+                    boton={
+                      <>
+                        <Ico nombre="filter" />
+                        {filtrosPuestos ? <span className={menu.numeroChip}>{filtrosPuestos}</span> : null}
+                      </>
+                    }
+                  >
+                    {(cerrar) => (
+                      <div className={styles.panelFiltros}>
+                        <Select aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value as FiltroEstado)}>
+                          <option value="">Actuales ({conteos.porEstado[""] ?? 0})</option>
+                          <option value={ANTERIORES}>Anteriores ({conteos.porEstado[ANTERIORES] ?? 0})</option>
+                          {ESTADOS_PROYECTO.map((e) => (
+                            <option key={e} value={e}>
+                              {ESTADO_PROYECTO_LABEL[e]} ({conteos.porEstado[e] ?? 0})
+                            </option>
+                          ))}
+                        </Select>
+                        {selectores}
+                        {hayFiltros ? (
+                          <LinkButton
+                            onClick={() => {
+                              quitarFiltros();
+                              cerrar();
+                            }}
+                          >
+                            Quitar filtros
+                          </LinkButton>
+                        ) : null}
+                      </div>
+                    )}
+                  </Desplegable>
+                ) : null}
+              </div>
             }
             chips={
+              enTelefono ? undefined : (
               <FilterChips ariaLabel="Filtrar por estado">
                 <FilterChip active={estado === ""} count={conteos.porEstado[""] ?? 0} title="Planeados, en curso y en pausa" onClick={() => setEstado("")}>
                   Actuales
@@ -910,45 +1009,15 @@ export default function ProyectosPage() {
                   </FilterChip>
                 ))}
               </FilterChips>
+              )
             }
             end={
+              enTelefono ? undefined : (
               <div className={`${styles.selects} ${styles.selectsBarra} ${v2.selects}`}>
-                <Select
-                  aria-label="Responsable"
-                  controlSize="sm"
-                  wrapperClassName={styles.select}
-                  value={responsable}
-                  onChange={(e) => setResponsable(e.target.value)}
-                >
-                  <option value="">Todos los responsables</option>
-                  {user?.id && responsables.some(([id]) => id === user.id) ? <option value={String(user.id)}>Yo</option> : null}
-                  {responsables
-                    .filter(([id]) => id !== user?.id)
-                    .map(([id, nombre]) => (
-                      <option key={id} value={String(id)}>
-                        {nombre}
-                      </option>
-                    ))}
-                </Select>
-                {/* Durante la primera carga ya ocupa su lugar: al aparecer después empujaba la barra (CLS). */}
-                {primeraCarga || clientesConProyecto.length > 1 || cliente ? (
-                  <Select
-                    aria-label="Cliente"
-                    controlSize="sm"
-                    wrapperClassName={styles.select}
-                    value={cliente}
-                    onChange={(e) => setCliente(e.target.value)}
-                  >
-                    <option value="">Todos los clientes</option>
-                    {clientesConProyecto.map(([id, nombre]) => (
-                      <option key={id} value={String(id)}>
-                        {nombre}
-                      </option>
-                    ))}
-                  </Select>
-                ) : null}
+                {selectores}
                 {hayFiltros ? <LinkButton onClick={quitarFiltros}>Quitar filtros</LinkButton> : null}
               </div>
+              )
             }
           />
           {/* Un semáforo que llegó por liga y no tiene tarjeta («Por arrancar», «En tiempo»…): se enseña para poder quitarlo. */}

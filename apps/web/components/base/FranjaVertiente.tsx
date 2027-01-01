@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { anunciarArea } from "@/lib/area-activa";
 import { VERTIENTES, type ClaveVertiente } from "@/lib/inicio-cuadros";
 import s from "./FranjaVertiente.module.css";
@@ -53,8 +53,19 @@ export function FranjaSecciones<T extends string>({
   activa: T;
   onElegir?: (id: T) => void;
 }) {
+  const fila = useRef<HTMLDivElement>(null);
+  const cuentas = secciones.map((x) => x.count ?? "").join("|");
+  // La pestaña abierta se ve completa, también cuando llegan las cuentas y la empujan.
+  useEffect(() => {
+    const abierta = fila.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!fila.current || !abierta) return;
+    const inicio = abierta.offsetLeft - fila.current.offsetLeft;
+    const sobra = inicio + abierta.offsetWidth + 24 - fila.current.clientWidth;
+    if (sobra > fila.current.scrollLeft) fila.current.scrollLeft = sobra;
+    else if (inicio < fila.current.scrollLeft) fila.current.scrollLeft = Math.max(0, inicio - 24);
+  }, [activa, cuentas]);
   return (
-    <div className={s.secciones} role="tablist" aria-label={etiqueta} data-scroll-x>
+    <div ref={fila} className={s.secciones} role="tablist" aria-label={etiqueta} data-scroll-x>
       {secciones.map((x) => {
         const on = x.id === activa;
         const dentro = (

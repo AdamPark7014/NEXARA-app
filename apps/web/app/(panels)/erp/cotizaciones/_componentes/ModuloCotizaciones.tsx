@@ -30,7 +30,7 @@ import EntradaAReportes, { usePuedeVerReportes } from "@/components/reportes/Ent
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
 import { BarraDeBusqueda, Paginador } from "@/components/cotizaciones/ControlesDeLista";
-import { OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
 import ListaCotizaciones, { tonoDeInsignia } from "@/components/cotizaciones/ListaCotizaciones";
@@ -83,6 +83,7 @@ import { useFiltrosEnUrl } from "@/lib/regreso";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import FolioExplicado from "../_editor/FolioExplicado";
 import PanelCotizacion from "./PanelCotizacion";
+import controles from "@/components/cotizaciones/cotizaciones.module.css";
 import s from "../cotizaciones.module.css";
 
 const POR_PAGINA = 100;
@@ -129,6 +130,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
   const router = useRouter();
   const conDetalle = useConDetalle();
   const enTelefono = useAnchoMenorQue(601);
+  const compacto = useAnchoMenorQue(1024);
   const puedeVerReportes = usePuedeVerReportes();
   const [seccion, setSeccion] = useState<Seccion>(sala ?? "TODAS");
   const ruta = sala ? RUTA_DE_SALA[sala] : "/erp/cotizaciones";
@@ -362,6 +364,22 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
       </div>
     ) : null;
 
+  const opcionesDelModulo = (
+    <>
+      {puedeVerReportes ? (
+        <OpcionDeMenu href="/erp/exports" icono={<FileDownloadOutlinedIcon aria-hidden style={{ fontSize: 16 }} />}>
+          Reportes
+        </OpcionDeMenu>
+      ) : null}
+      <OpcionDeMenu href="/erp/cotizaciones/archivo" icono={<Ico nombre="folder" />}>
+        Archivo
+      </OpcionDeMenu>
+      <OpcionDeMenu href={importar} icono={<Ico nombre="file" />}>
+        Importar de mi Excel
+      </OpcionDeMenu>
+    </>
+  );
+
   return (
     <div className={s.pagina} data-con-barra={marcadas.length ? "" : undefined}>
       <ModulePage
@@ -404,7 +422,12 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
         }
         secondaryActions={
           // En el teléfono van en el menú de la lista: en fila se cortaban.
-          enTelefono ? null : (
+          enTelefono ? null : compacto ? (
+            // En la tableta, al llegar «Reportes» la fila se partía y el título brincaba.
+            <Desplegable etiqueta="Más opciones" claseBoton={`${controles.botonControl} ${controles.soloIcono}`} boton={<Ico nombre="more" />}>
+              {() => opcionesDelModulo}
+            </Desplegable>
+          ) : (
             <>
               <EntradaAReportes />
               {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
@@ -537,21 +560,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                           estado,
                           onEstado: elegirEstado,
                           conteo,
-                          opciones: (
-                            <>
-                              {puedeVerReportes ? (
-                                <OpcionDeMenu href="/erp/exports" icono={<FileDownloadOutlinedIcon aria-hidden style={{ fontSize: 16 }} />}>
-                                  Reportes
-                                </OpcionDeMenu>
-                              ) : null}
-                              <OpcionDeMenu href="/erp/cotizaciones/archivo" icono={<Ico nombre="folder" />}>
-                                Archivo
-                              </OpcionDeMenu>
-                              <OpcionDeMenu href={importar} icono={<Ico nombre="file" />}>
-                                Importar de mi Excel
-                              </OpcionDeMenu>
-                            </>
-                          ),
+                          opciones: opcionesDelModulo,
                         }
                       : undefined
                   }
