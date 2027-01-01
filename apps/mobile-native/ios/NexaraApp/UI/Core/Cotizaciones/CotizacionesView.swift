@@ -205,7 +205,7 @@ struct CotizacionesView: View {
             elegida = nil
             filtro = .todas
         }
-        let secciones = CotizacionesRules.Area.allCases.map { a in
+        let secciones = CotizacionesRules.Area.allCases.filter { $0 != .sinDestino || $0 == elegida || (porArea[$0] ?? 0) > 0 }.map { a in
             PastillaDeConsulta(etiqueta: a.etiqueta, conteo: porArea[a] ?? 0, seleccionada: a == elegida) {
                 NxHaptics.tick()
                 elegida = a == elegida ? nil : a

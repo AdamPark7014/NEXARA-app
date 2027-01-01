@@ -81,6 +81,20 @@ class MandarCotizacionTest {
     }
 
     @Test
+    fun `si ya es cliente de un proyecto no dice nuevo ni va elegido pero se ofrece`() {
+        val cliente = listOf("Colegio Montebello", null)
+        val o = OpcionesMandarA(clientesDeProyecto = listOf("Colegio  Montebéllo"), clientesFinales = listOf(8L to "Hotel Sol"))
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, cliente))
+        assertEquals(
+            listOf(DestinoCotizacionRules.SU_CLIENTE to "Colegio Montebello", 8L to "Hotel Sol"),
+            DestinoCotizacionRules.conSuCliente(o, cliente)?.clientesFinales,
+        )
+        // Si ya está entre los finales, o la cotización no trae cliente, la lista queda igual.
+        assertEquals(o, DestinoCotizacionRules.conSuCliente(o, listOf("hotel sol")))
+        assertEquals(o, DestinoCotizacionRules.conSuCliente(o, listOf(null, " ")))
+    }
+
+    @Test
     fun `dice que falta con el texto del servidor`() {
         assertEquals(
             "Elige si va a un proyecto, a un cliente de servicio o a un cliente final.",

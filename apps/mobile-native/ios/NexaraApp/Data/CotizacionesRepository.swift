@@ -803,6 +803,7 @@ final class CotizacionesRepository {
             },
             clientes: (ser?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
             clientesFinales: (doc?.clientesFinales ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
+            clientesDeProyecto: (doc?.proyectos ?? []).compactMap { $0.cliente?.nilSiVacio },
             noCargaron: (doc == nil ? [ListaDeApoyoRules.proyectos, ListaDeApoyoRules.clientesFinales] : [])
                 + (ser == nil ? [ListaDeApoyoRules.clientesDeServicio] : [])
         )

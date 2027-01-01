@@ -26,6 +26,8 @@ data class OpcionesMandarA(
     val proyectos: List<Pair<Long, String>> = emptyList(),
     val clientesServicio: List<Pair<Long, String>>? = emptyList(),
     val clientesFinales: List<Pair<Long, String>> = emptyList(),
+    /** De quién son los proyectos: a ese cliente ya se le conoce aunque no esté entre los finales. */
+    val clientesDeProyecto: List<String> = emptyList(),
 ) {
     fun de(destino: DestinoCotizacion): List<Pair<Long, String>>? = when (destino) {
         DestinoCotizacion.PROYECTO -> proyectos
@@ -60,11 +62,29 @@ object DestinoCotizacionRules {
     fun propio(destino: DestinoCotizacion?, opciones: OpcionesMandarA?, cliente: List<String?>): Pair<Long, String>? {
         if (destino == null || destino == DestinoCotizacion.PROYECTO) return null
         val nombres = cliente.map { llano(it) }.filter { it.isNotEmpty() }
-        val lista = opciones?.de(destino) ?: return null
+        if (opciones == null) return null
+        val lista = opciones.de(destino) ?: return null
         val iguales = lista.filter { llano(it.second) in nombres }
         if (iguales.isNotEmpty() || destino != DestinoCotizacion.OPERATIVO) return iguales.singleOrNull()
-        return cliente.firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } }?.let { SU_CLIENTE to "$it (nuevo)" }
+        // Ya se le lleva un proyecto o servicio: puede que vaya ahí, así que lo decide la persona (`conSuCliente`).
+        return if (conocido(opciones, nombres)) null else suyo(opciones, cliente)
     }
+
+    /** La lista para elegir, con el propio cliente de la cotización hasta arriba si no está entre los clientes finales. */
+    fun conSuCliente(opciones: OpcionesMandarA?, cliente: List<String?>): OpcionesMandarA? {
+        val nombres = cliente.map { llano(it) }.filter { it.isNotEmpty() }
+        if (opciones == null || opciones.clientesFinales.any { llano(it.second) in nombres }) return opciones
+        val suyo = suyo(opciones, cliente) ?: return opciones
+        return opciones.copy(clientesFinales = listOf(suyo) + opciones.clientesFinales)
+    }
+
+    private fun suyo(opciones: OpcionesMandarA, cliente: List<String?>): Pair<Long, String>? {
+        val nombre = cliente.firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } } ?: return null
+        return SU_CLIENTE to if (conocido(opciones, cliente.map { llano(it) }.filter { it.isNotEmpty() })) nombre else "$nombre (nuevo)"
+    }
+
+    private fun conocido(lista: OpcionesMandarA, nombres: List<String>): Boolean =
+        (lista.clientesDeProyecto + lista.clientesServicio.orEmpty().map { it.second }).any { llano(it) in nombres }
 
     private fun llano(s: String?): String =
         Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase().trim().replace(Regex("\\s+"), " ")
@@ -93,6 +113,7 @@ object DestinoCotizacionRules {
             id to "$titulo$cliente$terminado"
         },
         clientesServicio = servicio?.clientes?.mapNotNull { c -> c.id?.let { it to (c.nombre?.trim().orEmpty().ifEmpty { "Cliente $it" }) } },
+        clientesDeProyecto = doc.proyectos.orEmpty().mapNotNull { it.cliente?.trim()?.ifEmpty { null } },
         clientesFinales = doc.clientesFinales.orEmpty().mapNotNull { c ->
             c.id?.let { it to (c.nombre?.trim().orEmpty().ifEmpty { "Cliente $it" }) }
         },

@@ -54,6 +54,8 @@ struct OpcionesDestino: Equatable {
     var clientes: [OpcionDestino] = []
     /// Solo cotizaciones (8.2): «Operativo» pide el cliente final.
     var clientesFinales: [OpcionDestino] = []
+    /// De quién son los proyectos: a ese cliente ya se le conoce aunque no esté entre los finales.
+    var clientesDeProyecto: [String] = []
     /// A quién se le puede asignar algo (prestar un vehículo).
     var personas: [OpcionDestino] = []
     /// Lo que no se pudo leer: su lista vacía es una falla, no que no haya.
@@ -138,8 +140,28 @@ enum DestinoGastoRules {
         let nombres = cliente.map(llano).filter { !$0.isEmpty }
         let iguales = (destino == .servicio ? opciones.clientes : opciones.clientesFinales).filter { nombres.contains(llano($0.nombre)) }
         if !iguales.isEmpty || destino != .operativo || opciones.fallo(destino) { return iguales.count == 1 ? iguales.first : nil }
-        let nombre = cliente.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
-        return nombre.map { OpcionDestino(id: suCliente, nombre: "\($0) (nuevo)") }
+        // Ya se le lleva un proyecto o servicio: puede que vaya ahí, así que lo decide la persona (`conSuCliente`).
+        return conocido(opciones, nombres) ? nil : suyo(opciones, cliente)
+    }
+
+    /// Los clientes finales para elegir, con el propio cliente de la cotización hasta arriba si no está entre ellos.
+    static func conSuCliente(_ opciones: OpcionesDestino?, cliente: [String]) -> [OpcionDestino]? {
+        guard let opciones else { return nil }
+        let nombres = cliente.map(llano).filter { !$0.isEmpty }
+        if opciones.fallo(.operativo) || opciones.clientesFinales.contains(where: { nombres.contains(llano($0.nombre)) }) { return opciones.clientesFinales }
+        guard let propio = suyo(opciones, cliente) else { return opciones.clientesFinales }
+        return [propio] + opciones.clientesFinales
+    }
+
+    private static func suyo(_ opciones: OpcionesDestino, _ cliente: [String]) -> OpcionDestino? {
+        let limpios = cliente.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard let nombre = limpios.first(where: { !$0.isEmpty }) else { return nil }
+        let yaEs = conocido(opciones, cliente.map(llano).filter { !$0.isEmpty })
+        return OpcionDestino(id: suCliente, nombre: yaEs ? nombre : "\(nombre) (nuevo)")
+    }
+
+    private static func conocido(_ opciones: OpcionesDestino, _ nombres: [String]) -> Bool {
+        (opciones.clientesDeProyecto + opciones.clientes.map { $0.nombre }).contains { nombres.contains(llano($0)) }
     }
 
     private static func llano(_ texto: String) -> String {
@@ -238,7 +260,7 @@ struct SeccionDestinoGasto: View {
         .sheet(isPresented: $eligiendo) {
             HojaElegirDestino(
                 titulo: destino == .proyecto ? "¿De qué proyecto?" : destino == .servicio ? "¿De qué cliente de servicio?" : "¿Qué cliente final?",
-                opciones: destino == .proyecto ? opciones?.proyectos : destino == .servicio ? opciones?.clientes : opciones?.clientesFinales,
+                opciones: destino == .proyecto ? opciones?.proyectos : destino == .servicio ? opciones?.clientes : DestinoGastoRules.conSuCliente(opciones, cliente: clientePropio),
                 textoVacio: fallo ? "\(ListaDeApoyoRules.titulo([destino?.lista ?? ""]))." : destino == .proyecto ? "No hay proyectos activos." : destino == .servicio ? "No hay clientes de servicio." : "No hay clientes finales."
             ) { op in
                 eleccion = op

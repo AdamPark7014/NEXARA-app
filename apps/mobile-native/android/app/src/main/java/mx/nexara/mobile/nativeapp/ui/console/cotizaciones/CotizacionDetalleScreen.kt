@@ -289,7 +289,7 @@ fun CotizacionDetalleScreen(
     destino?.takeIf { eligiendoDestino && pideDestino }?.let { elegidoEn ->
         HojaMandarA(
             destino = elegidoEn,
-            opciones = state.opcionesDestino,
+            opciones = DestinoCotizacionRules.conSuCliente(state.opcionesDestino, listOf(state.cotizacion?.clientCompany, state.cotizacion?.clientName)),
             onEleccion = {
                 eleccionPropia = it
                 eligiendoDestino = false

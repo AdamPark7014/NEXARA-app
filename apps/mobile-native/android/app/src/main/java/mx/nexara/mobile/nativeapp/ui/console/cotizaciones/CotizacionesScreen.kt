@@ -155,7 +155,8 @@ fun CotizacionesScreen(
                                     vm.cambiarFiltro(CotizacionesRules.Filtro.TODAS)
                                 }),
                             )
-                            CotizacionesRules.Area.entries.forEach { a ->
+                            // «Sin sección» solo estorba cuando ya todas tienen la suya.
+                            CotizacionesRules.Area.entries.filter { it != CotizacionesRules.Area.SIN_DESTINO || it == area || (porArea[it] ?: 0) > 0 }.forEach { a ->
                                 add(NxPastilla(etiqueta = a.etiqueta, conteo = porArea[a] ?: 0, seleccionada = a == area, onClick = { vm.cambiarArea(a.takeIf { it != area }) }))
                             }
                             CotizacionesRules.Filtro.entries.filter { it != CotizacionesRules.Filtro.TODAS }.forEachIndexed { i, opcion ->

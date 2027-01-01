@@ -49,9 +49,11 @@ export default function MandarA({ id, folio, inicial, cliente, onCerrar, onManda
   const nombres = (cliente ?? []).map((n) => llano(n ?? "")).filter(Boolean);
   const iguales = destino === "PROYECTO" ? [] : dados.filter((o) => nombres.includes(llano(o.texto)));
   const propio = (cliente ?? []).map((n) => n?.trim()).find(Boolean);
-  const nuevo = destino === "OPERATIVO" && opciones && propio && !iguales.length ? { id: SU_CLIENTE, texto: `${propio} (nuevo)` } : null;
-  const lista = nuevo ? [nuevo, ...dados] : dados;
-  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : (nuevo?.id ?? null);
+  // Ya se le lleva un proyecto o servicio: no es nuevo, y puede que vaya ahí. Se ofrece, pero lo decide la persona.
+  const conocido = [...(opciones?.proyectos ?? []).map((p) => p.cliente), ...(servicios?.clientes ?? []).map((c) => c.nombre)].some((n) => nombres.includes(llano(n ?? "")));
+  const suyo = destino === "OPERATIVO" && opciones && servicios !== undefined && propio && !iguales.length ? { id: SU_CLIENTE, texto: conocido ? propio : `${propio} (nuevo)` } : null;
+  const lista = suyo ? [suyo, ...dados] : dados;
+  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : (suyo && !conocido ? suyo.id : null);
 
   const rotulo = destino === "PROYECTO" ? "Proyecto" : destino === "OPERATIVO" ? "Cliente final" : "Cliente de servicio";
 

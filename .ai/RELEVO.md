@@ -5,6 +5,12 @@
 
 
 
+- **2027-01-01 18:26 UTC · claude-code · hilo «Cotizaciones por sección» · El cliente que ya tiene proyecto no sale como «nuevo».** SIN DESPLEGAR. Sin migraciones. Web, Android e iOS; API no aplica.
+  - Antes: al mandar la cotización de Colegio Montebello, que ya tiene un proyecto, decía «Colegio Montebello (nuevo)» ya elegido.
+  - Ahora, si el cliente ya está en un proyecto o en Servicios, sale hasta arriba de la lista sin «(nuevo)» y sin elegirse solo: la persona decide si va a su proyecto o a cliente final. Si de verdad es nuevo, sigue ya elegido.
+  - Teléfono: la pastilla «Sin sección» solo sale cuando hay alguna sin sección.
+  - Verificado: tipos de la web en 0 y 284 pruebas de cotizaciones. Android e iOS: **sin compilar aquí**, lo dice la CI al subir.
+  - Notado, no tocado: el renglón del teléfono sin folio, fecha ni quién la lleva; «Correo», «Enviar por correo» y «Ya la envié» juntos en el detalle; «Nueva cotización» a pantalla completa con un solo campo.
 - **2027-01-01 16:05 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 25: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Solo Android e iOS.
   - Ronda 22 completa: Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3, iPad ≈7.9. Las capturas son de antes del bloque 24.
   - Facturas: con importe y sin conceptos, la ficha y el editor dicen lo mismo («Un concepto sin descripción»); al editar se piden juntos el código postal y la descripción. En iPad, editar abre la misma hoja que «Nueva factura».
