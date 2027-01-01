@@ -36,14 +36,14 @@
 
 .chico {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
 .rotulo,
 .sinDato {
   color: var(--ui-fg-2);
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -55,8 +55,8 @@
 
 .caja {
   display: grid;
-  gap: 10px;
-  padding: 12px 14px 14px;
+  gap: 8px;
+  padding: 12px 16px;
   border: 1px solid var(--ui-border);
   border-radius: 14px;
   background: var(--ui-surface-2);
@@ -67,15 +67,15 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 12px;
+  gap: 4px 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
   font-variant-numeric: tabular-nums;
 }
 
 .cabeza b {
-  font-size: 14px;
+  font-size: var(--ui-text-base);
   font-weight: 650;
   color: var(--ui-fg);
 }
@@ -97,7 +97,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg);
 }

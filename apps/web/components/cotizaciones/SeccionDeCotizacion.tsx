@@ -36,7 +36,7 @@ export default function SeccionDeCotizacion({ id, seccion, enProyecto, alCambiar
 
   return (
     <Desplegable
-      etiqueta="Cambiar de sección"
+      etiqueta={`${SECCION_LABEL[seccion]}: cambiar de sección`}
       tituloBoton="Cambiar de sección"
       alinear="inicio"
       claseBoton={s.seccion}

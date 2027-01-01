@@ -14,13 +14,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px 16px;
   margin-bottom: 16px;
 }
 
 .columna {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -32,9 +32,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 4px 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
 }
 
@@ -45,7 +45,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 2px 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
   font-variant-numeric: tabular-nums;
 }
@@ -58,19 +58,19 @@
 .privacidad {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 11px 14px;
+  padding: 12px 16px;
   border: 1px dashed var(--ui-border-strong);
   border-radius: var(--ui-fila-radio);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.4;
   color: var(--ui-fg-2);
 }
 
 .privacidad svg {
   flex: none;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 /* Avisos de arriba: separados entre sí y, en el teléfono, en un solo renglón con su acción a la derecha. */
@@ -88,6 +88,14 @@
 
 .avisos > div.aviso > span {
   margin-left: 0;
+}
+
+/* «Ver» mide 22 px de ancho: con el dedo lleva 44. */
+@media (pointer: coarse) {
+  .avisos button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 560px) {

@@ -582,7 +582,7 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
               disabled={!puedeComentar}
             />
           </Field>
-          <Button type="submit" variant="primary" className={h.agregar} loading={enviando} disabled={!puedeComentar}>
+          <Button type="submit" variant="secondary" className={h.agregar} loading={enviando} disabled={!puedeComentar}>
             Agregar
           </Button>
         </form>

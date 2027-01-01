@@ -287,37 +287,26 @@ function Abierta({
       ) : null}
 
       {renglones.length ? (
-        <table className={s.partidas}>
-          <caption className="ui-sr-only">Partidas</caption>
-          <thead>
-            <tr>
-              <th scope="col">Partida</th>
-              <th scope="col">Cant.</th>
-              <th scope="col" className={s.precio}>
-                Precio
-              </th>
-              <th scope="col">Importe</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibles.map((r) => (
-              <tr key={`${r.numero}-${r.concepto}`}>
-                <td>
-                  {r.concepto}
-                  {r.costoCambio ? (
-                    <Badge tone="warning" size="sm" className={s.ct} title="El costo de hoy en CT cambió contra el guardado">
-                      CT {r.costoCambio.diferencia >= 0 ? "+" : "−"}
-                      {Math.round(Math.abs(r.costoCambio.diferencia) * 100)} %
-                    </Badge>
-                  ) : null}
-                </td>
-                <td title={r.unidad ? unidadParaCantidad(r.unidad, r.cantidad) : undefined}>{r.cantidad.toLocaleString("es-MX")}</td>
-                <td className={s.precio}>{montoLimpio(r.precio, moneda)}</td>
-                <td>{montoLimpio(r.importe, moneda)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className={s.partidas} aria-label="Partidas">
+          {visibles.map((r) => (
+            <li key={`${r.numero}-${r.concepto}`}>
+              <span>
+                {r.concepto}
+                {r.costoCambio ? (
+                  <Badge tone="warning" size="sm" className={s.ct} title="El costo de hoy en CT cambió contra el guardado">
+                    CT {r.costoCambio.diferencia >= 0 ? "+" : "−"}
+                    {Math.round(Math.abs(r.costoCambio.diferencia) * 100)} %
+                  </Badge>
+                ) : null}
+              </span>
+              <b>{montoLimpio(r.importe, moneda)}</b>
+              <small>
+                {r.cantidad.toLocaleString("es-MX")}
+                {r.unidad ? ` ${unidadParaCantidad(r.unidad, r.cantidad)}` : ""} × {montoLimpio(r.precio, moneda)}
+              </small>
+            </li>
+          ))}
+        </ul>
       ) : (
         <p className={s.nota}>Todavía no tiene partidas.</p>
       )}

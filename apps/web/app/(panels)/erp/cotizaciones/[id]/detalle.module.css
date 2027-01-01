@@ -422,6 +422,8 @@
 }
 
 .tablaPartidas {
+  /* La hoja global vuelve bloque toda tabla en tableta, y esta se quedaba a dos tercios de su tarjeta. */
+  display: table;
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;

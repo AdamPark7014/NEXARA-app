@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined";
 import {
   Alert,
@@ -25,10 +26,11 @@ import {
   useConDetalle,
   useFilaAbierta,
 } from "@/components/base";
-import EntradaAReportes from "@/components/reportes/EntradaAReportes";
+import EntradaAReportes, { usePuedeVerReportes } from "@/components/reportes/EntradaAReportes";
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
 import { BarraDeBusqueda, Paginador } from "@/components/cotizaciones/ControlesDeLista";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
 import ListaCotizaciones, { tonoDeInsignia } from "@/components/cotizaciones/ListaCotizaciones";
@@ -78,8 +80,10 @@ import type { AccionMasiva } from "@/lib/cotizaciones-masivo";
 import { formatApiError } from "@/lib/erp-api";
 import { seccionesDeComercial, seccionesDeProyectos, seccionesDeServicios } from "@/lib/secciones-de-area";
 import { useFiltrosEnUrl } from "@/lib/regreso";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import FolioExplicado from "../_editor/FolioExplicado";
 import PanelCotizacion from "./PanelCotizacion";
+import controles from "@/components/cotizaciones/cotizaciones.module.css";
 import s from "../cotizaciones.module.css";
 
 const POR_PAGINA = 100;
@@ -125,9 +129,12 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
   const { token } = useUser();
   const router = useRouter();
   const conDetalle = useConDetalle();
+  const enTelefono = useAnchoMenorQue(601);
+  const puedeVerReportes = usePuedeVerReportes();
   const [seccion, setSeccion] = useState<Seccion>(sala ?? "TODAS");
   const ruta = sala ? RUTA_DE_SALA[sala] : "/erp/cotizaciones";
   const nueva = sala ? `/erp/cotizaciones/nueva?area=${sala}` : "/erp/cotizaciones/nueva";
+  const importar = `${nueva}${sala ? "&" : "?"}importar=1`;
   const [recibidas, setRecibidas] = useState<CotizacionRow[] | null>(null);
   const [resumen, setResumen] = useState<ResumenCotizaciones | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -343,16 +350,47 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
           ) : null
         }
         secondaryActions={
-          <>
-            <EntradaAReportes />
-            {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
-            <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
-              Archivo
-            </ButtonLink>
-            <ButtonLink variant="secondary" href={sala ? `${nueva}&importar=1` : `${nueva}?importar=1`} iconStart={<Ico nombre="file" />}>
-              Importar de mi Excel
-            </ButtonLink>
-          </>
+          enTelefono ? (
+            // En fila se cortaba «Archivo» y quedaban tres botones más que leer antes de la lista.
+            <Desplegable
+              etiqueta="Más"
+              claseBoton={controles.botonControl}
+              alinear="inicio"
+              boton={
+                <>
+                  Más
+                  <Ico nombre="down" size={12} strokeWidth={2.2} />
+                </>
+              }
+            >
+              {() => (
+                <>
+                  {puedeVerReportes ? (
+                    <OpcionDeMenu href="/erp/exports" icono={<FileDownloadOutlinedIcon aria-hidden style={{ fontSize: 16 }} />}>
+                      Reportes
+                    </OpcionDeMenu>
+                  ) : null}
+                  <OpcionDeMenu href="/erp/cotizaciones/archivo" icono={<Ico nombre="folder" />}>
+                    Archivo
+                  </OpcionDeMenu>
+                  <OpcionDeMenu href={importar} icono={<Ico nombre="file" />}>
+                    Importar de mi Excel
+                  </OpcionDeMenu>
+                </>
+              )}
+            </Desplegable>
+          ) : (
+            <>
+              <EntradaAReportes />
+              {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
+              <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
+                Archivo
+              </ButtonLink>
+              <ButtonLink variant="secondary" href={importar} iconStart={<Ico nombre="file" />}>
+                Importar de mi Excel
+              </ButtonLink>
+            </>
+          )
         }
         primaryAction={
           empezando ? null : (
@@ -389,7 +427,6 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                 iconTone="warning"
                 pressed={filtros.pendiente === "viejos"}
                 onClick={() => (filtros.pendiente === "viejos" ? quitarFiltros() : verPendientes("viejos"))}
-                ariaLabel={`Ver los ${resumen?.borradoresViejos ?? 0} borradores viejos`}
               />
               <Stat
                 label="esperan seguimiento"
@@ -402,7 +439,6 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                 onClick={() =>
                   filtros.pendiente === "seguimiento" ? quitarFiltros() : verPendientes("seguimiento")
                 }
-                ariaLabel={`Ver las ${cuantasSeguimiento} que esperan seguimiento`}
               />
             </StatRow>
           )
@@ -467,6 +503,9 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
             title="No tienes permiso para ver las cotizaciones"
             description="Tu rol no incluye este módulo. Si lo necesitas, pídeselo a quien administra los accesos."
           />
+        ) : primeraCarga ? (
+          // Los avisos y los filtros llegan junto con la lista: si salían antes, todo brincaba hacia abajo.
+          <SkeletonRows rows={6} label="Cargando las cotizaciones" />
         ) : (
           <>
             <div className={s.filtros}>
@@ -525,9 +564,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                   </p>
                 ) : null}
 
-                {primeraCarga ? (
-                  <SkeletonRows rows={6} label="Cargando las cotizaciones" />
-                ) : visibles.length ? (
+                {visibles.length ? (
                   <ListaCotizaciones
                     grupos={grupos}
                     desde={sala ? ruta : undefined}

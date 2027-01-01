@@ -25,7 +25,7 @@
 .busca {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: var(--ui-control-h);
   border-radius: var(--ui-boton-radio);
   background: var(--ui-surface);
   /* Borde real (no sombra): así lo leen el contraste de campos (WCAG 1.4.11) y los lectores. */
@@ -428,6 +428,14 @@
   color: color-mix(in srgb, var(--ac) 40%, #fff);
 }
 
+/* Tableta acostada: el ancho es de escritorio, pero se toca con el dedo. */
+@media (pointer: coarse) {
+  .busca {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
 /* ─── Teléfono ─────────────────────────────────────────────────────────── */
 
 @media (max-width: 899px) {
@@ -438,7 +446,7 @@
   /* Lupa y campo en una sola fila; las facetas puestas bajan debajo (sin ellas, el span ni se pinta) y el atajo de
      teclado no tiene sentido en el teléfono. */
   .busca {
-    flex: 1 1 100%;
+    flex: 1 1 280px;
     flex-wrap: wrap;
     padding-block: 0;
     height: auto;
@@ -493,8 +501,8 @@
 /* ─── Botones de control (Filtros, Vista) ──────────────────────────────── */
 
 .botonControl {
-  height: 40px;
-  padding: 0 14px;
+  height: var(--ui-control-h);
+  padding: 0 16px;
   border-radius: var(--ui-boton-radio);
   display: inline-flex;
   align-items: center;
@@ -528,7 +536,7 @@
   color: var(--ui-brand-text);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px), (pointer: coarse) {
   .botonControl {
     height: 44px;
   }
@@ -555,7 +563,9 @@
 }
 
 @media (pointer: coarse) {
-  .seccion {
+  .seccion,
+  .opcion,
+  .eleccion {
     min-height: 44px;
   }
 }

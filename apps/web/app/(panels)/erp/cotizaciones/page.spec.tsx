@@ -362,7 +362,7 @@ describe("lista de cotizaciones", () => {
     const user = userEvent.setup();
     render(<CotizacionesPage />);
     await tarjeta("IPADE");
-    await user.click(await within(panel()).findByRole("button", { name: /Cambiar de sección/ }));
+    await user.click(await within(panel()).findByRole("button", { name: /cambiar de sección/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Servicios" }));
     await waitFor(() => expect(llamadas.find((l) => l.url.endsWith("cotizaciones/30/area"))).toMatchObject({ metodo: "POST", cuerpo: { area: "SERVICIO" } }));
   });
@@ -423,7 +423,7 @@ describe("las cifras de arriba", () => {
     const user = userEvent.setup();
     render(<CotizacionesPage />);
     await tarjeta("Hotel Centro");
-    const cifra = await screen.findByRole("button", { name: "Ver las 1 que esperan seguimiento" });
+    const cifra = await screen.findByRole("button", { name: /^esperan seguimiento\s*1$/ });
     await user.click(cifra);
     expect(enLista("Plaza Norte")).toBeInTheDocument();
     expect(enLista("Hotel Centro")).not.toBeInTheDocument();
@@ -440,7 +440,7 @@ describe("las cifras de arriba", () => {
     const user = userEvent.setup();
     render(<CotizacionesPage />);
     await tarjeta("Hotel Centro");
-    await user.click(await screen.findByRole("button", { name: "Ver las 2 que esperan seguimiento" }));
+    await user.click(await screen.findByRole("button", { name: /^esperan seguimiento\s*2$/ }));
     expect(within(await tarjeta("IPADE")).getByText("En el cliente final IPADE")).toBeInTheDocument();
     expect(enLista("Hotel Centro")).not.toBeInTheDocument();
   });

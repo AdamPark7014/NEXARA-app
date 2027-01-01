@@ -48,7 +48,7 @@
 .tarjeta {
   display: block;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-fila-radio);
   background: var(--ui-surface);

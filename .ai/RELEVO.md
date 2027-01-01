@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-01 09:11 UTC · claude-code · hilo «Cotizaciones por sección» · Correcciones de la primera revisión de diseño de Cotizaciones (0/10).** SIN DESPLEGAR. Sin migraciones. Solo web.
+  - Una sola escala de letra (tokens; en el teléfono suben solos), botones de 44 px con el dedo, menús también; avisos y filtros llegan junto con la lista para que no brinque; en el teléfono «Más» junta Reportes, Archivo e Importar.
+  - Detalle al lado: las partidas son lista (concepto, cantidad × precio, importe), ya no tabla. Ficha en tableta: la tabla llena su tarjeta. Historial: «Agregar» ya no compite con el botón principal (compartido por todas las fichas).
+  - Antes, en `42fbc7b63` y `2055ef01a`: avisos en un renglón y sucursales.
+  - Verificado: tipos en 0 y 278 pruebas de cotizaciones, más Historial. **Sin ver en pantalla todavía:** lo mide la corrida del panel. Android, iOS y API: no aplica (es acomodo de la web).
 - **2027-01-01 07:50 UTC · claude-code · hilo «Cotizaciones por sección» · El botón de enviar ya no se queda apagado sin decir a dónde ir.** SIN DESPLEGAR. Sin migraciones.
   - Causa: la sección (de qué área es) y el destino (qué proyecto o cliente) son dos cosas, y la sección sin dueño se llamaba «Sin destino». Ahora se llama «Sin sección» en web, Android y iPhone.
   - Al mandarla, el destino empieza en el de su sección en las tres; solo falta elegir cuál proyecto o cliente.

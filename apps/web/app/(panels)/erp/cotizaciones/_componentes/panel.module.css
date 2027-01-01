@@ -2,9 +2,9 @@
 
 .panel {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
-  padding: 20px 22px 22px;
+  padding: 20px 24px 24px;
 }
 
 .panel > * {
@@ -15,13 +15,13 @@
 .arriba {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .folio {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   line-height: 1.4;
   color: var(--ui-fg-3);
   overflow-wrap: anywhere;
@@ -56,28 +56,30 @@
 .titulo {
   margin-top: -4px !important;
   font-family: var(--ui-font-display);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--ui-fg);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .sub {
   margin-top: -8px !important;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-2);
 }
 
 .sub a {
   color: var(--ui-brand-text);
-  text-underline-offset: 3px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .nota {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-2);
   overflow-wrap: anywhere;
@@ -96,8 +98,8 @@
 .pasos li {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: var(--ui-text-sm);
   line-height: 1.2;
   color: var(--ui-fg-3);
   white-space: nowrap;
@@ -124,7 +126,7 @@
   height: 19px;
   border: 1px solid var(--ui-border-strong);
   border-radius: 50%;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -163,58 +165,36 @@
 /* ─── Partidas ─────────────────────────────────────────────────────────── */
 
 .partidas {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-  line-height: 1.35;
+  display: grid;
+  padding: 0;
+  list-style: none;
 }
 
-/* La hoja global pinta marco, fondo y esquinas en las tablas: aquí va lisa sobre el panel. */
-.partidas,
-.partidas thead,
-.partidas thead th {
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.partidas thead th {
-  height: auto;
-  padding: 0 0 8px 12px;
-  border-bottom: 1px solid var(--ui-border-strong);
-  font-family: var(--ui-font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ui-fg-3);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.partidas td {
-  padding: 9px 0 9px 12px;
+/* Concepto y, debajo, cantidad por precio; el importe a la derecha. En tabla, el concepto se partía en cuatro renglones. */
+.partidas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-fg-2);
-  text-align: right;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-.partidas thead th:first-child,
-.partidas td:first-child {
-  width: 100%;
-  padding-left: 0;
-  text-align: left;
-  white-space: normal;
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  color: var(--ui-fg);
   overflow-wrap: anywhere;
 }
 
-.partidas td:first-child {
-  color: var(--ui-fg);
+.partidas li > b {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.partidas td:last-child {
-  font-weight: 600;
-  color: var(--ui-fg);
+.partidas small {
+  grid-column: 1 / -1;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .ct {
@@ -228,7 +208,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-2);
   font-variant-numeric: tabular-nums;
@@ -243,7 +223,7 @@
 }
 
 .granTotal small {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 
 .granTotal b {
@@ -260,8 +240,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
 }
 
@@ -286,7 +266,7 @@
   padding: 0 6px;
   border-radius: 14px;
   background: var(--ui-active);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   font-weight: 600;
   color: var(--ui-fg-2);
 }
@@ -296,12 +276,12 @@
   align-items: center;
   gap: 8px;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-boton-radio);
   background: var(--ui-surface);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-fg);
   cursor: pointer;
@@ -316,7 +296,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, auto);
-  gap: 10px;
+  gap: 8px;
 }
 
 .botones > * {
@@ -327,7 +307,7 @@
 
 .porQue {
   margin-top: -4px !important;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-3);
   text-align: center;
@@ -338,13 +318,9 @@
     padding: 16px;
   }
 
-  .titulo {
-    font-size: 19px;
-  }
-
   .pasos {
     flex-wrap: wrap;
-    gap: 8px 10px;
+    gap: 8px 12px;
   }
 
   .pasos li + li {
@@ -353,11 +329,6 @@
 
   .pasos li + li::before {
     flex: 0 0 8px;
-  }
-
-  /* El precio unitario cede su lugar: cantidad e importe bastan, y completa está en su pantalla. */
-  .precio {
-    display: none;
   }
 
   .botones {
