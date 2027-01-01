@@ -308,10 +308,3 @@
     order: 9;
   }
 }
-
-/* Con el dedo, aire entre el botón de una fila y el de la siguiente: sin él eran una torre de cajas pegadas. */
-@media (pointer: coarse) {
-  .acciones {
-    padding-block: 4px;
-  }
-}

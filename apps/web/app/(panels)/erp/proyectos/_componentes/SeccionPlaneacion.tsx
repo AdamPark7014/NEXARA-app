@@ -198,13 +198,6 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
         <RecordSection
           title="Cantidades"
           subtitle="Horas por unidad: lo que tarda una persona en una pieza o en un metro."
-          end={
-            puedeEditar ? (
-              <Button type="button" size="sm" variant="ghost" onClick={() => setFilas((f) => [...f, { concepto: "", cantidad: "", horasPorUnidad: "1" }])}>
-                + Concepto
-              </Button>
-            ) : null
-          }
         >
           <div className={`${styles.filaPlan} ${styles.filaPlanCabeza}`} aria-hidden>
             <span>Concepto</span>
@@ -222,6 +215,14 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
               </li>
             ))}
           </ul>
+          {/* Al final de la lista: ahí aparece el renglón nuevo. */}
+          {puedeEditar ? (
+            <div>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setFilas((f) => [...f, { concepto: "", cantidad: "", horasPorUnidad: "1" }])}>
+                + Concepto
+              </Button>
+            </div>
+          ) : null}
         </RecordSection>
 
         {plan.tienePlan ? (

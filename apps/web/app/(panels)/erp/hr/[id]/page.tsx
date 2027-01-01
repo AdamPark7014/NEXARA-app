@@ -292,7 +292,7 @@ export default function EmployeeDetailPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Recursos Humanos · Ficha"
+        eyebrow="Recursos Humanos"
         title={employee.nombre}
         retrato={<Avatar url={employee.avatarUrl} name={employee.nombre} size={44} />}
         subtitle={[employee.puesto, employee.department?.nombre].filter(Boolean).join(" · ") || "Colaborador"}

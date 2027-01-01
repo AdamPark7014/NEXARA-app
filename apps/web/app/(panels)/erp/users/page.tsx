@@ -1135,13 +1135,14 @@ export default function UsersPage() {
   // se reparten el renglón (revisión a ojo del 13-12).
   const hayIniciosDeSesion = Boolean(insights?.trends.loginsSuccess14d.some((p) => p.count > 0));
   const hayIntentosFallidos = Boolean(insights?.trends.loginsFailed14d.some((p) => p.count > 0));
-  const anchoDeAcceso = hayIniciosDeSesion && hayIntentosFallidos ? 4 : hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
+  // «Mayor riesgo» tampoco sale vacío: «Riesgo alto: Ninguna» ya lo dice arriba. Va antes de los anchos porque cuenta.
+  const conRiesgo = (insights?.riskTop ?? []).filter((r) => r.riskLevel !== "low").slice(0, 6);
+  const graficas = Number(hayIniciosDeSesion) + Number(hayIntentosFallidos);
+  const anchoDeAcceso = graficas ? (12 / (graficas + (conRiesgo.length ? 1 : 0))) as 4 | 6 | 12 : 4;
   // Sin ninguna gráfica, riesgo, áreas y dispositivos comparten un solo renglón de tres.
-  const anchoDeReparto = hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
+  const anchoDeReparto = graficas || !conRiesgo.length ? 6 : 4;
   // «Nunca han entrado» ya es la primera cifra de arriba, y ahí sí filtra la lista: no se repite como aviso.
   const avisosDeSeguridad = (insights?.alerts ?? []).filter((a) => !/nunca han? entrado/i.test(a.message));
-  // Una cuenta de riesgo bajo no es «mayor riesgo»: solo salen las que de verdad conviene revisar.
-  const conRiesgo = (insights?.riskTop ?? []).filter((r) => r.riskLevel !== "low").slice(0, 6);
   const initialLoading = loading && !loaded;
   const clearFilters = () => { setUserSearch(""); setFilterActive(""); setFilterRisk(""); };
 
@@ -1174,7 +1175,6 @@ export default function UsersPage() {
           <Stat
             label="Nunca han entrado"
             value={k ? k.neverLoggedIn || NINGUNA : "—"}
-            hint={k?.neverLoggedIn ? "sin primer acceso" : undefined}
             icon={<LoginOutlinedIcon />}
             tone={k?.neverLoggedIn ? "warning" : "default"}
             onClick={() => setFilterActive(filterActive === "never" ? "" : "never")}
@@ -1204,7 +1204,7 @@ export default function UsersPage() {
           <Stat
             label="Riesgo alto"
             value={k ? k.highRisk || NINGUNA : "—"}
-            hint={k?.highRisk ? "accesos por revisar" : k && k.mfaEnabled < k.total ? `${k.total - k.mfaEnabled} sin dos pasos` : undefined}
+            hint={k?.highRisk ? "accesos por revisar" : undefined}
             icon={<GppMaybeOutlinedIcon />}
             tone={k?.highRisk ? "danger" : "default"}
             onClick={() => setFilterRisk(filterRisk === "high" ? "" : "high")}
@@ -1405,6 +1405,7 @@ export default function UsersPage() {
             </DashPanel>
           </DashCol>
           ) : null}
+          {conRiesgo.length ? (
           <DashCol span={anchoDeAcceso}>
             <DashPanel title="Mayor riesgo" subtitle="Cuentas que conviene revisar primero">
               <div style={{ display: "flex", flexDirection: "column" }}>
@@ -1425,12 +1426,10 @@ export default function UsersPage() {
                     <RiskTag level={r.riskLevel} score={r.riskScore} />
                   </button>
                 ))}
-                {!conRiesgo.length && (
-                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo medio o alto.</span>
-                )}
               </div>
             </DashPanel>
           </DashCol>
+          ) : null}
           <DashCol span={anchoDeReparto}>
             <DashPanel title="Cuentas por área" subtitle={`${insights.distributions.byDepartment.length} departamentos`}>
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
