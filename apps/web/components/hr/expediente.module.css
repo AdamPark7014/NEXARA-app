@@ -1,0 +1,16 @@
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Teléfono: dos botones que no caben juntos van del mismo ancho, uno debajo del otro. */
+@media (max-width: 600px) {
+  .acciones {
+    width: 100%;
+  }
+
+  .acciones > * {
+    flex: 1 1 auto;
+  }
+}

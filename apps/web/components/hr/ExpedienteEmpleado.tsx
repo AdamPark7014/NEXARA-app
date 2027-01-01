@@ -14,6 +14,7 @@ import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog"
 import { HojaCambio, HojaDatos, HojaDocumento } from "@/components/hr/EditarExpediente";
 import { documentoRh, eventoRh, resumenDeCambio } from "@/lib/expediente-rh";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
+import s from "./expediente.module.css";
 
 type Props = {
   token: string;
@@ -29,8 +30,6 @@ const etiquetas: Record<string, string> = {
   UNPAID: "Permiso sin goce de sueldo",
   APPROVED: "Aprobado", REJECTED: "Rechazado", CANCELLED: "Cancelado",
 };
-
-const enLista = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ni ${x[x.length - 1]}` : x.join(""));
 
 const texto = (valor: string) => etiquetas[valor] ?? valor;
 
@@ -104,12 +103,6 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
 
   const { laborales, sensibles, documentos, incidencias, permisos, timeline, permisosVista, solicitudesPendientes } = data;
   const puedeEditar = Boolean(permisosVista?.sensibles && permisosVista?.puedeEditar);
-  // Lo que no tiene nada se dice en un renglón, no en tres apartados vacíos.
-  const vacias = [
-    !incidencias?.length && "incidencias",
-    !permisos?.length && "permisos",
-    !timeline?.length && "movimientos",
-  ].filter((x): x is string => Boolean(x));
   const hojas = { token, userId: Number(userId), onCerrar: () => setHoja(null), onHecho: hecho };
 
   return (
@@ -146,10 +139,10 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
       {permisosVista?.sensibles ? (
         <Section
           title="Datos personales (solo RH y dirección)"
-          actions={puedeEditar ? <>
+          actions={puedeEditar ? <div className={s.acciones}>
             <Button size="sm" variant="secondary" onClick={() => setHoja("cambio")}>Cambiar sueldo, puesto o jefe</Button>
             <Button size="sm" variant="secondary" onClick={() => setHoja("datos")}>Editar datos</Button>
-          </> : undefined}
+          </div> : undefined}
         >
           {!sensibles ? (
             <InlineAlert variant="info" dense message="Aún no hay ficha sensible capturada." />
@@ -251,8 +244,6 @@ export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Pro
             ))}
           </ul>
       </Section> : null}
-
-      {vacias.length ? <p style={{ color: "var(--text-tertiary)", fontSize: 13, margin: 0 }}>Sin {enLista(vacias)}.</p> : null}
 
       {hoja === "datos" && <HojaDatos {...hojas} sensibles={sensibles} contratoVenceAt={laborales.contratoVenceAt} />}
       {hoja === "cambio" && <HojaCambio {...hojas} />}

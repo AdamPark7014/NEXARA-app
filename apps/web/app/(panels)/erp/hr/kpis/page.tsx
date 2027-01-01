@@ -256,7 +256,7 @@ export default function HrKpisPage() {
           <StatStrip
             stats={[
               { label: "Plantilla activa", value: k.headcount, href: "/erp/hr", sub: `${k.hires12m} ${k.hires12m === 1 ? "alta" : "altas"} en 12 meses`, big: true },
-              { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", sub: `${k.inactiveOrBaja} bajas o inactivas` },
+              { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", href: "/erp/hr?estado=Baja", sub: `${k.inactiveOrBaja} bajas o inactivas` },
               { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning", href: "/erp/hr/attendance" },
               { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent", href: "/erp/hr/attendance" },
               { label: "Permisos por aprobar", value: k.pendingLeaves || "Ninguno", tone: k.pendingLeaves ? "warning" : "default", href: "/erp/hr?seccion=permisos", sub: `${k.approvedLeavesThisMonth} ${k.approvedLeavesThisMonth === 1 ? "aprobado" : "aprobados"} este mes` },

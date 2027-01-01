@@ -516,4 +516,11 @@ h3.subtitulo {
   .filtros > .mes {
     margin-left: auto;
   }
+
+  .texto,
+  .cabeza .texto,
+  .nota,
+  .caja {
+    font-size: 14px;
+  }
 }

@@ -300,7 +300,7 @@ export default function EmployeeDetailPage() {
             <Avatar url={employee.avatarUrl} name={employee.nombre} size={28} />
             <Tag variant={stateColor(employee.estadoRRHH)} dot>{employee.estadoRRHH ?? "Activo"}</Tag>
             <Tag variant={contractColor(employee.tipoContrato)}>{employee.tipoContrato ?? "Sin contrato"}</Tag>
-            <Tag variant="default" size="sm">{employeeId}</Tag>
+            <Tag variant="default">{employeeId}</Tag>
           </>
         }
         actions={
@@ -352,10 +352,7 @@ export default function EmployeeDetailPage() {
       <ExpedienteEmpleado
         token={token}
         userId={id}
-        masDatos={[
-          ["Correo", employee.email],
-          ["Rol", employee.role?.nombre],
-        ]}
+        masDatos={[["Correo", employee.email]]}
       />
 
       <Section title="Desempeño y medidas">
@@ -415,7 +412,7 @@ export default function EmployeeDetailPage() {
                 >
                   <FotoDeChecada src={src} alt={`Foto de ${label.toLowerCase()}, ${when}`} />
                   <div style={{ padding: "8px 12px" }}>
-                    <Tag size="sm" variant={p.type === "entrada" ? "positive" : "accent"}>{label}</Tag>
+                    <Tag variant={p.type === "entrada" ? "positive" : "accent"}>{label}</Tag>
                     <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
                       {when}
                     </div>

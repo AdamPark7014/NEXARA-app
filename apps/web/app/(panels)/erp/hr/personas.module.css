@@ -198,4 +198,9 @@
   .cabeza h1 {
     font-size: 22px;
   }
+
+  .quien span,
+  .nota {
+    font-size: 14px;
+  }
 }

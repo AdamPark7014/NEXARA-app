@@ -152,7 +152,14 @@
   background: var(--nx-panel-hairline, var(--border));
 }
 
+/* La raya separa dos cifras del mismo renglón: la primera de cada renglón no lleva. */
+@media (min-width: 1181px) {
+  .strip[data-cols="6"] .stripCell:nth-child(3n + 1)::before { display: none; }
+}
+
 @media (max-width: 1180px) {
+  .strip:not([data-cols="3"]) .stripCell:nth-child(odd)::before { display: none; }
+
   .strip,
   .strip[data-cols="5"],
   .strip[data-cols="6"] {

@@ -228,7 +228,9 @@ function Personas() {
   const [filter, setFilter] = useState("");
   const deferredFilter = useDeferredValue(filter);
   const [filterDept, setFilterDept] = useState("");
-  const [filterEstado, setFilterEstado] = useState("");
+  // Los indicadores abren la lista ya filtrada: «?estado=Baja».
+  const estadoPedido = useSearchParams().get("estado") ?? "";
+  const [filterEstado, setFilterEstado] = useState(estadoPedido);
   const [filterJefe, setFilterJefe] = useState("");
   const [filterContrato, setFilterContrato] = useState("");
 

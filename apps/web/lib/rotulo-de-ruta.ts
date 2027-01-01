@@ -37,6 +37,7 @@ const FAMILIA_FUERA_DEL_MENU: Readonly<Record<string, string>> = {
   supervision: "Trabajo",
   calendar: "Trabajo",
   "my-profile": "Personas",
+  "kpis-hr": "Personas",
   exports: "Reportes",
 };
 

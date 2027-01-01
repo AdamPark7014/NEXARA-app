@@ -6,7 +6,6 @@ import CelebrationOutlinedIcon from "@mui/icons-material/CelebrationOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { resolveUserAvatarUrl } from "@/lib/user-avatar";
-import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { usePathname } from "next/navigation";
 import {
   celebracionCerrada,
@@ -36,7 +35,6 @@ type Props = {
 export default function CelebracionesBanner({ token, userId }: Props) {
   const [hoy, setHoy] = useState<CelebracionesHoy | null>(null);
   const [cerrado, setCerrado] = useState(false);
-  const enTelefono = useAnchoMenorQue(768);
   const ruta = usePathname();
 
   useEffect(() => {
@@ -61,8 +59,8 @@ export default function CelebracionesBanner({ token, userId }: Props) {
 
   const lista = useMemo(() => ordenarCelebraciones(hoy?.celebraciones ?? []), [hoy]);
 
-  // En el teléfono solo sale en Inicio: en las demás pantallas se comía el primer vistazo.
-  if (!hoy || cerrado || lista.length === 0 || (enTelefono && !DONDE_EMPIEZA.test(ruta ?? ""))) return null;
+  // Solo donde empieza el día: en un registro o una lista se comía el primer vistazo.
+  if (!hoy || cerrado || lista.length === 0 || !DONDE_EMPIEZA.test(ruta ?? "")) return null;
 
   const visibles = lista.slice(0, VISIBLES);
   const resto = lista.slice(VISIBLES);
