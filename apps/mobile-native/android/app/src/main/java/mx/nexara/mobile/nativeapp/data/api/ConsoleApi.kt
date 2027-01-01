@@ -14,6 +14,8 @@ import retrofit2.http.Query
 data class ActivityShortDto(
     val id: Long? = null,
     val anNumber: String? = null,
+    /** Solo en la ficha del viático; las listas mandan nada más el folio. */
+    val titulo: String? = null,
 )
 
 data class ActivityClientDto(

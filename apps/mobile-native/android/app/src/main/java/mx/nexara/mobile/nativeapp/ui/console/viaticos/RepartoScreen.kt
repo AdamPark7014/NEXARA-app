@@ -136,7 +136,7 @@ fun RepartoViaticoScreen(
                 filas.add(
                     FilaReparto(
                         actividadId = propia,
-                        etiqueta = v.actividad?.anNumber?.takeIf { it.isNotBlank() }
+                        etiqueta = listOfNotNull(v.actividad?.anNumber, v.actividad?.titulo).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { null }
                             ?: "Actividad $propia",
                         texto = Dinero.formatear(Dinero.deApi(v.montoSolicitado)).replace(",", ""),
                     ),
