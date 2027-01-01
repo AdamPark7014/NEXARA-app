@@ -18,6 +18,7 @@ import {
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
   type DatosQueSigue,
+  sugerenciaDePlan,
 } from './que-sigue';
 
 const AHORA = new Date('2026-11-04T16:00:00.000Z');
@@ -287,6 +288,17 @@ describe('lo que espera a cada puesto', () => {
     );
     expect(sugerenciaDeTimbrar([0, 2])?.detalle).toBe('A 1 le faltan datos.');
     expect(sugerenciaDeTimbrar([1, 2])?.detalle).toContain('a todas');
+  });
+});
+
+describe('el plan de mañana', () => {
+  it('se recuerda desde mediodía, dice la hora y en fin de semana no sale', () => {
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 11, weekday: 5 })).toBeNull();
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, weekday: 6 })).toBeNull();
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, weekday: 5 })).toMatchObject({
+      titulo: 'Manda tu plan para el lunes 4 de enero', detalle: 'Antes de las 18:00', tipo: 'puesto', href: '/erp/supervision',
+    });
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 18, weekday: 5 })?.detalle).toBe('Era antes de las 18:00: todavía lo puedes mandar');
   });
 });
 

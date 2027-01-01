@@ -467,6 +467,18 @@ export function sugerenciaDeTimbrar(faltantes: number[], datos: string[] = []): 
   return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
+/** Desde qué hora de México se recuerda el plan de mañana, y hasta cuál se espera (la misma que dice el aviso de Supervisión). */
+export const HORA_RECORDAR_PLAN = 12;
+export const HORA_LIMITE_PLAN = 18;
+
+/** A quien manda su plan: el del siguiente día hábil, si no lo ha mandado. Por la mañana y en fin de semana no estorba. */
+export function sugerenciaDePlan(dia: string, reloj: { hour: number; weekday: number }): Sugerencia | null {
+  if ([0, 6].includes(reloj.weekday) || reloj.hour < HORA_RECORDAR_PLAN) return null;
+  const titulo = `Manda tu plan para el ${dia}`;
+  const detalle = reloj.hour < HORA_LIMITE_PLAN ? `Antes de las ${HORA_LIMITE_PLAN}:00` : `Era antes de las ${HORA_LIMITE_PLAN}:00: todavía lo puedes mandar`;
+  return { clave: 'puesto:plan', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/supervision', aviso: { title: titulo, message: detalle } };
+}
+
 /** A la contadora: los tickets que ya le aprobaron y le toca facturar, con el que se vence primero. */
 export function sugerenciaDeTickets(tickets: Array<{ monto: number; limite: Date | null }>, hoy: string): Sugerencia | null {
   if (!tickets.length) return null;

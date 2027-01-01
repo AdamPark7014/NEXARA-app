@@ -3,7 +3,10 @@ import { ACTIVITY_STATUS, isClosedStatus, normalizeActivityStatus } from '../act
 import { faltaParaTimbrar } from '../accounting/falta-para-timbrar.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { sinActividades } from '../common/platform-accounts.js';
-import { workDateColumn, workDateKey } from '../common/time/workday.js';
+import { workClock, workDateColumn, workDateKey } from '../common/time/workday.js';
+import { diasSinLaborar } from '../festivos/festivos-datos.js';
+import { diaEnPalabras } from '../supervision/plan-choques.js';
+import { mananaIso, mandaPlan, parseFechaIso } from '../supervision/supervision-helpers.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DireccionService } from './direccion.service.js';
@@ -20,6 +23,7 @@ import {
   planDeSugerencia,
   sugerenciaDeCobrar,
   sugerenciaDeDeposito,
+  sugerenciaDePlan,
   sugerenciaDeTickets,
   sugerenciaDeTimbrar,
   debiaSalir,
@@ -217,7 +221,8 @@ export class QueSigueService {
   async queSigue(viewer: Viewer, companyIdRaw: number | null) {
     const companyId = requireCompanyId(companyIdRaw);
     const [area, deposito] = await Promise.all([this.areaDe(viewer), this.porDepositar(viewer, companyId)]);
-    const puesto = [...(deposito ? [deposito] : []), ...(await this.delPuesto(viewer, companyId, area))];
+    const [plan, delPuesto] = await Promise.all([area ? this.planPorMandar(viewer, companyId) : null, this.delPuesto(viewer, companyId, area)]);
+    const puesto = [deposito, plan, ...delPuesto].filter((s): s is Sugerencia => s !== null);
     if (!area) return { aplica: puesto.length > 0, area: null, sugerencias: puesto.slice(0, MAX_SUGERENCIAS), resumen: null };
     const { sugerencias, resumen } = armarSugerencias(await this.datos(viewer, companyId, area, new Date()));
     return { aplica: true as const, area, sugerencias: [...puesto, ...sugerencias].slice(0, MAX_SUGERENCIAS), resumen };
@@ -321,6 +326,24 @@ export class QueSigueService {
       });
     }
     return [];
+  }
+
+  /** El plan del siguiente día hábil, a los mismos que Supervisión les avisa: la gente directa de quien programa. */
+  private async planPorMandar(viewer: Viewer, companyId: number, ahora = new Date()): Promise<Sugerencia | null> {
+    const reloj = workClock(ahora);
+    if (!sugerenciaDePlan('', reloj)) return null;
+    return this.seguro(null as Sugerencia | null, async () => {
+      const [persona, gente] = await Promise.all([
+        this.prisma.user.findUnique({ where: { id: viewer.id }, select: { manager: { select: { roleKey: true, isActive: true } } } }),
+        this.prisma.user.count({ where: { managerId: viewer.id, isActive: true } }),
+      ]);
+      const jefe = persona?.manager;
+      if (!jefe?.isActive || jefe.roleKey !== ROLES.DIR_OPERACIONES || !mandaPlan(viewer.roleKey, gente > 0)) return null;
+      const hoy = workDateKey(ahora);
+      const dia = mananaIso(hoy, await diasSinLaborar(this.prisma, companyId, hoy));
+      const mandado = await this.prisma.planDiario.findFirst({ where: { companyId, autorId: viewer.id, fecha: parseFechaIso(dia) }, select: { id: true } });
+      return mandado ? null : sugerenciaDePlan(diaEnPalabras(dia), reloj);
+    });
   }
 
   /** Lo autorizado que espera depósito, solo para coordinación administrativa: su Inicio decía «Sin actividades» con dinero por mandar. */
