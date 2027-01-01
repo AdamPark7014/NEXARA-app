@@ -233,9 +233,7 @@ class FacturasRulesTest {
         val b = FacturasRules.borradorDe(borrador)
         assertEquals("1000", b.conceptos.single().precio)
         assertEquals(116_000L, FacturasRules.total(b.conceptos))
-        val sinIva = FacturasRules.borradorDe(borrador.copy(subtotal = "1160"))
-        assertEquals("0", sinIva.conceptos.single().iva)
-        assertEquals(116_000L, FacturasRules.total(sinIva.conceptos))
+        assertEquals(1_067_200L, FacturasRules.total(FacturasRules.borradorDe(borrador.copy(totalAmount = "10672.00")).conceptos))
         assertTrue(FacturasRules.borradorDe(borrador.copy(totalAmount = "0")).conceptos.isEmpty())
     }
 

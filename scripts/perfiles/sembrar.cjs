@@ -167,6 +167,8 @@ async function pide(cuenta, metodo, ruta, cuerpo, que) {
 }
 
 const LUGAR = { latitude: 19.0414, longitude: -98.2063 };
+// La oficina de las capturas está en LUGAR: solo una persona checa fuera, que es lo que la alerta debe señalar.
+const LEJOS = { latitude: 19.0652, longitude: -98.2291 };
 async function imagen() {
   const sharp = require('sharp');
   const c = () => 60 + Math.floor(Math.random() * 150);
@@ -200,7 +202,7 @@ async function jornada() {
   const festivo = await pide('gerencia', 'GET', '/festivos/mio');
   if (festivo?.festivoHoy) await pide('gerencia', 'PUT', `/festivos/${dia(0)}`, { modo: 'COMPLETA', avisar: false }, 'trabajar hoy, que es festivo');
   for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'daniela.hernandez', 'finanzas', 'direccion.operaciones']) {
-    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
+    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...(c === 'qa.campo2' ? LEJOS : LUGAR), accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
   }
 
   // Después de la entrada: sin ella la API no deja trabajar.

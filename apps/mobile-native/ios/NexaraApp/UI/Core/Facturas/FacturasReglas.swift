@@ -542,15 +542,12 @@ enum FacturasReglas {
     }
 
     /// Una factura capturada solo con su importe abría el editor en $0.00. Entra como un concepto que da el mismo total;
-    /// falta escribir qué es. El IVA sale de lo guardado: sin subtotal, se toma incluido al 16 %.
+    /// falta escribir qué es. El IVA se toma incluido al 16 %, que es lo usual, y se puede cambiar.
     private static func conceptoDelImporte(_ f: Factura) -> Concepto? {
         guard let total: Double = Double(f.totalAmount?.texto ?? ""), total > 0 else { return nil }
-        let subtotal: Double = Double(f.subtotal?.texto ?? "") ?? 0
-        let sinIva: Bool = subtotal > 0 && abs(subtotal - total) < 0.01
-        let precio: Double = sinIva ? total : total / 1.16
+        let precio: Double = total / 1.16
         var c = Concepto(clave: 1)
         c.precio = corto(NumeroDeApi(stringLiteral: String(format: "%.6f", precio)), "")
-        c.iva = sinIva ? "0" : "16"
         return c
     }
 

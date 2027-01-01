@@ -273,6 +273,7 @@ private struct PersonaRow: View {
     let onCorregir: (() -> Void)?
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
     @ObservedObject private var sesion = SessionStore.shared
     /// Lo corregido ese día (`attendance/correccion/bitacora`); vacío si no hay o no se pudo leer.
     @State private var bitacora: [EventoBitacoraAsistencia] = []
@@ -349,6 +350,12 @@ private struct PersonaRow: View {
 
     private var detalle: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if anchoDePaneles != nil {
+                Text(row.member.displayName)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+            }
             if !row.member.roleName.isEmpty {
                 Text(row.member.roleName)
                     .font(NxType.bodySmall)

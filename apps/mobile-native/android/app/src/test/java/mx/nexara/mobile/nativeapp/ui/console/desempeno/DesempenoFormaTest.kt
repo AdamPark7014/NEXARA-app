@@ -85,6 +85,17 @@ class DesempenoFormaTest {
     }
 
     @Test
+    fun `lo que espera revision se cuenta aparte`() {
+        val acts = listOf(
+            DesempenoActividadDto(id = 1, estatus = "Por Validar"),
+            DesempenoActividadDto(id = 2, estatus = "Finalizada"),
+            DesempenoActividadDto(id = 3),
+        )
+        assertEquals(1, DesempenoForma.porRevisar(acts))
+        assertEquals(0, DesempenoForma.porRevisar(null))
+    }
+
+    @Test
     fun `con pocas actividades se dice cuantas y no un porcentaje`() {
         assertEquals("3 de 3", DesempenoForma.enFormaTexto(ResumenFormaDto(total = 3, hechas = 3, enForma = 3, enFormaPct = 100)))
         assertEquals(DesempenoForma.pct(80), DesempenoForma.enFormaTexto(ResumenFormaDto(total = 5, hechas = 5, enForma = 4, enFormaPct = 80)))

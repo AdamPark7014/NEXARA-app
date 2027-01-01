@@ -94,6 +94,11 @@ enum DesempenoForma {
         (1..<minimoParaPorcentaje).contains(f.total) ? "\(f.enForma) de \(f.total)" : pct(f.enFormaPct)
     }
 
+    /// Las que su jefe todavía no revisa: con ellas, «100 % con evidencia» daba por bueno lo que sigue abierto.
+    static func porRevisar(_ actividades: [DesempenoActividad]) -> Int {
+        actividades.filter { $0.estatus == "Por Validar" }.count
+    }
+
     static func hechas(_ f: ResumenForma?) -> String? {
         guard let f, f.total > 0 else { return nil }
         return [cuenta(f), f.enFormaPct.map { "\(pct($0)) en tiempo y forma" }].compactMap { $0 }.joined(separator: " · ")

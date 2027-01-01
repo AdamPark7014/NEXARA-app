@@ -151,8 +151,8 @@ struct NxAgrupadaDivisor: View {
 
 /// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
 /// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
-/// `abierta`: su detalle (`debajo`) sale debajo del renglón, en su misma columna, y la columna de junto sigue de corrido: amarradas por
-/// renglón, abrir a una persona dejaba a su lado un hueco en blanco del alto del detalle.
+/// `abierta`: en el iPad acostado la lista se acomoda a la izquierda y su detalle (`debajo`) sale a la derecha; como acordeón empujaba a
+/// los demás y dejaba un hueco en blanco a su lado. En el iPhone, el detalle va debajo de su renglón.
 struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
     let items: [Item]
     let abierta: Item.ID?
@@ -188,10 +188,13 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
     @ViewBuilder
     var body: some View {
         let juntos = ancho != nil && items.count > 1
-        if juntos, let abierta, items.contains(where: { $0.id == abierta }) {
+        if ancho != nil, let abierta, let deQuien = items.first(where: { $0.id == abierta }) {
             HStack(alignment: .top, spacing: 0) {
-                columna(0)
-                columna(1)
+                lista
+                debajo(deQuien)
+                    .id(deQuien.id)
+                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .overlay { raya }
         } else {
@@ -199,11 +202,10 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
         }
     }
 
-    /// Los de un lado, uno tras otro: cada columna corre por su cuenta mientras hay un detalle abierto.
-    private func columna(_ lado: Int) -> some View {
-        let suyos = items.enumerated().filter { $0.offset % 2 == lado }.map(\.element)
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(suyos.enumerated()), id: \.element.id) { indice, item in
+    /// Todos, uno tras otro, mientras hay un detalle abierto a su derecha.
+    private var lista: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { indice, item in
                 if indice > 0 { NxAgrupadaDivisor() }
                 celda(item)
                     .id(item.id)
@@ -245,11 +247,10 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
         }
     }
 
-    /// En pareja, el detalle sale en la columna de su renglón y con el mismo fondo: a todo lo ancho no se sabía de cuál de las dos era.
+    /// El renglón abierto va hundido: así se sabe de quién es el detalle de la derecha.
     private func celda(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             fila(item)
-            if item.id == abierta { debajo(item) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(item.id == abierta ? NxColors.sunken : Color.clear)

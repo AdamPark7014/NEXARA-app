@@ -45,6 +45,10 @@ object DesempenoForma {
     fun enFormaTexto(f: ResumenFormaDto): String =
         if (f.total in 1 until MINIMO_PARA_PORCENTAJE) "${f.enForma} de ${f.total}" else pct(f.enFormaPct)
 
+    /** Las que su jefe todavía no revisa: con ellas, «100 % con evidencia» daba por bueno lo que sigue abierto. */
+    fun porRevisar(actividades: List<mx.nexara.mobile.nativeapp.data.api.DesempenoActividadDto>?): Int =
+        actividades.orEmpty().count { it.estatus == "Por Validar" }
+
     fun hechas(f: ResumenFormaDto?): String? {
         if (f == null || f.total == 0) return null
         return listOfNotNull(cuenta(f), f.enFormaPct?.let { "${pct(it)} en tiempo y forma" }).joinToString(" · ")

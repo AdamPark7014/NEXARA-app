@@ -506,6 +506,7 @@ private fun DetallePersona(
             val r = d.resumen
             val forma = d.forma
             val soyYo = yoId == id
+            val porRevisar = DesempenoForma.porRevisar(d.actividades)
             item(key = "cifras") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxCifrasCompactas(
@@ -515,6 +516,7 @@ private fun DetallePersona(
                             when {
                                 forma == null -> NxMetric("reales", "horas reales", DesempenoRules.horas(r.horasReales))
                                 forma.estrellas != null -> NxMetric("estrellas", "estrellas", DesempenoForma.estrellas(forma.estrellas).orEmpty())
+                                porRevisar > 0 -> NxMetric("revisar", "por revisar", "$porRevisar")
                                 else -> NxMetric("evidencia", "con evidencia", DesempenoForma.pct(forma.evidenciaPct))
                             },
                             (forma?.noCumplidas ?: r.noCumplidas).let { n -> NxMetric("no", if (n == 1) "no cumplida" else "no cumplidas", "$n") },

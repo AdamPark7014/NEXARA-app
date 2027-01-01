@@ -190,7 +190,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         case .documentos: return "Cartas, oficios, informes y constancias con su PDF."
         case .ventas: return "Tus prospectos y lo que estás por cerrar."
-        case .supervision: return "El plan de mañana y el cierre del día."
+        case .supervision: return "El plan del día y el cierre."
         }
     }
 

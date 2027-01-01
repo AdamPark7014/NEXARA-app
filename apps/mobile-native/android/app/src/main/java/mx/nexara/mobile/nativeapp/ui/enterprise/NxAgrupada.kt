@@ -106,8 +106,8 @@ private val AnchoDeParejas = 760.dp
 /**
  * Las filas de un grupo: una debajo de otra en el teléfono y de dos en dos en la tableta acostada, donde una sola columna dejaba
  * medio renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha.
- * [abierta]: su detalle ([debajo]) sale debajo del renglón, en su misma columna, y la columna de junto sigue de corrido: amarradas
- * por renglón, abrir a una persona dejaba a su lado un hueco en blanco del alto del detalle.
+ * [abierta]: en la tableta acostada la lista se acomoda a la izquierda y su detalle ([debajo]) sale a la derecha; como acordeón
+ * empujaba a los demás y dejaba un hueco en blanco a su lado. En el teléfono, el detalle va debajo de su renglón.
  */
 @Composable
 fun <T> NxParejas(
@@ -118,27 +118,28 @@ fun <T> NxParejas(
     fila: @Composable (T) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val porRenglon = if (maxWidth >= AnchoDeParejas && items.size > 1) 2 else 1
+        val ancho = maxWidth >= AnchoDeParejas
+        val porRenglon = if (ancho && items.size > 1) 2 else 1
+        val deQuien = items.firstOrNull(abierta).takeIf { ancho }
         Column(Modifier.fillMaxWidth()) {
-            // En pareja, la abierta y su detalle llevan el mismo fondo: así se sabe de cuál de las dos es.
+            // El renglón abierto va hundido: así se sabe de quién es el detalle de la derecha.
             val hundido = NxTheme.colors.sunken
-            if (porRenglon == 2 && items.any(abierta)) {
+            if (deQuien != null) {
                 val raya = NxColors.BorderSubtle
                 Row(
                     Modifier.fillMaxWidth().drawBehind {
                         drawLine(raya, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
                     },
                 ) {
-                    (0..1).forEach { lado ->
-                        Column(Modifier.weight(1f)) {
-                            items.filterIndexed { i, _ -> i % 2 == lado }.forEachIndexed { i, item ->
-                                if (i > 0) separador()
-                                Column(Modifier.fillMaxWidth().then(if (abierta(item)) Modifier.background(hundido) else Modifier)) {
-                                    fila(item)
-                                    if (abierta(item)) debajo(item)
-                                }
-                            }
+                    Column(Modifier.weight(1f)) {
+                        items.forEachIndexed { i, item ->
+                            if (i > 0) separador()
+                            Column(Modifier.fillMaxWidth().then(if (abierta(item)) Modifier.background(hundido) else Modifier)) { fila(item) }
                         }
+                    }
+                    Column(Modifier.weight(1f).padding(top = 12.dp)) {
+                        // Otra persona estrena su detalle: nada de lo escrito en la anterior se queda.
+                        androidx.compose.runtime.key(items.indexOf(deQuien)) { debajo(deQuien) }
                     }
                 }
             } else items.chunked(porRenglon).forEachIndexed { i, juntos ->

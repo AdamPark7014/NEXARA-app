@@ -31,6 +31,10 @@ struct HojaMinimo: View {
     private var puedeCorregir: Bool { corrige && (nivel.product?.id ?? 0) > 0 }
     private var conClave: Bool { opera && nivel.product?.sku.nilSiVacio != nil }
     private var conAcciones: Bool { conClave || puedeCorregir }
+    private var etiquetaDelMinimo: String {
+        let unidad = AlmacenReglas.unidad(nivel.product?.unitName, nil)
+        return unidad.isEmpty ? "Avisar cuando queden" : "Avisar cuando queden (\(unidad))"
+    }
 
     var body: some View {
         let minimo = MinimoReglas.leer(texto)
@@ -80,7 +84,7 @@ struct HojaMinimo: View {
                 }
                 if opera {
                     CampoDelineado(
-                        etiqueta: "Avisar cuando queden",
+                        etiqueta: etiquetaDelMinimo,
                         texto: $texto,
                         ayuda: "Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.",
                         teclado: .decimalPad,
@@ -147,7 +151,7 @@ private struct UltimosMovimientos: View {
                 nota("No se pudieron leer.")
             } else if let lista {
                 if lista.isEmpty {
-                    nota("Todavía no se mueve.")
+                    nota("Sin movimientos registrados.")
                 } else {
                     NxFormGroup {
                         ForEach(Array(lista.prefix(8).enumerated()), id: \.element.id) { indice, m in

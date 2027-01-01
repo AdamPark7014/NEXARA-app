@@ -94,6 +94,13 @@ final class DesempenoFormaTests: XCTestCase {
         XCTAssertTrue(F.motivos(d.actividades).isEmpty)
     }
 
+    func testLoQueEsperaRevisionSeCuentaAparte() throws {
+        let json = #"[{"id":1,"estatus":"Por Validar"},{"id":2,"estatus":"Finalizada"},{"id":3}]"#
+        let acts = try JSONDecoder().decode([DesempenoActividad].self, from: Data(json.utf8))
+        XCTAssertEqual(DesempenoForma.porRevisar(acts), 1)
+        XCTAssertEqual(DesempenoForma.porRevisar([]), 0)
+    }
+
     func testConPocasActividadesSeDiceCuantas() {
         var f = ResumenForma()
         f.total = 3; f.enForma = 3; f.enFormaPct = 100

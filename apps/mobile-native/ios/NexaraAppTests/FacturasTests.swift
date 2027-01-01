@@ -318,9 +318,7 @@ final class FacturasTests: XCTestCase {
         let b = R.borrador(de: borrador)
         XCTAssertEqual(b.conceptos.map(\.precio), ["1000"])
         XCTAssertEqual(R.total(b.conceptos), 116_000)
-        let sinIva = R.borrador(de: con(borrador) { $0.subtotal = "1160" })
-        XCTAssertEqual(sinIva.conceptos.map(\.iva), ["0"])
-        XCTAssertEqual(R.total(sinIva.conceptos), 116_000)
+        XCTAssertEqual(R.total(R.borrador(de: con(borrador) { $0.totalAmount = "10672.00" }).conceptos), 1_067_200)
         XCTAssertTrue(R.borrador(de: con(borrador) { $0.totalAmount = "0" }).conceptos.isEmpty)
     }
 

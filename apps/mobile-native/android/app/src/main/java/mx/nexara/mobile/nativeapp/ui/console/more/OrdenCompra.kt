@@ -285,7 +285,6 @@ internal fun PreguntaSalir(onSalir: () -> Unit, onSeguir: () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RenglonDeTotal(que: String, monto: Double, fuerte: Boolean = false) {
     val estilo = if (fuerte) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
@@ -296,6 +295,7 @@ private fun RenglonDeTotal(que: String, monto: Double, fuerte: Boolean = false) 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
     var f by remember { mutableStateOf(OrdenCompraRules.Formulario()) }

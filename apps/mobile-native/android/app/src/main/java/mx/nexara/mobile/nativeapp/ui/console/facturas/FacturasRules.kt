@@ -387,14 +387,11 @@ object FacturasRules {
 
     /**
      * Una factura capturada solo con su importe abría el editor en $0.00. Entra como un concepto que da el mismo total;
-     * falta escribir qué es. El IVA sale de lo guardado: sin subtotal, se toma incluido al 16 %.
+     * falta escribir qué es. El IVA se toma incluido al 16 %, que es lo usual, y se puede cambiar.
      */
     private fun conceptoDelImporte(f: FacturaDto): Concepto? {
         val total = f.totalAmount?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null
-        val subtotal = f.subtotal?.toDoubleOrNull()?.takeIf { it > 0 }
-        val sinIva = subtotal != null && Math.abs(subtotal - total) < 0.01
-        val precio = if (sinIva) total else total / 1.16
-        return Concepto(clave = 1, precio = corto(String.format(java.util.Locale.US, "%.6f", precio), ""), iva = if (sinIva) "0" else "16")
+        return Concepto(clave = 1, precio = corto(String.format(java.util.Locale.US, "%.6f", total / 1.16), ""))
     }
 
     /** «R601» y «FP03» son las claves guardadas; en la pantalla van sin prefijo. */

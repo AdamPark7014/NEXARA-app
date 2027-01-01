@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-01 12:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 23: tableta y cifras que se contradecían.** SIN DESPLEGAR. Sin migraciones. Android e iOS.
+  - Compilación de Android del bloque 22 corregida (la factura no trae subtotal: el importe entra con IVA 16 % incluido).
+  - Desempeño: con algo por revisar dice «N por revisar» en vez de «100 % con evidencia». Asistencia en tableta: la persona abre a la derecha de la lista, no como acordeón. Almacén: «Avisar cuando queden (metros)».
+  - Capturas: la oficina de prueba queda donde se checa; solo una persona sale «Fuera de sitio».
+  - Verificado: revisión estática de Swift e importaciones de Kotlin. Compilar y probar: GitHub al subir. **Sin ver en pantalla.**
 - **2027-01-01 11:49 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización ya no pregunta por un cliente que ya trae.** SIN DESPLEGAR. Sin migraciones.
   - Android, iPhone y web: al mandarla a cliente final o de servicio, si en la lista hay uno solo con el nombre de su cliente, va elegido. Con dos iguales, o si va a proyecto, se sigue preguntando.
   - Tableta Android: con 720 dp o más el total, «Ya la envié», «Editar» y el botón principal van en un renglón; el pie de dos renglones tapaba «¿Para qué es?».

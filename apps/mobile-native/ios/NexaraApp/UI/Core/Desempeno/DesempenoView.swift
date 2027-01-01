@@ -545,6 +545,8 @@ struct DesempenoPersonaView: View {
             lista.append(NxCifraCompacta(id: "forma", valor: DesempenoForma.enFormaTexto(f), etiqueta: "en tiempo y forma"))
             if let estrellas = DesempenoForma.estrellas(f.estrellas) {
                 lista.append(NxCifraCompacta(id: "estrellas", valor: estrellas, etiqueta: "estrellas"))
+            } else if DesempenoForma.porRevisar(d.actividades) > 0 {
+                lista.append(NxCifraCompacta(id: "revisar", valor: "\(DesempenoForma.porRevisar(d.actividades))", etiqueta: "por revisar"))
             } else {
                 lista.append(NxCifraCompacta(id: "evidencia", valor: DesempenoForma.pct(f.evidenciaPct), etiqueta: "con evidencia"))
             }

@@ -1829,6 +1829,10 @@ internal fun PersonaRow(
                 Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // En tableta el detalle va a la derecha de la lista: dice de quién es.
+                if (mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()) {
+                    Text(persona.nombre, style = MaterialTheme.typography.titleSmall, color = c.fg)
+                }
                 persona.subtitulo.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }

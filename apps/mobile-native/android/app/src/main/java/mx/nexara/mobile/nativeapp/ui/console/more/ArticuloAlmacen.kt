@@ -138,7 +138,7 @@ internal fun HojaMinimo(
             if (opera) NxFormTextField(
                 value = texto,
                 onValueChange = { texto = it.take(9) },
-                label = "Avisar cuando queden",
+                label = listOf("Avisar cuando queden", AlmacenRules.unidad(nivel.product?.unitName, null).takeIf { it.isNotBlank() }?.let { "($it)" }).filterNotNull().joinToString(" "),
                 readOnly = guardando,
                 keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Done,
@@ -174,7 +174,7 @@ private fun UltimosMovimientos(productId: Long, leer: suspend (Long) -> List<Mov
         when {
             fallo -> NxFila(principal = "No se pudieron leer", negrita = false, separador = false)
             visibles == null -> NxSkeletonBlock(Modifier.fillMaxWidth().padding(16.dp), height = 40.dp)
-            visibles.isEmpty() -> NxFila(principal = "Todavía no se mueve", negrita = false, separador = false)
+            visibles.isEmpty() -> NxFila(principal = "Sin movimientos registrados", negrita = false, separador = false)
             else -> visibles.forEachIndexed { i, m ->
                 val abrir = abrirActividad.con(m.activity?.id)
                 NxFila(
