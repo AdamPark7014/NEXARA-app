@@ -261,7 +261,7 @@ export default async function Inicio({ searchParams }: Props) {
                 Lo que todos <span className={s.tenue}>nos preguntan.</span>
               </h2>
               <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-              <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
+              <FotoLateral nombre="equipo-nexara-polos" alt="Integrantes del equipo NEXARA con su uniforme" posicion="center 30%" />
             </div>
             <div data-aparecer>
               <Preguntas preguntas={PREGUNTAS} />
