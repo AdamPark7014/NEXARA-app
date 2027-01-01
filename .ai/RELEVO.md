@@ -28,6 +28,13 @@
   - Mantenimiento dice qué seguro o verificación vence dentro de 30 días (`vehicles/estatus` → `papel`, solo a quien lleva las unidades), en la entrada y en cada unidad. 25 pruebas del servidor.
   - Proyectos: «0 de 7 actividades · 1 por revisar» (`avance.porRevisar`, nuevo y opcional). Diseño: acceso «Ver reuniones». La gestora lee en Vehículos y Viáticos lo que ella hace.
   - Verificado: 42 pruebas de `me/que-sigue` y 31 de `proyecto-salud`; revisión estática de Swift e importaciones de Kotlin. Compilar y probar las apps: GitHub al subir. **Sin ver en pantalla.**
+- **2027-01-01 15:15 UTC · claude-code · panel: segunda vuelta de Recursos Humanos, Usuarios y proyecto.** SIN DESPLEGAR. Sin migraciones. Solo web.
+  - Calificación en once tamaños: 6.9 → 5.3 → **7.9 de 10**, sin bloqueos. Informe: `C:\dev\datos\capataz\nexara-erp\2027-01-01_0838`. **No es 10: no se despliega sin que Adam lo decida.**
+  - Nexi: en laptop se asoma en el margen y sale completo al acercarse; con el dedo se guarda al bajar y vuelve al subir; en monitores de 1600 px o más queda entero. Al abrir una pantalla en teléfono o tableta todavía puede cubrir un renglón hasta que se desliza.
+  - Proyecto: la ruta y «Lo que toca» salen solo en General; las demás pestañas empiezan con su contenido. En Planeación, «+ Concepto» va al final de la lista.
+  - Usuarios: se quitó «Mi seguridad» (la versión completa, con código QR, está en Mi perfil) y la tarjeta «Mayor riesgo» cuando no hay ninguna. Recursos Humanos: cinco tamaños de letra y filas de 40 px.
+  - Queda por las maquetas aprobadas: título grande y botones de 44 px del encabezado. Queda por corregir, menor: espaciado de la ficha y altura de los nombres en Indicadores. La base y la API de prueba quedaron apagadas.
+  - Android, iOS y API: no aplica (acomodo de la web).
 - **2027-01-01 12:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 23: tableta y cifras que se contradecían.** SIN DESPLEGAR. Sin migraciones. Android e iOS.
   - Compilación de Android del bloque 22 corregida (la factura no trae subtotal: el importe entra con IVA 16 % incluido).
   - Desempeño: con algo por revisar dice «N por revisar» en vez de «100 % con evidencia». Asistencia en tableta: la persona abre a la derecha de la lista, no como acordeón. Almacén: «Avisar cuando queden (metros)».
