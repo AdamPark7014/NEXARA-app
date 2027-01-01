@@ -451,7 +451,7 @@ export default function PizarraPage() {
   const planDeManana =
     ocultosListos && !hidden.has("supervision") ? (
       <ButtonLink className={c.tap} href="/erp/supervision" iconStart={<EventAvailableOutlinedIcon />}>
-        Plan de mañana
+        Plan del día
       </ButtonLink>
     ) : null;
 

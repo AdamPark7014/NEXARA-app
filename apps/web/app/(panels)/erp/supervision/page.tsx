@@ -54,7 +54,7 @@ import s from "./_piezas/supervision.module.css";
 
 type Vista = "plan" | "cierre";
 const VISTAS: Array<{ id: Vista; label: string }> = [
-  { id: "plan", label: "Plan de mañana" },
+  { id: "plan", label: "Plan del día" },
   { id: "cierre", label: "Cierre del día" },
 ];
 const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -298,12 +298,12 @@ export default function SupervisionPage() {
     <ModulePage
       card={false}
       area={`Supervisión · ${diaDe(esPlan ? fecha || hoy : fechaCierre, true)}`}
-      title={esPlan ? "Plan de mañana" : "Cierre del día"}
+      title={esPlan ? "Plan del día" : "Cierre del día"}
       description={
         esPlan
           ? recibePlanes
             ? "Cada coordinador manda su plan; se programa aquí y en la noche se compara con lo hecho."
-            : "Di quién hace qué mañana. Quien programa lo recibe y cada quien ve su actividad."
+            : "Di quién hace qué ese día. Quien programa lo recibe y cada quien ve su actividad."
           : "Lo planeado contra lo hecho, persona por persona."
       }
       secondaryActions={
@@ -461,7 +461,7 @@ export default function SupervisionPage() {
                 </>
               ) : null}
               {!recibePlanes && !delDia.puedeEnviar && !delDia.porDecidir.length ? (
-                <EmptyState title="Nada para ti en este plan" description="Aquí planea quien tiene gente a cargo. Lo tuyo de mañana sale en Actividades." tone="neutral" />
+                <EmptyState title="Nada para ti en este plan" description="Aquí planea quien tiene gente a cargo. Lo tuyo sale en Actividades." tone="neutral" />
               ) : null}
             </div>
           </MaestroDetalle>

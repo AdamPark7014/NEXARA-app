@@ -525,7 +525,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   },
   supervision: {
     id: "supervision", panel: PANELS.ERP, path: "/supervision",
-    label: "Supervisión", description: "Plan de mañana y cierre diario del equipo",
+    label: "Supervisión", description: "Plan del día y cierre diario del equipo",
     icon: "assignment",
     allowedRoles: ANY_INTERNAL,
     group: "Hoy", visible: true,
