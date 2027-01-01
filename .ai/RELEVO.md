@@ -9,7 +9,7 @@
   - Causa: la sección (de qué área es) y el destino (qué proyecto o cliente) son dos cosas, y la sección sin dueño se llamaba «Sin destino». Ahora se llama «Sin sección» en web, Android y iPhone.
   - Al mandarla, el destino empieza en el de su sección en las tres; solo falta elegir cuál proyecto o cliente.
   - Android: mientras falta, el botón principal dice «Elegir proyecto», «Elegir cliente final», etc. y abre la lista. Al elegir, la ficha baja a lo elegido para que no quede tapado.
-  - Verificado: web 376 pruebas de cotizaciones. Android e iPhone SIN COMPILAR en la laptop (turno ocupado): los comprueba GitHub. Falta ver la tableta Android.
+  - Verificado: web 376 pruebas de cotizaciones. Android e iPhone compilan y pasan sus pruebas en GitHub (CI 53111531709 de 5e3005d33, todo en verde). Falta ver la tableta Android.
 - **2027-01-01 07:45 UTC · claude-code · Teléfono y tableta, bloque 21 (corregir lo que más baja la nota).** Ronda sobre `df58dd06b` con revisores nuevos: Android teléfono **8.4**, tableta **7.9**, iPhone **8.4**, iPad **8.1**.
   Corregido en las dos apps: «Tarde» es la misma cifra en Inicio y Asistencia y además filtra; dirección ve las obras sin fecha; «Sin plan para ese día» a quien no se le espera (`supervision/planes` trae `seEspera`);
   vehículos propone fechas lógicas (misma noche si la entrega es hoy; de noche o madrugada, la mañana que sigue) también en web; «Entregar» en vez de dos nombres; «Atrasada» en rojo y «Por vencer» en ámbar; Almacén dice «N libres»;
