@@ -132,7 +132,8 @@ struct NuevoProyectoView: View {
             return
         }
         personas = visibles.contains { $0.id == id } ? visibles : [PersonaAsignable(id: id, nombre: yo.nombre)] + visibles
-        if b.responsable == nil { b.responsable = id }
+        // Solo el arquitecto sale propuesto: cuando captura dirección o finanzas, el proyecto lo lleva alguien más.
+        if b.responsable == nil, yo.roleKey == RolePanelMatrix.arquitecto { b.responsable = id }
     }
 
     private func crear() {

@@ -138,7 +138,7 @@ fun FacturaDetalleScreen(
 
             if (f != null) {
                 item(key = "cabeza") { CabezaDeFactura(f) }
-                avisosDeFactura(f, edita, state, vm, onEximir = { abrir(HojaDeFactura.Eximir) }, onCompletar = { onEditar(facturaId) })
+                avisosDeFactura(f, edita, state, vm, onEximir = { abrir(HojaDeFactura.Eximir) })
                 conceptosDeFactura(f)
                 pagosDeFactura(f) { abrir(HojaDeFactura.Pago(it)) }
                 datosDeFactura(f, state.estatusSat)
@@ -160,6 +160,7 @@ fun FacturaDetalleScreen(
                         },
                     )
                 },
+                onCompletar = { onEditar(facturaId) },
                 onDocumento = { vm.abrir(it) },
                 modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { alturaDock = with(densidad) { it.height.toDp() } },
             )
@@ -232,7 +233,7 @@ private fun AvisoDeFicha(titulo: String, texto: String, acciones: @Composable ()
     }
 }
 
-private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: FacturaDetalleUiState, vm: FacturaDetalleViewModel, onEximir: () -> Unit, onCompletar: () -> Unit) {
+private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: FacturaDetalleUiState, vm: FacturaDetalleViewModel, onEximir: () -> Unit) {
     if (f.timbradoAtorado == true) item(key = "atorado") {
         AvisoDeFicha("Timbrado a medias", "El timbrado se quedó a medias. Al retomarlo se busca primero si ya se emitió, así que no se duplica.")
     }
@@ -255,9 +256,7 @@ private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: 
     }
     val falta = FacturasRules.faltaParaTimbrar(f)
     if (edita && falta != null) item(key = "falta") {
-        AvisoDeFicha("Todavía no se puede timbrar", falta) {
-            if (FacturasRules.puedeEditar(f)) NxTextButton("Completar datos", onClick = onCompletar, enabled = !state.ocupado)
-        }
+        AvisoDeFicha("Todavía no se puede timbrar", falta)
     }
     val c = state.conexion
     if (edita && FacturasRules.puedeTimbrar(f) && FacturasRules.timbradoBloqueado(c)) item(key = "pac") {
@@ -362,6 +361,7 @@ private fun DockDeFactura(
     edita: Boolean,
     state: FacturaDetalleUiState,
     onPrincipal: (PrincipalDeFactura) -> Unit,
+    onCompletar: () -> Unit,
     onDocumento: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -393,10 +393,12 @@ private fun DockDeFactura(
             }
             if (principal != null) {
                 val timbra = principal == PrincipalDeFactura.TIMBRAR || principal == PrincipalDeFactura.RETOMAR
+                // Si faltan datos, el botón grande lleva a ponerlos: antes era un «Timbrar» apagado y el paso real, un enlace chico.
+                val completa = timbra && FacturasRules.faltaParaTimbrar(f) != null && FacturasRules.puedeEditar(f)
                 NxPrimaryButton(
-                    text = principal.etiqueta,
-                    onClick = { onPrincipal(principal) },
-                    enabled = !state.ocupado && !(timbra && (FacturasRules.timbradoBloqueado(state.conexion) || FacturasRules.faltaParaTimbrar(f) != null)),
+                    text = if (completa) "Completar datos" else principal.etiqueta,
+                    onClick = { if (completa) onCompletar() else onPrincipal(principal) },
+                    enabled = !state.ocupado && !(timbra && !completa && (FacturasRules.timbradoBloqueado(state.conexion) || FacturasRules.faltaParaTimbrar(f) != null)),
                     loading = state.ocupado,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 )

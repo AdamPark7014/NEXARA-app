@@ -187,9 +187,7 @@ struct FacturaDetalleView: View {
             }
         }
         if edita, let falta = R.faltaParaTimbrar(f) {
-            aviso("Todavía no se puede timbrar", falta) {
-                if R.puedeEditar(f) { NxTextButton("Completar datos") { editando = true } }
-            }
+            aviso("Todavía no se puede timbrar", falta)
         }
         if edita && R.puedeTimbrar(f) && R.timbradoBloqueado(modelo.conexion) {
             aviso("Por ahora no se puede timbrar", R.limpio(modelo.conexion?.mensaje) ?? "El servicio de timbrado no está listo.")
@@ -313,16 +311,22 @@ struct FacturaDetalleView: View {
     private func dock(_ f: Factura) -> some View {
         let principal = R.principal(f, edita: edita)
         let moneda = (R.limpio(f.currency) ?? "MXN").uppercased()
+        // Si faltan datos, el botón grande lleva a ponerlos: antes era un «Timbrar» apagado y el paso real, un enlace chico.
+        let completa = principal?.timbra == true && R.faltaParaTimbrar(f) != nil && R.puedeEditar(f)
         return DockDeFactura(
             etiqueta: R.esNota(f) ? "A favor del cliente" : "Total",
             importe: R.pesos(f.totalAmount) + (moneda == "MXN" ? "" : " \(moneda)")
         ) {
             if let principal {
                 NxPrimaryButton(
-                    principal.rawValue,
+                    completa ? "Completar datos" : principal.rawValue,
                     loading: modelo.ocupado,
-                    enabled: !(principal.timbra && (R.timbradoBloqueado(modelo.conexion) || R.faltaParaTimbrar(f) != nil))
+                    enabled: completa || !(principal.timbra && (R.timbradoBloqueado(modelo.conexion) || R.faltaParaTimbrar(f) != nil))
                 ) {
+                    if completa {
+                        editando = true
+                        return
+                    }
                     switch principal {
                     case .timbrar, .retomar: modelo.abrir(.timbrar)
                     case .pagar: modelo.abrir(.pagar)

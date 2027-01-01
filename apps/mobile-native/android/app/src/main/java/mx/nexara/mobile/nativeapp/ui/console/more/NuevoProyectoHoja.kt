@@ -52,7 +52,7 @@ fun NuevoProyectoHoja(
     val context = LocalContext.current
     val repo = remember(context) { NuevoProyectoRepository(context) }
     val scope = rememberCoroutineScope()
-    var b by remember { mutableStateOf(NuevoProyectoRules.Borrador(responsable = repo.yo?.first)) }
+    var b by remember { mutableStateOf(NuevoProyectoRules.Borrador(responsable = repo.responsablePropuesto)) }
     var eligiendo by remember { mutableStateOf(false) }
     var clientes by remember { mutableStateOf<List<NuevoProyectoRules.Cliente>?>(null) }
     var errorClientes by remember { mutableStateOf<String?>(null) }

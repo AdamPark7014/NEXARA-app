@@ -91,7 +91,7 @@ TAREAS = {
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),
         ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("toca", r"^Tipo de proyecto: "), ("toca", r"^Redes y WiFi$"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"),
-            ("toca", r"^Empieza"), ("toca", r"^Aceptar$"), ("toca", r"^Termina"), ("toca", r"^Aceptar$"), ("abajo", r"^Crear proyecto$"), ("no", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
+            ("toca", r"^Empieza"), ("toca", r"^Aceptar$"), ("toca", r"^Termina"), ("toca", r"^Aceptar$"), ("abajo", r"^Quién lo lleva"), ("toca", r"^Marco Ruiz"), ("abajo", r"^Crear proyecto$"), ("no", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
         ("Convocar una reunión", REUNION("Cierre de obra")),
         ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("no", r"^Nombre del cliente"), ("ve", r"Hotel Mirador")]),
         ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("no", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),

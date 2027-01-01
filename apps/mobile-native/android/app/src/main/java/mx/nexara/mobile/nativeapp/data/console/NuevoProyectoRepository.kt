@@ -29,8 +29,11 @@ class NuevoProyectoRepository(context: Context) {
     private val actividades = retrofit.create(CoreActivitiesApi::class.java)
     private val cotizaciones = retrofit.create(CotizacionesApi::class.java)
 
-    /** Quien crea: sale propuesto como responsable. */
+    /** Quien crea. */
     val yo: Pair<Long, String>? get() = authRepo.loadSession()?.let { it.id to it.nombre }
+
+    /** Solo el arquitecto sale propuesto como responsable: cuando captura dirección o finanzas, el proyecto lo lleva alguien más. */
+    val responsablePropuesto: Long? get() = authRepo.loadSession()?.takeIf { it.roleKey == "arquitecto" }?.id
 
     suspend fun clientes(): List<NuevoProyectoRules.Cliente> = withContext(Dispatchers.IO) {
         actividades.salesClients("PROYECTO").map(::cliente).sortedBy { it.nombre.lowercase() }
