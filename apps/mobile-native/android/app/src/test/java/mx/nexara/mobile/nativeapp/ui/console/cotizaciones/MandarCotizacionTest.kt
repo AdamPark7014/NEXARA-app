@@ -32,6 +32,27 @@ class MandarCotizacionTest {
     }
 
     @Test
+    fun `su seccion manda sobre el segmento`() {
+        assertEquals(DestinoCotizacion.OPERATIVO, DestinoCotizacionRules.sugerido("COMERCIAL", "OPERATIVO"))
+        assertEquals(DestinoCotizacion.SERVICIO, DestinoCotizacionRules.sugerido("OBRA", "SERVICIO"))
+        assertEquals(DestinoCotizacion.PROYECTO, DestinoCotizacionRules.sugerido("OBRA", "SIN_DESTINO"))
+        assertEquals(null, DestinoCotizacionRules.sugerido("COMERCIAL", "SIN_DESTINO"))
+    }
+
+    @Test
+    fun `mientras falta el boton lleva a elegirlo`() {
+        assertEquals("Elegir destino", DestinoCotizacionRules.botonFalta(null))
+        assertEquals("Elegir cliente final", DestinoCotizacionRules.botonFalta(DestinoCotizacion.OPERATIVO))
+        val sinServicios = OpcionesMandarA(clientesServicio = null)
+        assertTrue(DestinoCotizacionRules.abreLista(DestinoCotizacion.PROYECTO, sinServicios, null))
+        assertTrue(DestinoCotizacionRules.abreLista(DestinoCotizacion.PROYECTO, null, null))
+        // Sin destino, sin Servicios o con error no hay lista que abrir: se enseña la sección.
+        assertFalse(DestinoCotizacionRules.abreLista(null, sinServicios, null))
+        assertFalse(DestinoCotizacionRules.abreLista(DestinoCotizacion.SERVICIO, sinServicios, null))
+        assertFalse(DestinoCotizacionRules.abreLista(DestinoCotizacion.PROYECTO, null, "Sin conexión"))
+    }
+
+    @Test
     fun `dice que falta con el texto del servidor`() {
         assertEquals(
             "Elige si va a un proyecto, a un cliente de servicio o a un cliente final.",

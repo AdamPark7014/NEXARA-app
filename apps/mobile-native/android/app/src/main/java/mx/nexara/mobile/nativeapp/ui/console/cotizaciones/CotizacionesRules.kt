@@ -392,14 +392,14 @@ object CotizacionesRules {
      * suyas. La decide el servidor (`seccion-cotizacion.ts`); el nombre es el valor que viaja.
      */
     enum class Area(val etiqueta: String) {
-        SIN_DESTINO("Sin destino"),
+        SIN_DESTINO("Sin sección"),
         PROYECTO("Proyectos"),
         SERVICIO("Servicios"),
         OPERATIVO("Comercial"),
         ;
 
         companion object {
-            /** Las que se pueden elegir: «Sin destino» es la falta de todas. */
+            /** Las que se pueden elegir: «Sin sección» es la falta de todas. */
             val ELEGIBLES = entries - SIN_DESTINO
 
             fun de(valor: String?): Area = entries.firstOrNull { it.name == valor?.trim()?.uppercase() } ?: SIN_DESTINO

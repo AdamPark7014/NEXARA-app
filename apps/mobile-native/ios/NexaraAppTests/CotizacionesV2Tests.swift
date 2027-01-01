@@ -353,7 +353,7 @@ final class CotizacionesV2Tests: XCTestCase {
         let filas = try filasPorSeccion()
         XCTAssertEqual(CotizacionesRules.deArea(filas, nil).count, 5)
         let grupos = CotizacionesRules.grupos(filas, area: nil)
-        XCTAssertEqual(grupos.map(\.titulo), ["Sin destino · 2", "Proyectos · 2", "Comercial · 1"])
+        XCTAssertEqual(grupos.map(\.titulo), ["Sin sección · 2", "Proyectos · 2", "Comercial · 1"])
         XCTAssertEqual(grupos[0].filas.map(\.id), [3, 5], "una sección que la app no conoce no se pierde")
     }
 

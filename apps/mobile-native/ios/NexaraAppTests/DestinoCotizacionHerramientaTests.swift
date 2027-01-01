@@ -19,6 +19,10 @@ final class DestinoCotizacionHerramientaTests: XCTestCase {
         XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "SERVICIO"), .servicio)
         XCTAssertNil(DestinoGastoRules.sugerido(segmento: "COMERCIAL"))
         XCTAssertNil(DestinoGastoRules.sugerido(segmento: nil))
+        // Su sección manda sobre el segmento.
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "COMERCIAL", seccion: "OPERATIVO"), .operativo)
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "OBRA", seccion: "SERVICIO"), .servicio)
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "OBRA", seccion: "SIN_DESTINO"), .proyecto)
     }
 
     func testHerramientaOperativoNoLlevaLiga() {

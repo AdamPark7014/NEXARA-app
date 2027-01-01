@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-01 07:50 UTC · claude-code · hilo «Cotizaciones por sección» · El botón de enviar ya no se queda apagado sin decir a dónde ir.** SIN DESPLEGAR. Sin migraciones.
+  - Causa: la sección (de qué área es) y el destino (qué proyecto o cliente) son dos cosas, y la sección sin dueño se llamaba «Sin destino». Ahora se llama «Sin sección» en web, Android y iPhone.
+  - Al mandarla, el destino empieza en el de su sección en las tres; solo falta elegir cuál proyecto o cliente.
+  - Android: mientras falta, el botón principal dice «Elegir proyecto», «Elegir cliente final», etc. y abre la lista. Al elegir, la ficha baja a lo elegido para que no quede tapado.
+  - Verificado: web 376 pruebas de cotizaciones. Android e iPhone SIN COMPILAR en la laptop (turno ocupado): los comprueba GitHub. Falta ver la tableta Android.
 - **2026-12-31 00:40 UTC · claude-code · hilo «Buscar mejoras» · Venteks pasó a Servicios y el servidor quedó con 14 GB libres.** Producción sigue en 13c3fdc36, sin reinicios. OK de Adam escrito a las 00:14 UTC (Venteks y primer GB) y tarjeta de las 23:56 UTC (Git ligero).
   - Venteks parte 1 HECHA en producción: 8 viáticos y 15 actividades (8 capacitación, 5 documentación, 1 junta, 1 cotización) ya son del servicio. Respaldo antes: `/root/respaldos-predeploy/nexara-20261231-001456-antes-venteks.dump` (197 MB, legible). Filas de antes y guion de regreso en `/root/venteks-20261231/` (el de regreso no se ha corrido en producción). El `venteks-a-servicios.sql` viejo que se menciona más abajo YA NO se usa.
   - Parte 2 (quitar el proyecto vacío y la marca «Proyecto» de Venteks): SIN el sí de Adam. No tocar.

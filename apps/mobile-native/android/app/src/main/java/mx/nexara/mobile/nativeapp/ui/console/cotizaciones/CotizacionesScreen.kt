@@ -75,7 +75,7 @@ internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
  * Cotizaciones (`/erp/cotizaciones`) en el teléfono (dirección v2, punto 7). Sin bloque de KPI gigante: una
  * tira de dos cifras. Lista agrupada sin borde: el cliente es el título, el monto va a la derecha en columna
  * tabular con el estado debajo en chip, y «Vence en 2 días» en ámbar cuando aplica. El módulo trae todas, divididas en
- * Sin destino, Proyectos, Servicios y Comercial; dentro de una sala ([sala]) o sección, «Esta semana» y «Antes». «Nueva» en la barra abre el flujo corto de borrador (cliente y partidas); el editor completo sigue en la computadora.
+ * Sin sección, Proyectos, Servicios y Comercial; dentro de una sala ([sala]) o sección, «Esta semana» y «Antes». «Nueva» en la barra abre el flujo corto de borrador (cliente y partidas); el editor completo sigue en la computadora.
  */
 @Composable
 fun CotizacionesScreen(
@@ -259,7 +259,7 @@ private fun VacioDeCotizaciones(
             icon = IconosModulo.Cotizaciones,
         )
         areaVacia != null -> NxEmptyState(
-            title = if (areaVacia == CotizacionesRules.Area.SIN_DESTINO) "Nada sin destino" else "Sin cotizaciones de ${areaVacia.etiqueta}",
+            title = if (areaVacia == CotizacionesRules.Area.SIN_DESTINO) "Nada sin sección" else "Sin cotizaciones de ${areaVacia.etiqueta}",
             subtitle = if (areaVacia == CotizacionesRules.Area.SIN_DESTINO) "Todas dicen ya de qué sección son." else "Aquí salen solo las de ${areaVacia.etiqueta}.",
             actionLabel = if (enSala) null else "Ver todas",
             onAction = if (enSala) null else ({ vm.cambiarArea(null) }),

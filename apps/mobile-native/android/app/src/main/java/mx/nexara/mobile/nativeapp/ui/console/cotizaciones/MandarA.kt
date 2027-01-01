@@ -9,10 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AlturaToque
@@ -32,14 +28,12 @@ internal fun SeccionMandarA(
     destino: DestinoCotizacion?,
     onDestino: (DestinoCotizacion) -> Unit,
     eleccion: Pair<Long, String>?,
-    onEleccion: (Pair<Long, String>?) -> Unit,
     opciones: OpcionesMandarA?,
     error: String?,
     onReintentar: () -> Unit,
     habilitado: Boolean,
+    onElegir: () -> Unit,
 ) {
-    var eligiendo by remember { mutableStateOf(false) }
-
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionHeader(title = "¿Para qué es?")
         Text(
@@ -61,7 +55,7 @@ internal fun SeccionMandarA(
             }
         }
         if (destino != null) {
-            NxPanelShell(onClick = if (habilitado) ({ eligiendo = true }) else null) {
+            NxPanelShell(onClick = if (habilitado) onElegir else null) {
                 Column(Modifier.fillMaxWidth().heightIn(min = AlturaToque)) {
                     Text(destino.etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                     Text(
@@ -79,17 +73,21 @@ internal fun SeccionMandarA(
             TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = AlturaToque)) { Text("Reintentar") }
         }
     }
+}
 
-    if (eligiendo && destino != null) {
-        HojaDeEleccion(
-            titulo = "¿A qué ${destino.etiqueta.lowercase()}?",
-            opciones = if (opciones == null) null else opciones.de(destino).orEmpty(),
-            vacio = DestinoCotizacionRules.vacio(destino),
-            onElegir = {
-                onEleccion(it)
-                eligiendo = false
-            },
-            onCerrar = { eligiendo = false },
-        )
-    }
+/** La lista para elegir. Vive en la pantalla: también la abre el botón de abajo, aunque la sección no esté a la vista. */
+@Composable
+internal fun HojaMandarA(
+    destino: DestinoCotizacion,
+    opciones: OpcionesMandarA?,
+    onEleccion: (Pair<Long, String>) -> Unit,
+    onCerrar: () -> Unit,
+) {
+    HojaDeEleccion(
+        titulo = "¿A qué ${destino.etiqueta.lowercase()}?",
+        opciones = if (opciones == null) null else opciones.de(destino).orEmpty(),
+        vacio = DestinoCotizacionRules.vacio(destino),
+        onElegir = onEleccion,
+        onCerrar = onCerrar,
+    )
 }

@@ -566,7 +566,7 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                     titleAs="h2"
                     tone="neutral"
                     icon={<Ico nombre="file" size={22} />}
-                    title={seccion === "SIN_DESTINO" ? "Nada sin destino" : `Nada en ${SECCION_LABEL[seccion]}`}
+                    title={seccion === "SIN_DESTINO" ? "Nada sin sección" : `Nada en ${SECCION_LABEL[seccion]}`}
                     description={SIN_NADA[seccion]}
                     action={todas.length && !sala ? <Button onClick={() => setSeccion("TODAS")}>Ver todas</Button> : undefined}
                   />

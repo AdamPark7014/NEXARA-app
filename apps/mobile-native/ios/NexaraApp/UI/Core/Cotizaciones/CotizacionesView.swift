@@ -18,7 +18,7 @@ extension CotizacionesRules.Estado {
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
 /// Encabezado de módulo único (`NxEncabezadoDeModulo`: cifras, filtros y lupa) y la lista agrupada SIN borde con
-/// todas divididas en Sin destino, Proyectos, Servicios y Comercial; dentro de una sala o sección, «Esta semana» y «Antes». Cada fila contesta, en
+/// todas divididas en Sin sección, Proyectos, Servicios y Comercial; dentro de una sala o sección, «Esta semana» y «Antes». Cada fila contesta, en
 /// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
 /// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
 /// 2 días» en ámbar, solo en las enviadas). Sin avatar ni folio: el folio vive en el detalle.
@@ -253,7 +253,7 @@ struct CotizacionesView: View {
             }
         }
         if CotizacionesRules.puedeMarcarEnviada(cotizacion), let id = cotizacion.id {
-            NxSwipeFila(trailing: [accionEnviar(id: id, cliente: CotizacionesRules.clientePrincipal(cotizacion), yaMandada: cotizacion.mandadaA != nil)]) {
+            NxSwipeFila(trailing: [accionEnviar(id: id, cliente: CotizacionesRules.clientePrincipal(cotizacion), yaMandada: cotizacion.mandadaA != nil, seccion: cotizacion.seccion)]) {
                 fila
             }
         } else {
@@ -261,11 +261,11 @@ struct CotizacionesView: View {
         }
     }
 
-    private func accionEnviar(id: Int, cliente: String, yaMandada: Bool) -> NxAccionDeslizar {
+    private func accionEnviar(id: Int, cliente: String, yaMandada: Bool, seccion: String?) -> NxAccionDeslizar {
         NxAccionDeslizar(id: "enviar-\(id)", titulo: "Ya la envié", systemImage: "paperplane.fill", fondo: NxColors.brand) {
             medioElegido = nil
             errorEnvio = nil
-            destinoEnvio = nil
+            destinoEnvio = DestinoGastoRules.sugerido(segmento: nil, seccion: seccion)
             ligaEnvio = nil
             porEnviar = CotizacionPorEnviar(id: id, cliente: cliente, yaMandada: yaMandada)
         }
@@ -404,7 +404,7 @@ struct CotizacionesView: View {
             )
         } else if let areaVacia {
             NxEmptyState(
-                title: areaVacia == .sinDestino ? "Nada sin destino" : "Sin cotizaciones de \(areaVacia.etiqueta)",
+                title: areaVacia == .sinDestino ? "Nada sin sección" : "Sin cotizaciones de \(areaVacia.etiqueta)",
                 subtitle: areaVacia == .sinDestino ? "Todas dicen ya de qué sección son." : "Aquí salen solo las de \(areaVacia.etiqueta).",
                 systemImage: "doc.text",
                 actionLabel: sala == nil ? "Ver todas" : "Actualizar",

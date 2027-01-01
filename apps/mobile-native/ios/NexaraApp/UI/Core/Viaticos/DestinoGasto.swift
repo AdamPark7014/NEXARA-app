@@ -101,8 +101,15 @@ enum DestinoGastoRules {
         )
     }
 
-    /// Con qué empieza elegido el destino de una cotización: lo que ya dice su segmento. «Comercial» no lo dice, y se pregunta.
-    static func sugerido(segmento: String?) -> DestinoGasto? {
+    /// Con qué empieza elegido el destino de una cotización: su sección (lo que ya se ve en la lista) y, si no tiene, lo
+    /// que dice su segmento.
+    static func sugerido(segmento: String?, seccion: String? = nil) -> DestinoGasto? {
+        switch CotizacionesRules.Area.de(seccion) {
+        case .proyecto: return .proyecto
+        case .servicio: return .servicio
+        case .operativo: return .operativo
+        case .sinDestino: break
+        }
         switch segmento?.trimmingCharacters(in: .whitespaces).uppercased() {
         case "OBRA", "LICITACION": return .proyecto
         case "SERVICIO": return .servicio

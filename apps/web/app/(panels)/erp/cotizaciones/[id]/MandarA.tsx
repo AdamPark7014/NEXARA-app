@@ -15,9 +15,9 @@ const DESTINOS: DestinoCotizacion[] = ["PROYECTO", "SERVICIO", "OPERATIVO"];
  * «Mandar a…»: Cotizaciones es solo para borradores. Al mandarla, la cotización sale de la lista y queda
  * dentro de su proyecto, de su cliente de servicio o de su cliente final.
  */
-export default function MandarA({ id, folio, onCerrar, onMandada }: { id: number; folio: string; onCerrar: () => void; onMandada: (ruta: string) => void }) {
+export default function MandarA({ id, folio, inicial, onCerrar, onMandada }: { id: number; folio: string; /** Su sección: de ahí sale el destino ya elegido. */ inicial?: string | null; onCerrar: () => void; onMandada: (ruta: string) => void }) {
   const { token } = useUser();
-  const [destino, setDestino] = useState<DestinoCotizacion>("PROYECTO");
+  const [destino, setDestino] = useState<DestinoCotizacion>(DESTINOS.find((d) => d === inicial) ?? "PROYECTO");
   const [eleccion, setEleccion] = useState<number | null>(null);
   const [opciones, setOpciones] = useState<OpcionesDocumento | null>(null);
   const [servicios, setServicios] = useState<OpcionesServicio | null | undefined>(undefined);

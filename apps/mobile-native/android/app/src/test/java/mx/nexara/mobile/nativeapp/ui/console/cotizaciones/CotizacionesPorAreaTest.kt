@@ -19,7 +19,7 @@ class CotizacionesPorAreaTest {
         assertEquals(filas, CotizacionesRules.deArea(filas, null))
         val g = CotizacionesRules.porArea(filas)
         assertEquals(listOf(Area.SIN_DESTINO, Area.PROYECTO, Area.OPERATIVO), g.map { it.first })
-        // Una sección que la app no conoce no se pierde: cae en «Sin destino».
+        // Una sección que la app no conoce no se pierde: cae en «Sin sección».
         assertEquals(listOf(3L, 5L), g.first().second.map { it.id })
         assertEquals(filas.size, g.sumOf { it.second.size })
     }

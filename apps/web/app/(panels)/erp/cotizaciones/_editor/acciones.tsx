@@ -191,6 +191,7 @@ export function useAccionesDeCotizacion({
         <MandarA
           id={id}
           folio={folioCorto(detalle.folio)}
+          inicial={detalle.seccion}
           onCerrar={cerrar}
           onMandada={(ruta) => {
             cerrar();

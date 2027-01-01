@@ -24,11 +24,11 @@ export const SEGMENTO_LABEL: Record<Segmento, string> = {
 export const SECCIONES = ["SIN_DESTINO", "PROYECTO", "SERVICIO", "OPERATIVO"] as const;
 export type SeccionCotizacion = (typeof SECCIONES)[number];
 
-/** Las que se pueden elegir; «Sin destino» es la falta de todas. */
+/** Las que se pueden elegir; «Sin sección» es la falta de todas. */
 export type AreaDeCotizacion = Exclude<SeccionCotizacion, "SIN_DESTINO">;
 
 export const SECCION_LABEL: Record<SeccionCotizacion, string> = {
-  SIN_DESTINO: "Sin destino",
+  SIN_DESTINO: "Sin sección",
   PROYECTO: "Proyectos",
   SERVICIO: "Servicios",
   OPERATIVO: "Comercial",

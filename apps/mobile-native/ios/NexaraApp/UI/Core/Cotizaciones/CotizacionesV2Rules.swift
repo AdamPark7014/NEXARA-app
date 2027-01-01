@@ -23,17 +23,17 @@ extension CotizacionesRules {
 
         var etiqueta: String {
             switch self {
-            case .sinDestino: return "Sin destino"
+            case .sinDestino: return "Sin sección"
             case .proyecto: return "Proyectos"
             case .servicio: return "Servicios"
             case .operativo: return "Comercial"
             }
         }
 
-        /// Las que se pueden elegir: «Sin destino» es la falta de todas.
+        /// Las que se pueden elegir: «Sin sección» es la falta de todas.
         static let elegibles: [Area] = [.proyecto, .servicio, .operativo]
 
-        /// Una sección que la app no conoce no se pierde: cae en «Sin destino».
+        /// Una sección que la app no conoce no se pierde: cae en «Sin sección».
         static func de(_ valor: String?) -> Area {
             Area(rawValue: (valor ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()) ?? .sinDestino
         }

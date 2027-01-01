@@ -119,8 +119,10 @@ fun CotizacionDetalleScreen(
     val snackbar = rememberNxSnackbarHostState()
     var dialogo by remember { mutableStateOf<CotizacionesRules.Accion?>(null) }
     // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
-    var destino by remember(cotizacionId, state.cotizacion?.segmento) { mutableStateOf(DestinoCotizacionRules.sugerido(state.cotizacion?.segmento)) }
-    var eleccion by remember(cotizacionId, state.cotizacion?.segmento) { mutableStateOf<Pair<Long, String>?>(null) }
+    var destino by remember(cotizacionId, state.cotizacion?.segmento, state.cotizacion?.seccion) { mutableStateOf(DestinoCotizacionRules.sugerido(state.cotizacion?.segmento, state.cotizacion?.seccion)) }
+    var eleccion by remember(cotizacionId, state.cotizacion?.segmento, state.cotizacion?.seccion) { mutableStateOf<Pair<Long, String>?>(null) }
+    var eligiendoDestino by remember(cotizacionId) { mutableStateOf(false) }
+    val lista = androidx.compose.foundation.lazy.rememberLazyListState()
     val borradorListo = state.cotizacion?.let { CotizacionesRules.accion(it) } == CotizacionesRules.Accion.MARCAR_ENVIADA
     val aprobacion = CotizacionAprobacionRules.paso(borradorListo, state.cotizacion?.autorizacion)
     // Mientras falta la firma no sale al cliente: el «¿para qué es?» se pregunta cuando ya se puede enviar.
@@ -141,6 +143,10 @@ fun CotizacionDetalleScreen(
 
     // En el ámbito de la pantalla: `limpiarAccion` cambia la clave y cancelaría el aviso a media frase.
     val alcance = rememberCoroutineScope()
+    // «¿Para qué es?» va después de la cabeza y de los avisos que haya arriba.
+    val verDestino: () -> Unit = {
+        alcance.launch { lista.animateScrollToItem(1 + listOfNotNull(state.avisoRefresco, state.errorPdf).size) }
+    }
     LaunchedEffect(state.avisoAccion) {
         val aviso = state.avisoAccion ?: return@LaunchedEffect
         vm.limpiarAccion()
@@ -155,6 +161,7 @@ fun CotizacionDetalleScreen(
         val cotizacion = state.cotizacion
         val accion = cotizacion?.let { CotizacionesRules.accion(it) }
         LazyColumn(
+            state = lista,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + alturaDock),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -194,11 +201,11 @@ fun CotizacionDetalleScreen(
                                 destino = it
                             },
                             eleccion = eleccion,
-                            onEleccion = { eleccion = it },
                             opciones = state.opcionesDestino,
                             error = state.errorOpcionesDestino,
                             onReintentar = vm::cargarOpcionesDestino,
                             habilitado = !state.enviandoAccion,
+                            onElegir = { eligiendoDestino = true },
                         )
                     }
                 }
@@ -246,6 +253,14 @@ fun CotizacionDetalleScreen(
                 cotizacion = cotizacion,
                 accion = accion,
                 falta = faltaDestino,
+                botonFalta = DestinoCotizacionRules.botonFalta(destino),
+                onFalta = {
+                    if (DestinoCotizacionRules.abreLista(destino, state.opcionesDestino, state.errorOpcionesDestino)) {
+                        eligiendoDestino = true
+                    } else {
+                        verDestino()
+                    }
+                },
                 descargando = state.descargandoPdf,
                 onAccion = { accion?.let { dialogo = it } },
                 onPdf = vm::abrirPdf,
@@ -267,6 +282,20 @@ fun CotizacionDetalleScreen(
         NxSnackbarHost(
             snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + alturaDock),
+        )
+    }
+
+    destino?.takeIf { eligiendoDestino && pideDestino }?.let { elegidoEn ->
+        HojaMandarA(
+            destino = elegidoEn,
+            opciones = state.opcionesDestino,
+            onEleccion = {
+                eleccion = it
+                eligiendoDestino = false
+                // Lo elegido queda a la vista antes de enviarla.
+                verDestino()
+            },
+            onCerrar = { eligiendoDestino = false },
         )
     }
 
@@ -341,7 +370,7 @@ fun CotizacionDetalleScreen(
  * El dock fijo de la ficha (Ola 2, punto 4): arriba el TOTAL (con los centavos más chicos) y a la derecha el PDF como acción secundaria;
  * abajo UN botón principal de 56: lo que toca decidir («Marcar como enviada», «La ganamos») o, si no hay nada que decidir, «PDF final».
  * Con una acción pendiente, «PDF» abre un menú con el final (para el cliente) y el interno (con costo y margen). Si falta algo antes de la
- * acción (el «¿para qué es?») el botón se apaga y el motivo se lee encima, no en silencio.
+ * acción (el «¿para qué es?») el botón lo dice ([botonFalta]) y lleva a elegirlo ([onFalta]); sin [onFalta] se apaga y el motivo va encima.
  */
 @Composable
 internal fun DockDeCotizacion(
@@ -360,6 +389,8 @@ internal fun DockDeCotizacion(
     enviando: Boolean = false,
     errorAprobacion: String? = null,
     onPedirAprobacion: () -> Unit = {},
+    botonFalta: String = "",
+    onFalta: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
@@ -405,7 +436,7 @@ internal fun DockDeCotizacion(
                 }
             }
             porQueAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(end = 8.dp)) }
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
+            falta?.takeIf { onFalta == null }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
             errorAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.padding(end = 8.dp)) }
             val esBorrador = accion == CotizacionesRules.Accion.MARCAR_ENVIADA
             val secundarios: @Composable androidx.compose.foundation.layout.RowScope.(Modifier) -> Unit = { m ->
@@ -431,6 +462,8 @@ internal fun DockDeCotizacion(
                             loading = pedir && enviando,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         )
+                    } else if (accion != null && falta != null && onFalta != null) {
+                        NxPrimaryButton(text = botonFalta, onClick = onFalta, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
                     } else if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
                         NxPrimaryButton(
                             text = "Enviar por correo",

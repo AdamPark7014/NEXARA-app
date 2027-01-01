@@ -36,12 +36,20 @@ object DestinoCotizacionRules {
     /** Solo cuando el servidor lo pide: una API vieja no manda el campo y no se estorba a nadie. */
     fun pide(d: CotizacionDetalleDto?): Boolean = d?.faltaDestino == true
 
-    /** Con qué empieza elegido: lo que ya dice su segmento. «Comercial» no lo dice, y se pregunta. */
-    fun sugerido(segmento: String?): DestinoCotizacion? = when (segmento?.trim()?.uppercase()) {
-        "OBRA", "LICITACION" -> DestinoCotizacion.PROYECTO
-        "SERVICIO" -> DestinoCotizacion.SERVICIO
-        else -> null
-    }
+    /** Con qué empieza elegido: su sección (lo que ya se ve en la lista) y, si no tiene, lo que dice su segmento. */
+    fun sugerido(segmento: String?, seccion: String? = null): DestinoCotizacion? =
+        DestinoCotizacion.entries.firstOrNull { it.clave == seccion?.trim()?.uppercase() } ?: when (segmento?.trim()?.uppercase()) {
+            "OBRA", "LICITACION" -> DestinoCotizacion.PROYECTO
+            "SERVICIO" -> DestinoCotizacion.SERVICIO
+            else -> null
+        }
+
+    /** Lo que dice el botón principal mientras falta: lleva a elegirlo en vez de quedarse apagado. */
+    fun botonFalta(destino: DestinoCotizacion?): String = "Elegir ${destino?.etiqueta?.lowercase() ?: "destino"}"
+
+    /** La lista se abre directo solo si hay de dónde elegir; si no, se enseña la sección, con su error y «Reintentar». */
+    fun abreLista(destino: DestinoCotizacion?, opciones: OpcionesMandarA?, error: String?): Boolean =
+        destino != null && error == null && (opciones == null || opciones.de(destino) != null)
 
     /** Con el texto del servidor (`limpiarDestino`); null si ya está completo. */
     fun falta(destino: DestinoCotizacion?, id: Long?): String? = when {
