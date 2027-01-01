@@ -102,7 +102,20 @@ object PrestamosRules {
      */
     fun fechasSugeridas(fechaDeActividad: String?, ahora: Instant): Pair<String, String> =
         AsignarRules.fechasDeActividad(fechaDeActividad, ahora)?.let { (a, b) -> CAMPO.format(a) to CAMPO.format(b) }
-            ?: (salidaSugerida(ahora) to (entregaDeHoy(fechaDeActividad, ahora) ?: regresoSugerido(ahora)))
+            ?: entregaDeHoy(fechaDeActividad, ahora)?.let { salidaSugerida(ahora) to it }
+            ?: manana(ahora)
+            ?: (salidaSugerida(ahora) to regresoSugerido(ahora))
+
+    /** De noche o de madrugada nadie sale en media hora: se propone la mañana que sigue, de nueve a seis. */
+    private fun manana(ahora: Instant): Pair<String, String>? {
+        val z = ahora.atZone(ZONA)
+        val dia = when {
+            z.hour >= 20 -> z.toLocalDate().plusDays(1)
+            z.hour < 7 -> z.toLocalDate()
+            else -> return null
+        }
+        return "${dia}T09:00" to "${dia}T18:00"
+    }
 
     /** La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso. */
     private fun entregaDeHoy(fecha: String?, ahora: Instant): String? {

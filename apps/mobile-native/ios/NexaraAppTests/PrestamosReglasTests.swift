@@ -173,6 +173,9 @@ final class PrestamosReglasTests: XCTestCase {
         let noche = en("2026-12-25T02:10:00Z")
         XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: "2026-12-25T04:50:00.000Z", ahora: noche).regresa, en("2026-12-25T05:00:00Z"))
         XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: "2026-12-25T02:30:00.000Z", ahora: noche).regresa, en("2026-12-26T00:00:00Z"))
+        XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: nil, ahora: noche).sale, en("2026-12-25T15:00:00Z"))
+        // De madrugada no propone salir a la una: la mañana de ese mismo día.
+        XCTAssertEqual(R.fechasSugeridas(fechaDeActividad: nil, ahora: en("2026-12-24T07:10:00Z")).sale, en("2026-12-24T15:00:00Z"))
     }
 
     func testLoAsignadoDiceQuienLoMando() {

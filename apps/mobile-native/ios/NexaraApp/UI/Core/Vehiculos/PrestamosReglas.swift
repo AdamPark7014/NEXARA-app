@@ -158,8 +158,21 @@ enum PrestamosReglas {
     /// Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde, o la
     /// entrega de la actividad si es hoy más tarde (en la noche proponía regresar al día siguiente y apartaba la unidad de más).
     static func fechasSugeridas(fechaDeActividad: String?, ahora: Date) -> (sale: Date, regresa: Date) {
-        AsignarReglas.fechasDeActividad(fechaDeActividad, ahora: ahora)
-            ?? (salidaSugerida(ahora: ahora), entregaDeHoy(fechaDeActividad, ahora: ahora) ?? regresoSugerido(ahora: ahora))
+        if let otroDia = AsignarReglas.fechasDeActividad(fechaDeActividad, ahora: ahora) { return otroDia }
+        if let entrega = entregaDeHoy(fechaDeActividad, ahora: ahora) { return (salidaSugerida(ahora: ahora), entrega) }
+        return manana(ahora: ahora) ?? (salidaSugerida(ahora: ahora), regresoSugerido(ahora: ahora))
+    }
+
+    /// De noche o de madrugada nadie sale en media hora: se propone la mañana que sigue, de nueve a seis.
+    private static func manana(ahora: Date) -> (sale: Date, regresa: Date)? {
+        let hora = calendario.component(.hour, from: ahora)
+        guard hora >= 20 || hora < 7 else { return nil }
+        let hoy = calendario.startOfDay(for: ahora)
+        guard let dia = hora >= 20 ? calendario.date(byAdding: .day, value: 1, to: hoy) : hoy,
+              let sale = calendario.date(bySettingHour: 9, minute: 0, second: 0, of: dia),
+              let regresa = calendario.date(bySettingHour: 18, minute: 0, second: 0, of: dia)
+        else { return nil }
+        return (sale, regresa)
     }
 
     /// La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso.

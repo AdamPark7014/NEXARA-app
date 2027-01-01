@@ -55,7 +55,8 @@ describe("vehículos: fechas", () => {
     expect(regresoSugerido(new Date(2026, 11, 16, 17, 30))).toBe("2026-12-17T18:00");
     const noche = new Date(2026, 11, 16, 20, 10);
     expect(fechasSugeridas(new Date(2026, 11, 16, 22, 50).toISOString(), noche)).toEqual({ sale: "2026-12-16T20:30", regresa: "2026-12-16T23:00" });
-    expect(fechasSugeridas(new Date(2026, 11, 16, 20, 30).toISOString(), noche).regresa).toBe("2026-12-17T18:00");
+    expect(fechasSugeridas(new Date(2026, 11, 16, 20, 30).toISOString(), noche)).toEqual({ sale: "2026-12-17T09:00", regresa: "2026-12-17T18:00" });
+    expect(fechasSugeridas(null, new Date(2026, 11, 16, 1, 10))).toEqual({ sale: "2026-12-16T09:00", regresa: "2026-12-16T18:00" });
     expect(fechasSugeridas(new Date(2026, 11, 16, 14, 0).toISOString(), new Date(2026, 11, 16, 9, 0)).regresa).toBe("2026-12-16T18:00");
   });
 

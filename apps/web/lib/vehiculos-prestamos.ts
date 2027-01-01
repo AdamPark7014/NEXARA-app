@@ -197,7 +197,19 @@ export function fechasDeActividad(fecha: string | null | undefined, ahora: Date 
  * de la actividad si es hoy más tarde (en la noche proponía regresar al día siguiente y apartaba la unidad de más).
  */
 export function fechasSugeridas(fecha: string | null | undefined, ahora: Date = new Date()): { sale: string; regresa: string } {
-  return fechasDeActividad(fecha, ahora) ?? { sale: salidaSugerida(ahora), regresa: entregaDeHoy(fecha, ahora) ?? regresoSugerido(ahora) };
+  const otroDia = fechasDeActividad(fecha, ahora);
+  if (otroDia) return otroDia;
+  const entrega = entregaDeHoy(fecha, ahora);
+  if (entrega) return { sale: salidaSugerida(ahora), regresa: entrega };
+  return manana(ahora) ?? { sale: salidaSugerida(ahora), regresa: regresoSugerido(ahora) };
+}
+
+/** De noche o de madrugada nadie sale en media hora: se propone la mañana que sigue, de nueve a seis. */
+function manana(ahora: Date): { sale: string; regresa: string } | null {
+  if (ahora.getHours() >= 7 && ahora.getHours() < 20) return null;
+  const dia = ahora.getDate() + (ahora.getHours() >= 20 ? 1 : 0);
+  const a = (hora: number) => aCampoFecha(new Date(ahora.getFullYear(), ahora.getMonth(), dia, hora));
+  return { sale: a(9), regresa: a(18) };
 }
 
 /** La entrega de hoy, a la media hora siguiente, si cae después de las seis y deja al menos media hora de uso. */
