@@ -47,6 +47,8 @@ export type FilaVehiculo = {
   /** Quien lo trae pidió más tiempo y nadie le ha contestado. */
   extension: { hasta: string; motivo: string | null } | null;
   kmActual: number | null;
+  /** «Póliza vencida el 12 ene» o «Verificación vence el 3 feb»: solo a quien lleva las unidades y dentro de 30 días. */
+  papel?: { texto: string; vencido: boolean } | null;
   /** Costo por km de la ficha; null si no hay ficha o quien mira no ve costos. */
   porKm: number | null;
 };
@@ -91,6 +93,29 @@ export function kmActualDe(candidatos: Array<{ km: number | null | undefined; en
     if (!mejor || en > mejor.en || (en === mejor.en && c.km > mejor.km)) mejor = { km: c.km, en };
   }
   return mejor?.km ?? null;
+}
+
+const DIA_MS = 86_400_000;
+const AVISO_PAPEL_DIAS = 30;
+
+/**
+ * El papel que hay que renovar primero. De cada tipo manda el más nuevo (una póliza ya renovada no avisa por la anterior), y el
+ * día que vence todavía sirve.
+ */
+export function papelQueUrge(papeles: Array<{ tipo: string; venceEl: Date | null }>, ahora: number): { texto: string; vencido: boolean } | null {
+  const urgen = ([['POLIZA', 'Póliza', 'vencida'], ['VERIFICACION', 'Verificación', 'vencida']] as const)
+    .flatMap(([tipo, nombre, vencida]) => {
+      const fechas = papeles.filter((p) => p.tipo === tipo && p.venceEl).map((p) => new Date(p.venceEl!).getTime());
+      if (!fechas.length) return [];
+      const vence = Math.max(...fechas);
+      return vence - ahora > AVISO_PAPEL_DIAS * DIA_MS ? [] : [{ nombre, vencida, vence }];
+    })
+    .sort((a, b) => a.vence - b.vence);
+  const uno = urgen[0];
+  if (!uno) return null;
+  const vencido = uno.vence + DIA_MS <= ahora;
+  const dia = new Date(uno.vence).toLocaleDateString('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  return { texto: vencido ? `${uno.nombre} ${uno.vencida} el ${dia}` : `${uno.nombre} vence el ${dia}`, vencido };
 }
 
 /** El préstamo que describe a la unidad hoy: el que está en uso; si ninguno, el que sale primero. */
@@ -237,6 +262,7 @@ export class VehiculosEstatusService {
             : null,
         extension: pideMas ? { hasta: iso(pideMas)!, motivo: motivoDeExtension(vivo?.approvalTrail) } : null,
         kmActual,
+        ...(gestiona ? { papel: papelQueUrge(papeles.filter((x) => x.vehicleId === v.id), ahora) } : {}),
         porKm: veCostos ? (motor.get(v.id)?.tarifa.total ?? null) : null,
       };
     });

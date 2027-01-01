@@ -1,6 +1,20 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { quienAsigno } from './prestamos-reglas';
-import { VehiculosEstatusService } from './vehiculos-estatus.service';
+import { papelQueUrge, VehiculosEstatusService } from './vehiculos-estatus.service';
+
+describe('papelQueUrge', () => {
+  const ahora = Date.parse('2027-01-10T18:00:00Z');
+  const p = (tipo: string, dia: string) => ({ tipo, venceEl: new Date(`${dia}T00:00:00Z`) });
+  it('dice el que vence primero, dentro de 30 días', () => {
+    expect(papelQueUrge([p('POLIZA', '2027-02-03'), p('VERIFICACION', '2027-01-20')], ahora)).toEqual({ texto: 'Verificación vence el 20 ene', vencido: false });
+    expect(papelQueUrge([p('POLIZA', '2027-01-08')], ahora)).toEqual({ texto: 'Póliza vencida el 8 ene', vencido: true });
+  });
+  it('el día que vence todavía sirve; una póliza renovada no avisa por la anterior', () => {
+    expect(papelQueUrge([p('POLIZA', '2027-01-10')], ahora)?.vencido).toBe(false);
+    expect(papelQueUrge([p('POLIZA', '2026-12-30'), p('POLIZA', '2027-12-30')], ahora)).toBeNull();
+    expect(papelQueUrge([], ahora)).toBeNull();
+  });
+});
 
 const ANA = { id: 5, nombre: 'Ana Ruiz', avatarUrl: null, perfil: { telefono: '222' } };
 const LEO = { id: 6, nombre: 'Leo Paz', avatarUrl: null, perfil: null };

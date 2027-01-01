@@ -148,10 +148,16 @@ internal fun PrestamosDeQuienGestiona(
                 libres?.let { (titulo, cuales) ->
                     NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar })
                 }
+                val porRenovar = PrestamosRules.papelesPorRenovar(state.filas)
                 NxFila(
                     principal = "Mantenimiento y papeles",
                     secundario = "Servicios, seguro, verificación y datos de la unidad",
                     onClick = { mantenimiento = true },
+                    extra = if (porRenovar != null) {
+                        { androidx.compose.material3.Text(porRenovar, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }
+                    } else {
+                        null
+                    },
                     separador = false,
                 )
             }

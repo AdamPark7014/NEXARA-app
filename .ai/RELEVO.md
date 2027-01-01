@@ -24,6 +24,7 @@
   - Ronda 22 (revisores nuevos): Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3. Único GRAVE: el mapa grande dejaba a la gente detrás del panel de abajo. Ahora se mide dónde cayó el centro y se recorre lo que falte.
   - Almacén: lo apartado «por entregar» sale arriba, y pedir o comprar va antes del inventario para quien no lo opera. Desempeño: sin porcentaje con menos de 5 solicitudes.
   - Vehículos: «No ha salido: 29 min tarde» en ámbar; Inicio dice «1 vehículo no ha salido» a la gestora y «Debía salir 06:40» al conductor (`me/que-sigue`, 15 min de gracia).
+  - Mantenimiento dice qué seguro o verificación vence dentro de 30 días (`vehicles/estatus` → `papel`, solo a quien lleva las unidades), en la entrada y en cada unidad. 25 pruebas del servidor.
   - Proyectos: «0 de 7 actividades · 1 por revisar» (`avance.porRevisar`, nuevo y opcional). Diseño: acceso «Ver reuniones». La gestora lee en Vehículos y Viáticos lo que ella hace.
   - Verificado: 42 pruebas de `me/que-sigue` y 31 de `proyecto-salud`; revisión estática de Swift e importaciones de Kotlin. Compilar y probar las apps: GitHub al subir. **Sin ver en pantalla.**
 - **2027-01-01 12:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 23: tableta y cifras que se contradecían.** SIN DESPLEGAR. Sin migraciones. Android e iOS.

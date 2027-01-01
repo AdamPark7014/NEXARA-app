@@ -340,6 +340,16 @@ object PrestamosRules {
     fun faltaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
         v.estado == "APARTADO" && v.atrasado != true && v.extension == null && FlotillaRules.sinRecoger(instante(v.desde), ahora)
 
+    /** «Póliza vencida el 12 ene» si es una; «2 unidades con papeles por renovar» si son más. null si todo está al día. */
+    fun papelesPorRenovar(filas: List<FilaVehiculoDto>): String? {
+        val urgen = filas.filter { !it.papel?.texto.isNullOrBlank() }
+        return when (urgen.size) {
+            0 -> null
+            1 -> "${nombreDe(urgen[0])}: ${urgen[0].papel?.texto.orEmpty().replaceFirstChar { it.lowercase() }}"
+            else -> "${urgen.size} unidades con papeles por renovar"
+        }
+    }
+
     /** «No ha salido: 29 min tarde». null si va a tiempo. */
     fun tardeDeSalida(v: FilaVehiculoDto, ahora: Instant): String? {
         if (!faltaEntregar(v, ahora)) return null

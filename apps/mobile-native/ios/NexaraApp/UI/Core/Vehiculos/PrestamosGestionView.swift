@@ -58,6 +58,7 @@ struct PrestamosDeQuienGestiona: View {
                         chevron: true,
                         onClick: { mantenimiento = true }
                     )
+                    .conAviso(Reglas.papelesPorRenovar(filas))
                 }
             }
         }

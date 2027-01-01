@@ -24,6 +24,15 @@ class PrestamosRulesTest {
         SolicitudResumenDto(id = id, estatusAprobacion = estatus, entregaEstatus = entrega, espera = espera, puedeCancelar = puede)
 
     @Test
+    fun `los papeles por renovar se dicen en la entrada de Mantenimiento`() {
+        val bien = FilaVehiculoDto(id = 1, nombre = "Versa")
+        val poliza = FilaVehiculoDto(id = 2, nombre = "Tornado", papel = mx.nexara.mobile.nativeapp.data.api.PapelPorVencerDto("Póliza vencida el 8 ene", true))
+        assertEquals(null, PrestamosRules.papelesPorRenovar(listOf(bien)))
+        assertEquals("Tornado: póliza vencida el 8 ene", PrestamosRules.papelesPorRenovar(listOf(bien, poliza)))
+        assertEquals("2 unidades con papeles por renovar", PrestamosRules.papelesPorRenovar(listOf(poliza, poliza.copy(id = 3))))
+    }
+
+    @Test
     fun `cada solicitud dice en que va y de quien espera firma`() {
         assertEquals("Espera a Lizeth", PrestamosRules.estadoDeSolicitud(s("Pendiente", espera = "Lizeth")).texto)
         assertEquals("Por aprobar", PrestamosRules.estadoDeSolicitud(s("Pendiente")).texto)

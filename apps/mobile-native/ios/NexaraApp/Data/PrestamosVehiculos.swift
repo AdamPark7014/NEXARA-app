@@ -48,6 +48,13 @@ struct FilaVehiculo: Decodable, Identifiable, Hashable {
     var revision: RevisionDeUnidad?
     var `extension`: ExtensionPedida?
     var kmActual: Double?
+    /// El seguro o la verificación por vencer; solo le llega a quien lleva las unidades.
+    var papel: PapelPorVencer?
+}
+
+struct PapelPorVencer: Decodable, Hashable {
+    var texto: String?
+    var vencido: Bool?
 }
 
 struct AccesoVehiculos: Decodable, Hashable {

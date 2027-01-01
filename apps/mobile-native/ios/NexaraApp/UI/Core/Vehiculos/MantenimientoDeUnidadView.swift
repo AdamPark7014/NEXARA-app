@@ -24,6 +24,7 @@ struct HojaMantenimiento: View {
                         chevron: true,
                         onClick: { elegida = v }
                     )
+                    .conAviso(v.papel?.texto)
                 }
             }
         }

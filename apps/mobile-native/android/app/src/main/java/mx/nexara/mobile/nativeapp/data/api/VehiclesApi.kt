@@ -164,7 +164,11 @@ data class FilaVehiculoDto(
     val revision: RevisionDeUnidadDto? = null,
     val extension: ExtensionPedidaDto? = null,
     val kmActual: Double? = null,
+    /** El seguro o la verificación por vencer; solo le llega a quien lleva las unidades. */
+    val papel: PapelPorVencerDto? = null,
 )
+
+data class PapelPorVencerDto(val texto: String? = null, val vencido: Boolean? = null)
 
 data class AccesoVehiculosDto(val gestiona: Boolean? = null, val inventario: Boolean? = null)
 

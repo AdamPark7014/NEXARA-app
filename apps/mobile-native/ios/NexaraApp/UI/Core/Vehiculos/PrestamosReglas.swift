@@ -338,6 +338,15 @@ enum PrestamosReglas {
         v.estado == "APARTADO" && v.atrasado != true && v.extension == nil && FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora)
     }
 
+    /// «Tornado: póliza vencida el 8 ene» si es una; «2 unidades con papeles por renovar» si son más. nil si todo está al día.
+    static func papelesPorRenovar(_ filas: [FilaVehiculo]) -> String? {
+        let urgen = filas.filter { !($0.papel?.texto ?? "").isEmpty }
+        guard let uno = urgen.first else { return nil }
+        if urgen.count > 1 { return "\(urgen.count) unidades con papeles por renovar" }
+        let texto = uno.papel?.texto ?? ""
+        return "\(nombre(uno)): \(texto.prefix(1).lowercased())\(texto.dropFirst())"
+    }
+
     /// «No ha salido: 29 min tarde». nil si va a tiempo.
     static func tardeDeSalida(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> String? {
         guard faltaEntregar(v, ahora: ahora), let sale = instante(v.desde) else { return nil }

@@ -68,10 +68,19 @@ internal fun HojaMantenimiento(filas: List<FilaVehiculoDto>, onCambio: (String) 
     NxSheet(onDismiss = onCerrar, titulo = "Mantenimiento y papeles", subtitulo = "Elige la unidad", abrirCompleta = true) {
         NxGrupo {
             filas.forEachIndexed { i, v ->
+                val papel = v.papel?.texto?.ifBlank { null }
                 NxFila(
                     principal = v.nombre?.trim()?.ifEmpty { null } ?: "Vehículo",
                     secundario = v.placas?.trim()?.ifEmpty { null } ?: "Sin placas",
                     onClick = { elegida = v.id },
+                    extra = if (papel != null) {
+                        {
+                            val colores = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors
+                            androidx.compose.material3.Text(papel, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = if (v.papel?.vencido == true) colores.dangerText else colores.warningText)
+                        }
+                    } else {
+                        null
+                    },
                     separador = i < filas.lastIndex,
                 )
             }
