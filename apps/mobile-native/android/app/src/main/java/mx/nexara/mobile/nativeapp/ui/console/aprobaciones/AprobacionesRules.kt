@@ -407,7 +407,7 @@ object AprobacionesRules {
                 tituloServidor.takeIf { !conFolio && it != null },
                 dto.resumen?.detalle?.trim()?.takeIf { it.isNotEmpty() }?.let(::detalleLegible),
             ).joinToString(" · ").ifBlank { null },
-            cubresA = cubresA(dto.delegadoDe),
+            cubresA = cubresA(dto.delegadoDe, ahora.atZone(java.time.ZoneId.of("America/Mexico_City")).toLocalDate()),
             cubresANombre = dto.delegadoDe?.nombre?.trim()?.takeIf { it.isNotEmpty() },
             otraMoneda = moneda,
             folio = instancia?.entityId?.let { "Folio $it" },

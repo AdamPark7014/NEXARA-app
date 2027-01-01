@@ -134,7 +134,7 @@ class FlotillaYPermisoTest {
     fun `el proximo servicio dice cuanto falta`() {
         assertEquals("En 7,540 km", FlotillaRules.textoServicio(ProximoServicioDto(faltanKm = 7540.0)))
         assertEquals("Vencido por 320 km", FlotillaRules.textoServicio(ProximoServicioDto(faltanKm = -320.0, estado = "VENCIDO")))
-        assertEquals("Venció 3 nov", FlotillaRules.textoServicio(ProximoServicioDto(fecha = "2026-11-03", estado = "VENCIDO")))
+        assertEquals("Venció 3 nov", FlotillaRules.textoServicio(ProximoServicioDto(fecha = "2026-11-03", estado = "VENCIDO"), hoy))
         assertEquals("Sin programa", FlotillaRules.textoServicio(null))
     }
 

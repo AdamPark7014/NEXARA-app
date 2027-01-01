@@ -181,13 +181,13 @@ object FlotillaRules {
     }
 
     /** «En 7,540 km», «Vencido por 320 km» o la fecha, si solo va por tiempo. */
-    fun textoServicio(p: ProximoServicioDto?): String {
+    fun textoServicio(p: ProximoServicioDto?, hoy: LocalDate = NxFormat.hoyMexico()): String {
         if (p == null) return "Sin programa"
         val faltan = p.faltanKm
         if (faltan != null) {
             return if (faltan < 0) "Vencido por ${km(-faltan)}" else "En ${km(faltan)}"
         }
-        if (p.fecha != null) return "${if (p.estado == "VENCIDO") "Venció" else "El"} ${fechaCorta(p.fecha)}"
+        if (p.fecha != null) return "${if (p.estado == "VENCIDO") "Venció" else "El"} ${fechaCorta(p.fecha, hoy)}"
         return "Sin programa"
     }
 
