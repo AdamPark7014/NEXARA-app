@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-01 13:53 UTC · claude-code · hilo «Cotizaciones por sección» · Quinta ronda de diseño: 9.3 de 10.** SIN DESPLEGAR. Sin migraciones. Solo web.
+  - Sin bloqueos. Un grave (botones de 40 a 44 px en el encabezado) y dos menores (título de 30 a 38 px): los tres vienen de la maqueta aprobada el 24-12. **No es 10: falta que Adam acepte esa excepción.**
+  - El título de la ficha en teléfono acostado ya mide igual que en las demás páginas.
+  - Informe: `C:\dev\datos\capataz\nexara-cotizaciones\2027-01-01_0729`. Pruebas: 598 de cotizaciones, proyectos, ventas, comercial y costos.
+  - Pendiente: ver la hoja de cotización en tableta Android y iPad; publicar, con el sí de Adam; después, pasar a Proyectos las 11 de David (ya autorizado).
 - **2027-01-01 13:25 UTC · claude-code · hilo «Cotizaciones por sección» · Tercera y cuarta ronda de diseño: 6.3 y 8.8 de 10.** SIN DESPLEGAR. Sin migraciones. Solo web.
   - Cotizaciones: en tableta, Reportes, Archivo e Importar van en «Más opciones» (al llegar «Reportes» el encabezado brincaba); un solo botón principal por pantalla (el del detalle al lado es secundario); «Agrupar por: Sección».
   - Proyectos: en el teléfono, estado, responsable y cliente van en «Filtros» y lo demás en «Más opciones»; en escritorio las columnas quedan alineadas entre clientes.
