@@ -390,6 +390,12 @@
   text-wrap: balance;
 }
 
+/* El título va sobre foto oscura: sin esto, al pasar el cursor o tocar tomaba el azul general de los enlaces y no se leía. */
+.notaTexto h3 a,
+.estelarTexto h2 a {
+  color: inherit;
+}
+
 /* El enlace del título cubre toda la tarjeta. */
 .notaTexto h3 a::after {
   content: "";
