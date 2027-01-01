@@ -29,6 +29,13 @@
   - Verificado: 85 pruebas del servidor de lo cambiado, tipos de la API en 0 y revisión estática de Swift. Android e iOS compilan y se prueban en GitHub al subir.
   - Web: falta que Supervisión diga «Plan del día» (lo lleva el hilo del panel).
   - Esperan a Adam: PUE o PPD por omisión, Tere en nómina, sueldo de Lizeth, operaciones «Delegar», Daniela convocando reuniones.
+- **2027-01-01 12:10 UTC · claude-code · panel: Recursos Humanos y proyecto después del capataz.** SIN DESPLEGAR. Sin migraciones. Web y textos de la API.
+  - Calificación en once tamaños, claro y oscuro: 0 → 5.7 → 6.9 de 10, sin bloqueos. Sucursales 9.8 y ticket nuevo 10. Informe: `C:\dev\datos\capataz\nexara-erp\2027-01-01_0534`. **No es 10: no se despliega sin que Adam lo decida.**
+  - Lo que baja la nota y viene de las maquetas aprobadas (24 y 30-12): título grande, botones de 44 px en el encabezado, renglón chico en mayúsculas. También quedan: seis tamaños de letra en ficha e indicadores, filas de tabla de 53 px y espaciado de la ficha.
+  - Corregido tras dos revisores a ojo: «Ingenieros» en Indicadores contaba a dirección y ventas (ahora «Actividades por responsable» y el porcentaje es cerradas entre asignadas); sin datos ya no sale en verde; incidencias de meses anteriores con su propio título; la pestaña abierta siempre se ve; foto junto al nombre; fechas «4 mar 2024»; las celebraciones solo salen donde empieza el día.
+  - Supervisión dice «Plan del día» en la web y en los avisos; `lo-que-hizo.ts` cuenta el título nuevo y el de antes.
+  - Pendiente: el botón de Nexi tapa el final de algunos renglones; «Mi seguridad» dentro de Usuarios; el encabezado del proyecto se repite en cada pestaña.
+  - Web: hecho. API: textos. Android e iOS: muestran el aviso como llega.
 - **2027-01-01 09:11 UTC · claude-code · hilo «Cotizaciones por sección» · Correcciones de la primera revisión de diseño de Cotizaciones (0/10).** SIN DESPLEGAR. Sin migraciones. Solo web.
   - Una sola escala de letra (tokens; en el teléfono suben solos), botones de 44 px con el dedo, menús también; avisos y filtros llegan junto con la lista para que no brinque; en el teléfono «Más» junta Reportes, Archivo e Importar.
   - Detalle al lado: las partidas son lista (concepto, cantidad × precio, importe), ya no tabla. Ficha en tableta: la tabla llena su tarjeta. Historial: «Agregar» ya no compite con el botón principal (compartido por todas las fichas).

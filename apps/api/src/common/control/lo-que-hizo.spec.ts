@@ -23,8 +23,8 @@ describe('«¿Qué hizo sola?»', () => {
   });
 
   it('los recordatorios de plan y de cierre van juntos y solo nombran lo que hubo', () => {
-    expect(una({ recordatoriosPlan: 2 }).titulo).toBe('Recordó 2 planes de mañana');
-    expect(una({ recordatoriosPlan: 2, recordatoriosCierre: 1 }).titulo).toBe('Recordó 2 planes de mañana y 1 cierre del día');
+    expect(una({ recordatoriosPlan: 2 }).titulo).toBe('Recordó 2 planes del día');
+    expect(una({ recordatoriosPlan: 2, recordatoriosCierre: 1 }).titulo).toBe('Recordó 2 planes del día y 1 cierre del día');
   });
 
   it('dice cuántas evidencias traían una foto con problema', () => {
