@@ -92,7 +92,7 @@ function Rejilla({ entradas }: { entradas: Entrada[] }) {
       {entradas.map((e, n) => (
         <li key={e.clave} className={x.nota} data-aparecer data-luz="" data-inclina="4" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...e.imagen("(max-width: 734px) 140vw, (max-width: 900px) 100vw, 1200px")} alt="" loading="lazy" decoding="async" />
+          <img {...e.imagen("(max-width: 734px) 170vw, (max-width: 900px) 100vw, 1200px")} alt="" loading="lazy" decoding="async" />
           <div className={x.notaTexto}>
             <p className={x.notaEtiqueta}>{e.etiqueta}</p>
             <h3>
@@ -173,9 +173,9 @@ export default async function BlogPage() {
         </div>
       </section>
 
-      <TrabajoReal fotos={evidenciaDeVarias(["redes", "cctv", "computo"])} alterno={!(hayNotas && notas.length > 1)} />
+      <TrabajoReal fotos={evidenciaDeVarias(["redes", "cctv", "computo"])} alterno={hayNotas && notas.length > 1} />
 
-      <section className={s.seccion} aria-labelledby="servicios-blog-titulo">
+      <section className={`${s.seccion} ${hayNotas && notas.length > 1 ? "" : s.seccionAlt}`} aria-labelledby="servicios-blog-titulo">
         <div className={s.contenedor}>
           <div data-aparecer>
             <p className={s.antetitulo}>Servicios</p>

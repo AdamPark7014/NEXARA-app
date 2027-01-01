@@ -41,8 +41,8 @@ const PREGUNTAS: Pregunta[] = [
     r: "Sí. Damos mantenimiento preventivo y correctivo a instalaciones existentes y te decimos qué conviene conservar y qué reemplazar.",
   },
   {
-    p: "¿Puedo visitar sus oficinas?",
-    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en nuestras dos sedes: Santiago Momoxpan, San Pedro Cholula, Puebla; y Plaza Polanco, Miguel Hidalgo, Ciudad de México.",
+    p: "¿Cuánto cuesta un proyecto?",
+    r: "Depende del sitio y del alcance. Después del diagnóstico te damos una propuesta por fases, con el precio de cada una por escrito.",
   },
   {
     p: "¿Atienden emergencias de soporte?",
@@ -173,17 +173,15 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
 
       <section id="ubicacion" className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-labelledby="ubicacion-titulo">
         <FondoNoche hilo="ninguno" />
-        <div className={`${s.contenedor} ${p.dos}`}>
+        <div className={s.contenedor}>
           <div data-aparecer>
             <p className={s.antetitulo}>Base de operación</p>
             <h2 id="ubicacion-titulo" className={s.titulo}>
               Puebla y <span className={s.tenue}>Ciudad de México.</span>
             </h2>
-            <p className={s.lead}>
-              {cdmx
-                ? "Dos sedes con el mismo teléfono y horario. Proyectos en todo el país."
-                : "Operamos desde Santiago Momoxpan, San Pedro Cholula, y atendemos proyectos en la Ciudad de México y el resto del país."}
-            </p>
+          </div>
+          <div className={`${p.dos} ${x.sedes}`}>
+          <div data-aparecer>
             <dl className={s.datos}>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>{cdmx ? "Puebla" : "Dirección"}</dt>
@@ -204,14 +202,8 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                 </div>
               ) : null}
               <div className={s.dato}>
-                <dt className={s.datoEtiqueta}>Teléfono</dt>
-                <dd className={s.datoValor}>
-                  <a href="tel:+522226960350" className={s.enlace}>+52 222 696 0350</a>
-                </dd>
-              </div>
-              <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Horario</dt>
-                <dd className={s.datoValor}>Lunes a viernes, de 9:00 a 18:00. Visitas con cita.</dd>
+                <dd className={s.datoValor}>Lunes a viernes, 9:00 a 18:00, con cita.</dd>
               </div>
             </dl>
             <div className={s.acciones}>
@@ -234,6 +226,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
               Mapa: <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>, datos de{" "}
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
             </p>
+          </div>
           </div>
         </div>
       </section>

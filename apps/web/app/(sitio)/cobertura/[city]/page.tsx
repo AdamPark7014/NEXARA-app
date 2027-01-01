@@ -9,6 +9,7 @@ import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import { recortarDescripcion } from "@/lib/seo/textos";
 import PublicIcon from "@/app/components/PublicIcon";
+import { lugar } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
@@ -91,14 +92,14 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
   const faqs = [
     {
       q: `¿Instalan CCTV y redes en ${city.name}?`,
-      a: `Sí. NEXARA atiende ${city.name} (${city.region}) con un modelo ${modo.faq}. Levantamos el sitio, instalamos y dejamos la operación documentada.`,
+      a: `Sí. En ${lugar(city)} trabajamos ${modo.faq}. Levantamos el sitio, instalamos y dejamos la operación documentada.`,
     },
     {
       q: `¿Cuánto tarda una cotización en ${city.name}?`,
       a: `En horario laboral te damos una primera respuesta rápida. Para proyectos en sitio armamos el diagnóstico y un rango de inversión con alcance cerrado, sin sorpresas.`,
     },
     {
-      q: `¿Sirve para varias sucursales en ${city.region}?`,
+      q: `¿Atienden varias sucursales en ${city.region}?`,
       a: `Sí. Sobre todo en retail y empresas con varias sedes: el mismo estándar de CCTV, Wi‑Fi y soporte en cada ubicación, con evidencia y acceso centralizado cuando aplica.`,
     },
   ];
@@ -263,7 +264,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               </li>
             ))}
           </ul>
-          <nav className={i.fichas} aria-label="Otras ciudades con cobertura" data-aparecer>
+          <nav className={i.fichas} data-scroll-x="" aria-label="Otras ciudades con cobertura" data-aparecer>
             {GEO_CITIES.map((c) => (
               <Link
                 key={c.slug}
@@ -319,7 +320,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               Preguntas <span className={s.tenue}>de {city.name}.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-            <FotoLateral nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" posicion="center 30%" />
+            <FotoLateral nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" posicion="center 30%" telefono />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />

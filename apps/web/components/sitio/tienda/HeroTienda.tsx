@@ -87,6 +87,10 @@ export default function HeroTienda({ titulo, texto, whatsapp }: Props) {
                 </a>
               </div>
             </div>
+            {/* Teléfono acostado: ahí no corre la película, así que se ve su cuadro del emblema armado. Con `lazy` y oculta
+                en lo demás, ningún otro aparato la descarga. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={t.emblemaFoto} src="/portada/emblema-fijo.webp" width={1600} height={900} alt="" loading="lazy" decoding="async" />
             <div className={t.emblemaPlano}>
               <Emblema uid="tienda" />
             </div>

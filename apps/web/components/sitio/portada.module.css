@@ -521,7 +521,7 @@ section.seccionCifras {
   isolation: isolate;
   overflow: clip;
   background: var(--bg);
-  padding-block: clamp(56px, 7vw, 104px);
+  padding-block: clamp(44px, 7vw, 104px);
 }
 
 @media (max-width: 734px) {

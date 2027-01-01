@@ -9,7 +9,6 @@ export type Obra = {
   titulo: string;
   lugar: string;
   texto: string;
-  servicios: string[];
   actividades: number;
   fotos: number;
   periodo: string;
@@ -22,11 +21,10 @@ export const OBRAS: Obra[] = [
     titulo: "Cableado y canalización de una biblioteca",
     lugar: "Tlaxcala",
     texto:
-      "Todo el edificio, con su site, postes y cámaras exteriores.",
-    servicios: ["Cableado", "Canalización", "CCTV"],
+      "Todo el edificio, con postes y cámaras exteriores.",
     actividades: 102,
     fotos: 733,
-    periodo: "octubre a diciembre de 2026",
+    periodo: "Oct a dic 2026",
     fotosObra: [
       { nombre: "obra-tlaxcala-1", w: 960, h: 1280, alt: "Charola tipo malla con cable UTP azul peinado sobre el plafón" },
       { nombre: "obra-tlaxcala-4", w: 1280, h: 960, alt: "Red de charolas y tubería conduit en la losa antes del plafón" },
@@ -39,11 +37,10 @@ export const OBRAS: Obra[] = [
     id: "cuautitlan",
     titulo: "Videovigilancia de una bodega",
     lugar: "Cuautitlán, Estado de México",
-    texto: "Cámaras en la nave y el exterior, con su grabador en la caseta.",
-    servicios: ["CCTV", "Canalización"],
+    texto: "Cámaras en la nave, el exterior y la caseta.",
     actividades: 18,
     fotos: 95,
-    periodo: "noviembre de 2026",
+    periodo: "Noviembre de 2026",
     fotosObra: [
       { nombre: "obra-cuautitlan-1", w: 1280, h: 960, alt: "Gabinete de pared con el grabador de video instalado en la caseta" },
       { nombre: "obra-cuautitlan-2", w: 720, h: 1280, alt: "Cámara domo montada en una esquina con su tubería conduit" },
@@ -56,11 +53,10 @@ export const OBRAS: Obra[] = [
     id: "cdmx-site",
     titulo: "Migración de un site",
     lugar: "Ciudad de México",
-    texto: "Rack nuevo y parcheo etiquetado, sin dejar a la oficina sin red.",
-    servicios: ["Infraestructura", "Redes"],
+    texto: "Rack nuevo y parcheo etiquetado, sin cortar la red.",
     actividades: 12,
     fotos: 76,
-    periodo: "octubre y noviembre de 2026",
+    periodo: "Oct y nov 2026",
     fotosObra: [
       { nombre: "obra-cdmx-site-1", w: 720, h: 1280, alt: "Rack con haces de cable UTP peinados y amarrados" },
       { nombre: "obra-cdmx-site-3", w: 1280, h: 590, alt: "Cable bajando por canalización hacia el rack" },

@@ -48,7 +48,7 @@ const PROBLEMAS: Problema[] = [
   {
     titulo: "Racks y cableado sin estándar",
     texto: "Nadie sabe qué va a dónde.",
-    solucion: "Cableado certificado, etiquetado y una memoria técnica.",
+    solucion: "Cableado certificado y etiquetado.",
     imagen: "escena-falla-rack",
   },
   {
@@ -87,8 +87,8 @@ const ENTREGABLES: { foto: string; pos?: string; titulo: string; texto: string }
   { foto: "obra-tlaxcala-1", titulo: "Evidencia fotográfica", texto: "El antes y el después de cada punto." },
   { foto: "rack-nexara-led", pos: "center 30%", titulo: "Configuraciones respaldadas", texto: "Copias listas para restaurar." },
   { foto: "obra-cuautitlan-1", titulo: "Pruebas documentadas", texto: "Cableado certificado y grabación verificada." },
-  { foto: "tecnicos-mantenimiento-pc-colaboracion", pos: "center 70%", titulo: "Capacitación", texto: "Tu equipo opera lo básico sin depender de nadie." },
-  { foto: "descarga-equipo-camioneta-nexara", titulo: "Garantía y RMA", texto: "El trámite de reemplazo corre por nuestra cuenta." },
+  { foto: "tecnicos-mantenimiento-pc-colaboracion", pos: "center 70%", titulo: "Capacitación", texto: "Tu equipo opera lo básico por su cuenta." },
+  { foto: "descarga-equipo-camioneta-nexara", titulo: "Garantía y RMA", texto: "Nosotros tramitamos el reemplazo." },
 ];
 
 /** Dos formas de trabajar con NEXARA. */
@@ -147,7 +147,7 @@ const SERVICIOS: Servicio[] = [
     render: "render-redes",
     arte: (
       <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
-        <i /> Switch central en línea
+        <i /> Punto de acceso en línea
       </span>
     ),
     solucion: "redes-y-conectividad",
@@ -178,7 +178,7 @@ const SERVICIOS: Servicio[] = [
     nav: "Soporte TI",
     titulo: "Soporte y gestión TI",
     texto:
-      "Con un tiempo comprometido.",
+      "Tiempos comprometidos.",
     puntos: [
       "Mesa de ayuda con SLA",
       "Atención remota y en sitio",
@@ -320,7 +320,6 @@ export default function PropuestaServicios() {
                   </Link>
                 </p>
                 <p className={ip.porIndustria}>
-                  Para{" "}
                   {INDUSTRIAS_SOLUCION.map((ind, n) => (
                     <span key={ind.slug}>
                       {n ? " · " : ""}
@@ -340,21 +339,24 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Simulador de cobertura */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="simulador-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Pruébalo</p>
-              <h2 id="simulador-titulo" className={s.titulo}>
-                Diseña la cobertura <span className={s.tenue}>de una tienda.</span>
-              </h2>
+      {/* En el teléfono no se pinta: mover cámaras con el dedo sobre un plano chico no ayuda a decidir. */}
+      <div className={s.sinTelefono}>
+        {/* Simulador de cobertura */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="simulador-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Pruébalo</p>
+                <h2 id="simulador-titulo" className={s.titulo}>
+                  Diseña la cobertura <span className={s.tenue}>de una tienda.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>Mueve y gira las cámaras: primero las zonas de riesgo, después cuántas.</p>
             </div>
-            <p className={s.lead}>Mueve y gira las cámaras: primero las zonas de riesgo, después cuántas.</p>
+            <SimuladorCobertura />
           </div>
-          <SimuladorCobertura />
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Lo que se entrega */}
       <section className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-labelledby="entregas-titulo">
@@ -368,7 +370,6 @@ export default function PropuestaServicios() {
               </h2>
             </div>
             <p className={s.lead}>
-              Seis entregables por escrito.{" "}
               <Link href="/blog/que-debe-incluir-memoria-tecnica" className={s.enlace}>
                 Qué debe traer una memoria técnica
                 <Flecha />
@@ -390,21 +391,23 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Método */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="metodo-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Método</p>
-              <h2 id="metodo-titulo" className={s.titulo}>
-                Del diagnóstico <span className={s.tenue}>a la operación.</span>
-              </h2>
+      {/* En el teléfono no se pinta: «Qué sigue» de Contacto cuenta lo mismo. */}
+      <div className={s.sinTelefono}>
+        {/* Método */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="metodo-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Método</p>
+                <h2 id="metodo-titulo" className={s.titulo}>
+                  Del diagnóstico <span className={s.tenue}>a la operación.</span>
+                </h2>
+              </div>
             </div>
-            <p className={s.lead}>Evidencia, no promesas.</p>
+            <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
           </div>
-          <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Cómo se contrata */}
       <section className={s.seccion} aria-labelledby="modalidades-titulo">
@@ -444,7 +447,6 @@ export default function PropuestaServicios() {
             <h2 id="industrias-servicios" className={s.titulo}>
               El mismo estándar, <span className={s.tenue}>en tu industria.</span>
             </h2>
-            <p className={s.lead}>Con el riesgo típico de cada una resuelto.</p>
           </header>
           <TarjetasRuta
             ir="Ver la industria"
@@ -458,34 +460,37 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      {/* Guías del blog */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="guias-servicios">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>Guías</p>
-              <h2 id="guias-servicios" className={s.titulo}>
-                Antes de cotizar, <span className={s.tenue}>lo que conviene saber.</span>
-              </h2>
+      {/* En el teléfono no se pinta: viven en el Blog. */}
+      <div className={s.sinTelefono}>
+        {/* Guías del blog */}
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="guias-servicios">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>Guías</p>
+                <h2 id="guias-servicios" className={s.titulo}>
+                  Antes de cotizar, <span className={s.tenue}>lo que conviene saber.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>
+                <Link href="/blog" className={s.enlace}>
+                  Todas las guías
+                  <Flecha />
+                </Link>
+              </p>
             </div>
-            <p className={s.lead}>
-              <Link href="/blog" className={s.enlace}>
-                Todas las guías
-                <Flecha />
-              </Link>
-            </p>
+            <TarjetasRuta
+              ir="Leer la guía"
+              rutas={GUIAS.filter((g) => g.slug !== "que-debe-incluir-memoria-tecnica").map((g) => ({
+                href: `/blog/${g.slug}`,
+                etiqueta: `${g.tema} · ${g.lectura} min`,
+                titulo: g.titulo,
+                imagen: g.foto,
+              }))}
+            />
           </div>
-          <TarjetasRuta
-            ir="Leer la guía"
-            rutas={GUIAS.filter((g) => g.slug !== "que-debe-incluir-memoria-tecnica").map((g) => ({
-              href: `/blog/${g.slug}`,
-              etiqueta: `${g.tema} · ${g.lectura} min`,
-              titulo: g.titulo,
-              imagen: g.foto,
-            }))}
-          />
-        </div>
-      </section>
+        </section>
+      </div>
 
       <Cierre
         imagen="rack-nexara-led"

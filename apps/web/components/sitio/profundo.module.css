@@ -390,6 +390,12 @@
   text-wrap: balance;
 }
 
+/* El título va sobre foto oscura: sin esto, al pasar el cursor o tocar tomaba el azul general de los enlaces y no se leía. */
+.notaTexto h3 a,
+.estelarTexto h2 a {
+  color: inherit;
+}
+
 /* El enlace del título cubre toda la tarjeta. */
 .notaTexto h3 a::after {
   content: "";
@@ -724,6 +730,23 @@
   grid-column: 1 / -1;
 }
 
+/* Tan ancha, la foto va a la derecha y a su tamaño; el texto, a la izquierda sobre la noche. */
+@media (min-width: 901px) {
+  .nota:nth-child(5n + 3):last-child img {
+    left: auto;
+    right: 0;
+    width: 62%;
+  }
+
+  .nota:nth-child(5n + 3):last-child::before {
+    background: linear-gradient(90deg, #0b1220 38%, rgb(11 18 32 / 0.55) 56%, transparent 78%);
+  }
+
+  .nota:nth-child(5n + 3):last-child .notaTexto {
+    max-width: 48%;
+  }
+}
+
 .lectura {
   padding-bottom: clamp(48px, 6vw, 88px);
 }
@@ -815,4 +838,58 @@
   padding-block: 4px;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Contacto: el título arriba, a todo lo ancho; debajo, los datos y el mapa parejos. */
+.sedes {
+  align-items: start;
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+
+.sedes dl {
+  margin-top: 0;
+}
+
+/* En el teléfono Contacto va a lo que se viene: escribir, llamar o llegar. */
+@media (max-width: 734px) {
+  .fotoCanales {
+    display: none;
+  }
+}
+
+/* Teléfono: las opciones del explorador son una tira que se desliza, arriba de la foto que cambian. */
+@media (max-width: 734px) {
+  .explorador {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .explorador .lista {
+    order: 0;
+    display: flex;
+    align-content: normal;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .explorador .lista li {
+    flex: none;
+  }
+  .explorador .lista button {
+    gap: 12px;
+    white-space: nowrap;
+    background-color: #0d1624;
+  }
+  /* El icono solo en la elegida: así se asoma el nombre de la que sigue. */
+  .explorador .lista button[aria-pressed="false"] .listaIcono {
+    display: none;
+  }
+  .explorador .lista button[aria-pressed="false"] {
+    padding-inline: 16px;
+  }
+  .explorador .lista button > svg {
+    display: none;
+  }
 }

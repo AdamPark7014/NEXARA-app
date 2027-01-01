@@ -7,6 +7,10 @@
  * al centro) y `pelicula-datos.json` dice a qué punto del recorrido corresponde cada uno y dónde cae en él cada
  * rótulo. Los dos salen del mismo guion de cámara, así que un rótulo siempre señala su equipo.
  *
+ * Mientras la persona baja se ven esos cuadros, ligeros. Cuando se detiene, el cuadro que mira se cambia por su versión
+ * fina (`<h|v>f/NNN.webp`, más grande y sin compresión visible): en movimiento el ojo no nota la diferencia, quieto sí.
+ * Solo se baja el cuadro en el que la persona se quedó, así que la nitidez no le cuesta datos a quien pasa de largo.
+ *
  * Cumple el mismo contrato que la escena anterior (`Montaje` y `Escena`), así que `Lienzo.tsx` no distingue una de otra.
  */
 import type { Escena, Montaje } from "./contrato";
@@ -32,11 +36,15 @@ import {
   type Rotulo,
 } from "./guion";
 import { borrarRastro } from "./rastro";
-import { cuadroDe, entreCuadros, ordenDeCarga, type Rollo } from "./rollo";
+import { cuadroDe, entreCuadros, ordenDeCarga, rutaDeCuadro, tocaFino, type Rollo } from "./rollo";
 import datos from "./pelicula-datos.json";
 
 type Formato = "h" | "v";
 const ROLLOS = datos.rollos as unknown as Record<Formato, Rollo>;
+/** Carpeta de los cuadros finos de cada formato, si la filmación los trae. */
+const FINOS = ((datos as { finos?: Partial<Record<Formato, string>> }).finos ?? {}) as Partial<Record<Formato, string>>;
+/** Lo que tarda el cuadro fino en aparecer sobre el de base, en segundos. */
+const FUNDIDO_FINO = 0.35;
 /** Dónde queda el sujeto dentro del cuadro (0 a 1, de izquierda a derecha). */
 const SUJETO: Record<Formato, number> = { h: 0.67, v: 0.5 };
 /** Lo que dura la entrada, en segundos. */
@@ -71,13 +79,14 @@ export function crearEscena(m: Montaje): Escena {
     for (const b of mano.values()) b.close();
     mano = new Map();
     pidiendo = new Set();
+    soltarFino();
     const lista: (Blob | undefined)[] = (crudos = new Array(rollo.s.length));
     const cola = ordenDeCarga(rollo, enEntrada());
-    const base = `/portada/${datos.version}/${formato}/`;
+    const carpeta = formato;
     const obrero = async () => {
       for (let i = cola.shift(); i !== undefined && !señal.aborted; i = cola.shift()) {
         try {
-          const r = await fetch(`${base}${String(i).padStart(3, "0")}.webp`, { signal: señal });
+          const r = await fetch(rutaDeCuadro(datos.version, carpeta, i), { signal: señal });
           if (!r.ok) throw new Error(String(r.status));
           lista[i] = await r.blob();
           fallas = 0;
@@ -119,6 +128,46 @@ export function crearEscena(m: Montaje): Escena {
       if (hay(i + d)) return i + d;
     }
     return -1;
+  }
+
+  // ── Cuadro fino: al detenerse la persona, el cuadro que mira se cambia por su versión grande y nítida ─────────
+  let fino: { i: number; img: ImageBitmap } | undefined;
+  let finoPedido = -1;
+  let finoCorte = new AbortController();
+  let finoOp = 0;
+  let quieto = 0;
+  let cuadroVisto = -1;
+  /** Con la red lenta o en ahorro de datos no se pide: el cuadro de base ya cuenta la historia. */
+  function redJusta() {
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    return !!c && (c.saveData === true || /2g|3g/.test(c.effectiveType ?? ""));
+  }
+  function soltarFino() {
+    finoCorte.abort();
+    fino?.img.close();
+    fino = undefined;
+    finoPedido = -1;
+    finoOp = 0;
+  }
+  function pedirFino(i: number): Promise<void> {
+    finoCorte.abort();
+    // Queda como pedido aunque no se pida (sin cuadros finos, o con la red justa): así no se pregunta en cada cuadro.
+    finoPedido = i;
+    const carpeta = FINOS[formato];
+    if (!carpeta || redJusta()) return Promise.resolve();
+    const corte = (finoCorte = new AbortController());
+    return fetch(rutaDeCuadro(datos.version, carpeta, i), { signal: corte.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => createImageBitmap(blob))
+      .then((img) => {
+        if (muerta || corte.signal.aborted || finoPedido !== i) return img.close();
+        fino?.img.close();
+        fino = { i, img };
+        finoOp = 0;
+      })
+      .catch(() => {
+        // Sin cuadro fino se queda el de base: no es una falla de la portada.
+      });
   }
 
   // ── Encuadre ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -186,8 +235,10 @@ export function crearEscena(m: Montaje): Escena {
     // Apilado, el cuadro llena el ancho y llega hasta arriba; lo de abajo lo tapan las tarjetas.
     const e = (apilado ? Math.max(W / iw, (cy * 2) / ih) : Math.max(W / iw, H / ih)) * (AIRE + vida);
     const [w, h] = [iw * e, ih * e];
-    const x = apilado ? cx - w / 2 : limitar(cx - w * SUJETO.h, W - w, W * 0.16);
-    return { x: x + raton.sx * W * -0.006, y: (apilado ? cy - h / 2 : limitar(cy - h / 2, H - h, 0)) + raton.sy * H * -0.006, w, h };
+    // El corrimiento del ratón entra antes de los topes: después de ellos dejaba al descubierto una orilla del lienzo.
+    const x = cx - w * (apilado ? 0.5 : SUJETO.h) + raton.sx * W * -0.006;
+    const y = cy - h / 2 + raton.sy * H * -0.006;
+    return { x: limitar(x, W - w, apilado ? 0 : W * 0.16), y: apilado ? Math.min(0, y) : limitar(y, H - h, 0), w, h };
   }
   function enPantalla(id: Rotulo, s: number, p: Plan): [number, number, boolean] {
     const [x, y, z] = entreCuadros(rollo, id, s);
@@ -288,6 +339,14 @@ export function crearEscena(m: Montaje): Escena {
       if (bajado >= 0) void descifrar(bajado);
     }
     const img = mano.get(listo);
+    // Quieta en el cuadro exacto que pidió: cuenta el tiempo para traer su versión fina. Al moverse, se suelta.
+    if (listo === cuadroPedido && listo === cuadroVisto && sSuave === sObj) quieto += dt;
+    else {
+      quieto = 0;
+      if (listo !== cuadroVisto && (fino || finoPedido >= 0)) soltarFino();
+      cuadroVisto = listo;
+    }
+    if (img && tocaFino(quieto, listo, finoPedido, fino?.i ?? -1)) void pedirFino(listo);
     if (img) {
       g.setTransform(razon, 0, 0, razon, 0, 0);
       g.imageSmoothingQuality = "high";
@@ -295,13 +354,25 @@ export function crearEscena(m: Montaje): Escena {
         g.fillStyle = FONDO;
         g.fillRect(0, p.y + p.h - 1, W, H - p.y - p.h + 1);
       }
-      g.drawImage(img, p.x, p.y, p.w, p.h);
-      if (p.x > 0) {
-        // El sujeto se recorrió a la derecha para dejarle lugar al texto: la orilla se continúa con su espejo.
-        g.save();
-        g.scale(-1, 1);
-        g.drawImage(img, -p.x, p.y, p.w, p.h);
-        g.restore();
+      const poner = (b: ImageBitmap) => {
+        g.drawImage(b, p.x, p.y, p.w, p.h);
+        if (p.x > 0) {
+          // El sujeto se recorrió a la derecha para dejarle lugar al texto: la orilla se continúa con su espejo.
+          g.save();
+          g.scale(-1, 1);
+          g.drawImage(b, -p.x, p.y, p.w, p.h);
+          g.restore();
+        }
+      };
+      // El fino entra fundido sobre el de base: se siente como un enfoque, no como un cambio de imagen. Ya entero,
+      // el de base no se pinta: son dos imágenes grandes menos por cuadro.
+      const nitido = fino && fino.i === listo ? fino.img : undefined;
+      if (nitido) finoOp = Math.min(1, finoOp + dt / FUNDIDO_FINO);
+      if (!nitido || finoOp < 1) poner(img);
+      if (nitido) {
+        g.globalAlpha = suave(0, 1, finoOp);
+        poner(nitido);
+        g.globalAlpha = 1;
       }
       if (apilado) {
         const pie = Math.min(H, p.y + p.h);
@@ -391,6 +462,7 @@ export function crearEscena(m: Montaje): Escena {
     vista.disconnect();
     for (const b of mano.values()) b.close();
     mano.clear();
+    soltarFino();
     borrarRastro(m);
   }
 
@@ -455,8 +527,13 @@ export function crearEscena(m: Montaje): Escena {
         if (!mano.has(i)) await new Promise((r) => setTimeout(r, 50));
       }
       if (muerta) return;
+      // Las capturas enseñan lo que ve quien se detiene: con el cuadro fino ya puesto.
+      cuadroVisto = i;
+      if (fino?.i !== i) await pedirFino(i);
+      if (muerta) return;
+      finoOp = 1;
       alDocumento();
-      pintar(0.016);
+      pintar(0);
     },
     datos: () => ({ paso: sSuave, t: reloj.t, llamadas: 1, triangulos: 0, apilado, razon }),
   };

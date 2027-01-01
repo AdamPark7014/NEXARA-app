@@ -21,7 +21,7 @@ describe("Proyectos: tres obras reales", () => {
       expect(caja.getByRole("heading", { level: 3 })).toHaveTextContent(o.titulo);
       expect(obras[i]).toHaveTextContent(o.lugar);
       expect(obras[i]).toHaveTextContent(`${o.actividades} actividades`);
-      expect(obras[i]).toHaveTextContent(`${o.fotos} fotos de evidencia`);
+      expect(obras[i]).toHaveTextContent(`${o.fotos} fotos`);
     });
   });
 

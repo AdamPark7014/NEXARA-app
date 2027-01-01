@@ -38,7 +38,7 @@ export default function Rutas({ rutas, ir = "Ver detalle", columnas = 3, nivel =
             {r.imagen ? (
               <span className={i.rutaImagen}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...foto(r.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 400px")} alt="" loading="lazy" decoding="async" />
+                <img {...foto(r.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 94vw, 400px")} alt="" loading="lazy" decoding="async" />
                 {r.imagen.startsWith("escena-") ? <span className={i.rutaRotulo}>Escena ilustrativa</span> : null}
               </span>
             ) : null}

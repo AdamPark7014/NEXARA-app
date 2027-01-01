@@ -144,7 +144,7 @@ export function GenteEscena() {
 const PASOS = [
   { id: "cctv" as const, nombre: "campo-levantamiento-patio", etiqueta: "Diagnóstico", titulo: "Vemos tu sitio", texto: "Levantamiento en campo y propuesta por escrito, con alcance y precio cerrados.", pos: "25% center" },
   { id: "redes" as const, nombre: "obra-tlaxcala-1", etiqueta: "Instalación", titulo: "Lo dejamos operando", texto: "Cuadrilla propia, cableado certificado y pruebas antes de irnos.", pos: "center 60%" },
-  { id: "computo" as const, nombre: "descarga-equipo-camioneta-nexara", etiqueta: "Entrega", titulo: "Todo documentado", texto: "Planos, accesos y evidencia de cada etapa en un solo expediente.", pos: "45% center" },
+  { id: "computo" as const, nombre: "rack-nexara-led", etiqueta: "Entrega", titulo: "Todo documentado", texto: "Planos, accesos y evidencia de cada etapa en un solo expediente.", pos: "center 40%" },
   { id: "soporte" as const, nombre: "cableado-interno-pc-guantes-taller", etiqueta: "Soporte", titulo: "Respondemos", texto: "Mesa de ayuda con tiempos medidos, remota y en sitio.", pos: "center center" },
 ];
 

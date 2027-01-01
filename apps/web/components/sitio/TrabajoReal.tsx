@@ -28,7 +28,7 @@ export default function TrabajoReal({ id, fotos, alterno }: { id?: string; fotos
         </div>
         <ul className={`${t.mosaico} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Fotos reales de nuestro trabajo">
           {fotos.map((f, n) => {
-            const img = foto(f.nombre, n === 0 ? sizesCubre(f, { telefono: 4 / 3, escritorio: 1.1 }, 100, 600) : sizesCubre(f, { telefono: 4 / 3, escritorio: 1.3 }, 82, 300));
+            const img = foto(f.nombre, n === 0 ? sizesCubre(f, { telefono: 4 / 3, escritorio: 1.1 }, 100, 600) : sizesCubre(f, { telefono: 4 / 3, escritorio: 1.3 }, 82, 380));
             return (
               <li key={f.nombre} data-aparecer>
                 <figure>

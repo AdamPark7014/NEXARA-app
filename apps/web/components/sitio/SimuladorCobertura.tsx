@@ -399,15 +399,15 @@ export default function SimuladorCobertura() {
         </ul>
         <p className={c.veredicto}>
           {zonasOk === ZONAS.length
-            ? `Las tres zonas de riesgo quedan cubiertas con ${camaras.length} ${camaras.length === 1 ? "cámara" : "cámaras"}.`
-            : "Las góndolas y los muros tapan la vista: por eso diseñamos por zona de riesgo antes de contar cámaras."}
+            ? `Tres zonas cubiertas con ${camaras.length} ${camaras.length === 1 ? "cámara" : "cámaras"}.`
+            : "Quedan zonas sin vista."}
         </p>
         <div className={c.botones}>
           <button type="button" className={`${s.boton} ${s.botonSecundario}`} onClick={agregar} disabled={camaras.length >= MAX_CAMARAS}>
             <PublicIcon name="camera" size={16} /> Agregar cámara
           </button>
           <button type="button" className={c.textoBoton} onClick={quitar} disabled={camaras.length <= 1}>
-            Quitar la elegida
+            Quitar
           </button>
           <button type="button" className={c.textoBoton} onClick={() => { setCamaras(INICIALES); setElegida(1); }}>
             Reiniciar
@@ -415,7 +415,7 @@ export default function SimuladorCobertura() {
         </div>
         <p className={c.cta}>
           <Link href="/contacto?servicio=cctv" className={s.enlace} data-track-conversion="simulador_cctv_cta">
-            Diseñamos la cobertura de tu sitio
+            Cotiza tu cobertura
             <Flecha />
           </Link>
         </p>

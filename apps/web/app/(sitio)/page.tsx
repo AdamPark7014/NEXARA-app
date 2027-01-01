@@ -61,7 +61,7 @@ const INDUSTRIAS: Industria[] = [
     nombre: "Retail",
     icono: "store",
     riesgo: "Muchas sucursales, un mismo estándar",
-    incluye: ["Videovigilancia por sucursal", "Wi‑Fi de clientes separado del de caja", "Soporte al punto de venta"],
+    incluye: ["Videovigilancia por sucursal", "Wi‑Fi de clientes aparte", "Soporte al punto de venta"],
   },
   {
     slug: "manufactura",
@@ -226,7 +226,7 @@ export default async function Inicio({ searchParams }: Props) {
         <div className={s.contenedor}>
           <header className={s.centro} data-aparecer>
             <h2 id="cobertura-titulo" className={s.titulo}>
-              Base en Puebla y CDMX. <span className={s.degradado}>Alcance nacional.</span>
+              Base en Puebla y CDMX. <span className={s.degradado}>Alcance&nbsp;nacional.</span>
             </h2>
             <p className={s.lead}>Elige tu estado y te decimos cómo lo atendemos.</p>
           </header>
@@ -249,26 +249,26 @@ export default async function Inicio({ searchParams }: Props) {
         </div>
       </section>
 
-      {/* En el teléfono no se pintan: alargaban Inicio y ya están completas en Nosotros y en Proyectos. */}
+      {/* En el teléfono no se pintan: alargaban Inicio y ya están completas en Nosotros, Proyectos y Contacto. */}
       <div className={s.sinTelefono}>
         <GenteEscena />
         <PasosEscena />
-      </div>
 
-      <section className={s.seccion} aria-labelledby="faq-titulo">
-        <div className={`${s.contenedor} ${s.faq}`}>
-          <div data-aparecer>
-            <h2 id="faq-titulo" className={s.titulo}>
-              Lo que todos <span className={s.tenue}>nos preguntan.</span>
-            </h2>
-            <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
+        <section className={s.seccion} aria-labelledby="faq-titulo">
+          <div className={`${s.contenedor} ${s.faq}`}>
+            <div data-aparecer>
+              <h2 id="faq-titulo" className={s.titulo}>
+                Lo que todos <span className={s.tenue}>nos preguntan.</span>
+              </h2>
+              <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+              <FotoLateral nombre="equipo-nexara-polos" alt="Integrantes del equipo NEXARA con su uniforme" posicion="center 30%" />
+            </div>
+            <div data-aparecer>
+              <Preguntas preguntas={PREGUNTAS} />
+            </div>
           </div>
-          <div data-aparecer>
-            <Preguntas preguntas={PREGUNTAS} />
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <Cierre
         titulo={

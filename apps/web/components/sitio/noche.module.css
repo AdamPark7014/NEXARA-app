@@ -158,6 +158,12 @@
   background: var(--espectro);
 }
 
+/* El contenido va encima de la línea: en Contacto cruzaba la tarjeta de WhatsApp y tachaba su texto. */
+.puente > div {
+  position: relative;
+  z-index: 1;
+}
+
 /* Marca hasta dónde llega la noche, para que la barra de navegación sepa cuándo cambiar (Encabezado.tsx). */
 .puenteZona {
   position: absolute;
@@ -219,7 +225,7 @@
 }
 
 /* Con gente a la izquierda de la foto: la foto se recorre a la derecha para que el título no les tape la cara. */
-@media (min-width: 1069px) {
+@media (min-width: 735px) {
   .escenaFondo.fondoCorrido img {
     width: 68%;
     margin-left: 32%;
@@ -250,6 +256,26 @@
     linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.74) 36%, rgba(7, 11, 18, 0.12) 74%),
     linear-gradient(0deg, var(--bg) 0%, transparent 40%),
     linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
+}
+
+/* En tablet y en el teléfono acostado el título cruza casi toda la foto: la sombra llega hasta donde termina. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .escenaFondo::after {
+    background:
+      linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.78) 56%, rgba(7, 11, 18, 0.3) 100%),
+      linear-gradient(0deg, var(--bg) 0%, transparent 40%),
+      linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
+  }
+}
+
+/* En monitor el texto va centrado en la página y la sombra, medida en %, se le quedaba corta: aquí sigue a la columna. */
+@media (min-width: 1800px) {
+  .escenaFondo::after {
+    background:
+      linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.82) calc(50% - 60px), rgba(7, 11, 18, 0.12) calc(50% + 620px)),
+      linear-gradient(0deg, var(--bg) 0%, transparent 40%),
+      linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
+  }
 }
 
 .textoEscena :is(h1, p) {

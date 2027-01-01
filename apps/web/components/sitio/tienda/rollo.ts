@@ -47,3 +47,19 @@ export function ordenDeCarga(r: Rollo, conEntrada: boolean): number[] {
   for (let i = 0; i < r.entrada; i++) orden.add(i);
   return [...orden];
 }
+
+/** Segundos que la persona debe llevar detenida en un cuadro antes de pedir su versión fina. */
+export const ESPERA_FINO = 0.28;
+
+/** Dónde vive el cuadro `i` de una carpeta de la película (`h`, `v` o las de cuadros finos). */
+export function rutaDeCuadro(version: number | string, carpeta: string, i: number): string {
+  return `/portada/${version}/${carpeta}/${String(i).padStart(3, "0")}.webp`;
+}
+
+/**
+ * ¿Toca pedir el cuadro fino? Solo cuando la persona lleva `quieto` segundos en el cuadro `visto` y ese cuadro no se ha
+ * pedido ni está ya puesto: un cuadro que falló no se vuelve a pedir hasta que la persona se mueva.
+ */
+export function tocaFino(quieto: number, visto: number, pedido: number, puesto: number): boolean {
+  return quieto >= ESPERA_FINO && visto >= 0 && visto !== pedido && visto !== puesto;
+}

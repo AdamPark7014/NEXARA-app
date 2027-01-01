@@ -10,6 +10,7 @@ import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import { recortarDescripcion } from "@/lib/seo/textos";
 import PublicIcon from "@/app/components/PublicIcon";
+import { lugar, servicioEnFrase } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
@@ -110,12 +111,12 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
 
   const faqs = [
     {
-      q: `¿Cuánto cuesta ${service.name} en ${city.name}?`,
+      q: `¿Cuánto cuesta ${servicioEnFrase(service)} en ${city.name}?`,
       a: `Depende del tamaño del sitio y del alcance. En NEXARA cerramos la propuesta por fases con precios claros. En ${city.name} hacemos el diagnóstico y te damos un rango realista en la primera conversación.`,
     },
     {
-      q: `¿Instalan ${service.name} en ${city.name} y alrededores?`,
-      a: `Sí. Operamos en ${city.name} (${city.region}) con un modelo ${modo.faq}. Levantamos, instalamos y dejamos evidencia de la entrega.`,
+      q: `¿Trabajan en ${city.name} y sus alrededores?`,
+      a: `Sí. En ${lugar(city)} trabajamos ${modo.faq}. Levantamos, instalamos y dejamos evidencia de la entrega.`,
     },
     {
       q: `¿Incluye soporte después de instalar en ${city.name}?`,
@@ -343,7 +344,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               {service.name} <span className={s.tenue}>cerca de {city.name}.</span>
             </h2>
             <p className={s.lead}>El mismo estándar de instalación y documentación en cada ciudad donde trabajamos.</p>
-            <nav className={i.fichas} aria-label={`${service.name} en otras ciudades`}>
+            <nav className={i.fichas} data-scroll-x="" aria-label={`${service.name} en otras ciudades`}>
               {GEO_CITIES.map((c) => (
                 <Link
                   key={c.slug}

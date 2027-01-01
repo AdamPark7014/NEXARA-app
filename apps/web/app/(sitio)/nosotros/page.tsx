@@ -165,7 +165,9 @@ export default function Nosotros() {
       </section>
 
       {/* En campo: fotos del equipo y escenas de campo sobre la noche */}
-      <GenteEscena />
+      <div className={s.sinTelefono}>
+        <GenteEscena />
+      </div>
 
       {/* Equipo */}
       <section id="equipo" className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="equipo-titulo">

@@ -240,7 +240,9 @@
 }
 
 .sitio ::selection {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  /* Sin esto hereda la tinta del panel: en las secciones de noche el texto elegido quedaba oscuro sobre oscuro. */
+  color: currentColor;
 }
 
 /* ── Estructura ─────────────────────────────────────────────────────────── */
@@ -260,6 +262,12 @@
 .seccion {
   position: relative;
   padding-block: clamp(56px, 8vw, 120px);
+}
+
+@media (max-width: 734px) {
+  .seccion {
+    padding-block: 44px;
+  }
 }
 
 /* En las secciones gris niebla las tarjetas pasan a la superficie clara (y lo que va sobre ellas, a gris). */
@@ -2385,12 +2393,10 @@
   object-fit: cover;
 }
 
-/* En el teléfono la foto es una franja: acompaña sin empujar las preguntas a otra pantalla. */
+/* En el teléfono las preguntas van primero: la foto junto al título solo alargaba la página. */
 @media (max-width: 734px) {
   .fotoLateral {
-    max-width: none;
-    margin-top: 24px;
-    aspect-ratio: 21 / 9;
+    display: none;
   }
 }
 
@@ -2885,5 +2891,21 @@ button.tarjetaFoto {
 @media (max-width: 734px), (max-height: 500px) and (pointer: coarse) {
   .sinTelefono {
     display: none;
+  }
+}
+
+/* Ciudades en dos columnas (teléfono): si son nones, la última ocupa su renglón completo. */
+@media (max-width: 734px) {
+  .ciudades > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 734px) {
+  .fotoLateral.fotoLateralTelefono {
+    display: block;
+    max-width: none;
+    margin-top: 16px;
+    aspect-ratio: 5 / 2;
   }
 }

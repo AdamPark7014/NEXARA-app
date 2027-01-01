@@ -19,7 +19,7 @@ export default function Explorador({ rutas, ir }: { rutas: Exploracion[]; ir: st
   const [activa, setActiva] = useState(0);
   return (
     <div className={x.explorador} data-aparecer="" style={{ "--c": SENALES[activa % 5].color } as CSSProperties}>
-      <ul className={x.lista}>
+      <ul className={x.lista} data-scroll-x="">
         {rutas.map((r, i) => (
           <li key={r.href} style={{ "--c": SENALES[i % 5].color } as CSSProperties}>
             <button

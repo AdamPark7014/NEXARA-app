@@ -11,6 +11,7 @@ import { GEO_CITIES, isGeoServiceSlug } from "@/lib/seo/geo-cities";
 import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import PublicIcon from "@/app/components/PublicIcon";
+import { industriaEnFrase, retoDe, servicioEnFrase } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
@@ -102,19 +103,19 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   };
 }
 
-function buildFaqs(industryName: string, serviceName: string) {
+function buildFaqs(industria: string, servicio: string) {
   return [
     {
-      q: `¿Cuánto cuesta ${serviceName} para ${industryName}?`,
+      q: `¿Cuánto cuesta ${servicio} para ${industria}?`,
       a: `Depende del tamaño del sitio, el alcance y el SLA. En NEXARA armamos una propuesta por fases con precios claros, sin alcance abierto. Agenda un diagnóstico y te damos un rango realista en la primera llamada.`,
     },
     {
-      q: `¿Instalan ${serviceName} en Puebla y CDMX?`,
+      q: `¿Trabajan en Puebla y CDMX?`,
       a: `Sí. Operamos con base en Puebla y Ciudad de México, con cobertura a toda la República según urgencia y contrato. Levantamos el sitio, instalamos y dejamos la operación documentada.`,
     },
     {
-      q: `¿Cuánto tarda la implementación de ${serviceName}?`,
-      a: `Los proyectos típicos van de días a pocas semanas, según la complejidad. Cerramos alcance, calendario y entregables antes de iniciar, para que tu operación de ${industryName} no quede a medias.`,
+      q: `¿Cuánto tarda la instalación?`,
+      a: `Los proyectos típicos van de días a pocas semanas, según la complejidad. Cerramos alcance, calendario y entregables antes de iniciar, para que tu operación no quede a medias.`,
     },
     {
       q: `¿Incluyen soporte después de instalar?`,
@@ -141,7 +142,8 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
     serviceName: service.name,
     path: landingPath,
   });
-  const faqs = buildFaqs(industry.name, service.name);
+  const faqs = buildFaqs(industriaEnFrase(industry), servicioEnFrase(service));
+  const { reto, resultados } = retoDe(industry, service.slug);
   const industriaHref = isIndustryHubSlug(industry.slug) ? `/soluciones/${industry.slug}` : "/servicios#industrias";
   const industriaMin = industry.name.toLowerCase();
 
@@ -281,15 +283,12 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
             <h2 id="reto-titulo" className={s.titulo}>
               Qué buscamos <span className={s.tenue}>en {industriaMin}.</span>
             </h2>
-            <p className={s.lead}>{industry.painPoint}</p>
+            <p className={s.lead}>{reto}</p>
           </div>
           <div className={i.tarjeta} data-aparecer data-luz="" data-inclina="4">
-            <span className={i.tarjetaEtiqueta}>
-              <PublicIcon name="target" size={16} /> Resultados
-            </span>
-            <h3 className={i.tarjetaTitulo}>Lo que debe cambiar en tu operación</h3>
+            <h3 className={i.tarjetaTitulo}>Lo que debe cambiar</h3>
             <ul className={p.lista}>
-              {industry.outcomes.map((o) => (
+              {resultados.map((o) => (
                 <li key={o}>
                   <PublicIcon name="check" size={18} />
                   {o}
@@ -309,15 +308,10 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
                 <span className={p.servicioIcono}>
                   <PublicIcon name={visual.icono} size={22} />
                 </span>
-                <p className={s.antetitulo}>Implementación</p>
+                <h2 id="entregamos-titulo" className={p.servicioTitulo}>
+                  Qué entregamos
+                </h2>
               </div>
-              <h2 id="entregamos-titulo" className={p.servicioTitulo}>
-                Qué entregamos
-              </h2>
-              <p className={p.servicioTexto}>
-                Cerramos el alcance antes de empezar y lo entregamos probado, documentado y listo para operar en tu
-                {industry.slug === "gobierno" ? " dependencia" : " operación"}.
-              </p>
               <ul className={p.lista}>
                 {service.deliverables.map((d) => (
                   <li key={d}>
@@ -328,7 +322,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               </ul>
               <p className={p.servicioEnlace}>
                 <Link href={`/servicios#${visual.ancla}`} className={s.enlace}>
-                  Ver {NOMBRE_LINEA[visual.ancla]} en Servicios
+                  Ver {NOMBRE_LINEA[visual.ancla]}
                   <Flecha />
                 </Link>
               </p>
@@ -351,7 +345,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               Antes <span className={s.tenue}>de cotizar.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
+            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" telefono />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />
@@ -374,13 +368,13 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
             <Rutas
               ir="Ver solución"
               rutas={related.map((item) =>
-                // El mismo servicio en otra industria se titula con la industria y su reto, no con el servicio repetido.
+                // El mismo servicio en otra industria se titula con la industria y lo que se logra ahí, no con el servicio repetido.
                 item.service.slug === service.slug
                   ? {
                       href: `/soluciones/${item.industry.slug}/${item.service.slug}`,
                       etiqueta: item.service.name,
                       titulo: item.industry.name,
-                      texto: item.industry.painPoint,
+                      texto: `${retoDe(item.industry, item.service.slug).resultados[0]}.`,
                       imagen: visualIndustria(item.industry.slug).escena,
                     }
                   : {
@@ -393,7 +387,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               )}
             />
             {isGeoServiceSlug(service.slug) ? (
-              <nav className={i.fichas} aria-label={`${service.name} por ciudad`} data-aparecer>
+              <nav className={i.fichas} data-scroll-x="" aria-label={`${service.name} por ciudad`} data-aparecer>
                 <span className={i.fichasTitulo}>{service.name} en</span>
                 {GEO_CITIES.map((c) => (
                   <Link key={c.slug} href={`/cobertura/${c.slug}/${service.slug}`} className={i.ficha}>
@@ -410,7 +404,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
       <Cierre
         titulo={
           <>
-            Cotiza {service.name} <span className={s.tenue}>para {industriaMin}.</span>
+            Cotiza {servicioEnFrase(service)} <span className={s.tenue}>para {industriaMin}.</span>
           </>
         }
         texto="Diagnóstico corto: te decimos qué instalar, qué posponer y qué presupuesto tiene sentido, en Puebla, CDMX o donde operes."

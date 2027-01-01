@@ -160,6 +160,11 @@
   align-items: center;
 }
 
+/* La tira de ciudades se desliza dentro de su columna; no la ensancha. */
+.dos > * {
+  min-width: 0;
+}
+
 .tarjeta {
   padding: clamp(28px, 3.4vw, 44px);
   border-radius: var(--radius-xl);
@@ -174,6 +179,10 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--accent);
+}
+
+.tarjetaTitulo:first-child {
+  margin-top: 0;
 }
 
 .tarjetaTitulo {
@@ -1010,6 +1019,22 @@ a.portada:hover img,
   min-height: 44px;
 }
 
+/* En el teléfono las ciudades van en una tira que se desliza, no en seis renglones. */
+@media (max-width: 734px) {
+  .fichas {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 2px var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .fichas > * {
+    flex: none;
+  }
+}
+
 .fichas a.ficha::before {
   content: "";
   flex: none;
@@ -1278,5 +1303,29 @@ a.portada:hover img,
   }
   .modalidades .tarjeta > ul {
     margin-top: 12px;
+  }
+}
+
+/* Tablet: tres pasos o tres entregables caben en una fila; en dos columnas el tercero quedaba solo. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .entregables {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .entregableFoto > :not(figure) {
+    margin-inline: 16px;
+  }
+}
+
+/* Teléfono: ningún carrusel pasa de media pantalla (si no, al bajar se desliza sin querer). */
+@media (max-width: 734px) {
+  .rutas .rutaConImagen .rutaImagen {
+    aspect-ratio: 3 / 1;
+  }
+  .modalidades .tarjeta > .rutaTexto {
+    display: none;
+  }
+  .modalidades.modalidades .tarjeta > .modalidadFoto {
+    aspect-ratio: 3 / 1;
   }
 }

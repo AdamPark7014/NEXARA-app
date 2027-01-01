@@ -312,12 +312,12 @@
     padding: 0;
   }
   .fila {
-    grid-template-columns: repeat(var(--n), 30vw);
+    grid-template-columns: repeat(var(--n), 33.334vw);
     overflow-x: auto;
-    padding: 54px 35vw 12px;
+    /* Tres personas completas: con un pedazo de la cuarta en cada orilla, el retrato cortado se veía lavado. */
+    /* Sin relleno a los lados: al llegar a la primera o a la última persona quedaba un hueco de un retrato. */
+    padding: 28px 0 12px;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   }
   .fila::-webkit-scrollbar {
     display: none;
@@ -326,13 +326,26 @@
     /* En la fila que se desliza la línea corre a todo lo largo. */
     position: absolute;
     inset: auto auto 11px 0;
-    width: calc(30vw * var(--n) + 70vw);
+    width: calc(33.334vw * var(--n));
   }
   .fila li {
     aspect-ratio: 1 / 1.55;
   }
   .hex {
     width: 100%;
+  }
+}
+
+/* Tablet parada y teléfono acostado: cinco personas y no tres. Con tres, el retrato (512 px) se ampliaba y se veía suave. */
+@media (min-width: 600px) and (max-width: 859px) {
+  .fila {
+    grid-template-columns: repeat(var(--n), 20vw);
+  }
+  .fila::after {
+    width: calc(20vw * var(--n));
+  }
+  .fila li {
+    aspect-ratio: 1 / 1.45;
   }
 }
 
@@ -672,6 +685,12 @@
 
 /* ── Panal de marcas ────────────────────────────────────────────────────── */
 
+/* La foto real sobre los logos: al ancho del panal, sin estirarse en monitores. */
+.panalFoto {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
 .panal {
   --lado: clamp(104px, 10.4vw, 150px);
   display: grid;
@@ -764,16 +783,25 @@
 }
 
 @media (max-width: 734px) {
-  /* Catorce marcas en 4-3-4-3: el panal cierra parejo y ocupa menos alto. */
-  .panal {
-    --lado: min(104px, 21.6vw);
-    grid-template-columns: repeat(8, calc(var(--lado) / 2 - 2.5px));
+  /* Catorce marcas en dos hileras que se deslizan de lado: siete y siete, encajadas como panal. */
+  .panal:not(.panalDiez) {
+    --lado: 104px;
+    grid-template-rows: repeat(2, auto);
+    grid-template-columns: none;
+    grid-auto-columns: var(--lado);
+    grid-auto-flow: column;
+    justify-content: start;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter) calc(var(--gutter) + var(--lado) / 2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
-  .panal li:nth-child(n) {
-    grid-column: span 2;
+  .panal:not(.panalDiez) li:nth-child(n) {
+    grid-column: auto;
   }
-  .panal li:nth-child(7n + 5) {
-    grid-column: 2 / span 2;
+  .panal:not(.panalDiez) li:nth-child(even) {
+    translate: calc(var(--lado) / 2 + 2.5px) 0;
   }
 }
 
@@ -1277,59 +1305,6 @@
   }
 }
 
-/* Diez certificaciones: 3, 4 y 3 en escritorio. */
-.panalDiez {
-  --lado: clamp(128px, 13.4vw, 184px);
-  grid-template-columns: repeat(8, calc(var(--lado) / 2));
-}
-
-.panalDiez li:nth-child(1) {
-  grid-column: 2 / span 2;
-}
-
-.panalDiez li:nth-child(4) {
-  grid-column: 1 / span 2;
-}
-
-.panalDiez li:nth-child(6) {
-  grid-column: span 2;
-}
-
-.panalDiez li:nth-child(8) {
-  grid-column: 2 / span 2;
-}
-
-/* Ya vienen a una tinta: sin filtro de grises encima. */
-:global(html[data-public-theme="dark"]) .celdaMono img {
-  filter: invert(1) contrast(1.05);
-}
-
-.celdaMono img {
-  filter: none;
-  opacity: 0.86;
-  width: 66%;
-  aspect-ratio: auto;
-  max-height: 34%;
-}
-
-.celdaMono img[data-alto] {
-  max-height: 46%;
-}
-
-@media (max-width: 734px) {
-  /* Diez en 3-4-3. */
-  .panal.panalDiez {
-    --lado: min(104px, 21.6vw);
-    grid-template-columns: repeat(8, calc(var(--lado) / 2 - 2.5px));
-  }
-  .panal.panalDiez li:nth-child(n) {
-    grid-column: span 2;
-  }
-  .panal.panalDiez li:is(:nth-child(1), :nth-child(8)) {
-    grid-column: 2 / span 2;
-  }
-}
-
 @media (max-width: 734px) {
   .volteoCuerpo .cara {
     padding: 20px;
@@ -1439,8 +1414,8 @@
 
 @media (max-width: 734px) {
   .panalDiez {
-    --lado: min(112px, 29.5vw);
-    grid-template-columns: repeat(6, calc(var(--lado) / 2));
+    --lado: min(104px, 25vw);
+    grid-template-columns: repeat(6, calc(var(--lado) / 2 - 2.5px));
   }
   .panalDiez li:nth-child(n) {
     grid-column: span 2;
@@ -1496,6 +1471,10 @@
 @media (max-width: 734px) {
   .puerta[data-abierta] > img {
     height: 120px;
+  }
+
+  .puerta:not([data-abierta]) button {
+    padding-block: 8px;
   }
 
   .puertaLista {

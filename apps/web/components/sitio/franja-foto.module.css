@@ -46,3 +46,23 @@
     aspect-ratio: 2 / 1;
   }
 }
+
+/* En el teléfono manda el dato: la foto de acompañamiento alargaba la página y las obras ya traen las suyas. */
+@media (max-width: 734px) {
+  .franja {
+    display: none;
+  }
+}
+
+@media (max-width: 734px) {
+  .franja.enTelefono {
+    display: block;
+    margin-top: 16px;
+  }
+  .franja.enTelefono img {
+    aspect-ratio: 5 / 2;
+  }
+  .franja.enTelefono figcaption {
+    display: none;
+  }
+}
