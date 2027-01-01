@@ -336,6 +336,19 @@
   }
 }
 
+/* Tablet parada y teléfono acostado: cinco personas y no tres. Con tres, el retrato (512 px) se ampliaba y se veía suave. */
+@media (min-width: 600px) and (max-width: 859px) {
+  .fila {
+    grid-template-columns: repeat(var(--n), 20vw);
+  }
+  .fila::after {
+    width: calc(20vw * var(--n));
+  }
+  .fila li {
+    aspect-ratio: 1 / 1.45;
+  }
+}
+
 /* ── Industrias como puertas ────────────────────────────────────────────── */
 
 .puertas {

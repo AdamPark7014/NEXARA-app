@@ -258,6 +258,16 @@
     linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
 }
 
+/* En tablet y en el teléfono acostado el título cruza casi toda la foto: la sombra llega hasta donde termina. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .escenaFondo::after {
+    background:
+      linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.78) 56%, rgba(7, 11, 18, 0.3) 100%),
+      linear-gradient(0deg, var(--bg) 0%, transparent 40%),
+      linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
+  }
+}
+
 /* En monitor el texto va centrado en la página y la sombra, medida en %, se le quedaba corta: aquí sigue a la columna. */
 @media (min-width: 1800px) {
   .escenaFondo::after {
