@@ -66,7 +66,7 @@ describe("pestañas de Recursos Humanos", () => {
   it("en el teléfono un solo selector dice dónde está y lleva a las demás", () => {
     render(<HrModuleRail seccion="permisos" permisosPorAprobar={2} />);
     const selector = screen.getByRole("button", { name: /cambiar de sección/ });
-    expect(selector).toHaveTextContent("Permisos7 secciones");
+    expect(selector).toHaveTextContent("Permisos 7 secciones");
     fireEvent.click(selector);
     expect(screen.getByRole("menuitem", { name: "Indicadores" })).toHaveAttribute("href", "/erp/hr/kpis");
   });

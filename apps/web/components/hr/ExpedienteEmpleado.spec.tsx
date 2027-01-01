@@ -40,7 +40,7 @@ describe("ExpedienteEmpleado", () => {
     render(<ExpedienteEmpleado token="t" userId={50} />);
     await waitFor(() => expect(screen.getByText("Datos laborales")).toBeInTheDocument());
     expect(screen.getByText(/datos personales sensibles solo los ven RH/i)).toBeInTheDocument();
-    expect(screen.getByText("Sin documentos")).toBeInTheDocument();
+    expect(screen.getByText(/^Ninguno todavía/)).toBeInTheDocument();
   });
 
   it("muestra error y permite reintentar", async () => {
