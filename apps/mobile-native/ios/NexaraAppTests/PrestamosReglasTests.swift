@@ -20,8 +20,20 @@ final class PrestamosReglasTests: XCTestCase {
         return try json(SolicitudResumen.self, c)
     }
 
+    func testAQuienPidioLeDiceQueSuHoraYaPaso() throws {
+        func linea(_ estatus: String, _ inicio: String, _ fin: String) throws -> String? {
+            let c: [String: Any] = ["id": 5, "estatusAprobacion": estatus, "fechaInicioSolicitada": inicio, "fechaFinSolicitada": fin]
+            let x = try json(SolicitudResumen.self, c)
+            return R.horaVencida(x, ahora: try XCTUnwrap(R.instante("2026-12-18T18:00:00Z")))
+        }
+        XCTAssertEqual(try linea("Pendiente", "2026-12-18T17:00:00Z", "2026-12-18T20:00:00Z"), "ya pasó tu hora de salida")
+        XCTAssertEqual(try linea("Pendiente", "2026-12-18T15:00:00Z", "2026-12-18T17:00:00Z"), "ya pasó hasta el regreso: cancélala y pide otra")
+        XCTAssertNil(try linea("Pendiente", "2026-12-18T19:00:00Z", "2026-12-18T20:00:00Z"))
+        XCTAssertNil(try linea("Aprobado", "2026-12-18T17:00:00Z", "2026-12-18T20:00:00Z"))
+    }
+
     func testCadaSolicitudDiceEnQueVaYDeQuienEsperaFirma() throws {
-        XCTAssertEqual(R.estado(try s("Pendiente", espera: "Lizeth")).texto, "Espera a Lizeth")
+        XCTAssertEqual(R.estado(try s("Pendiente", espera: "Lizeth")).texto, "En espera de Lizeth")
         XCTAssertEqual(R.estado(try s("Pendiente")).texto, "Por aprobar")
         XCTAssertEqual(R.estado(try s("Aprobado")), R.Estado(texto: "Aprobada", tono: .success, viva: true))
         XCTAssertEqual(R.estado(try s("Aprobado", "En uso")).texto, "Lo traes")
@@ -81,7 +93,7 @@ final class PrestamosReglasTests: XCTestCase {
         let desde = "2026-12-25T13:00:00Z", hasta = "2026-12-26T00:00:00Z"
         XCTAssertEqual(
             R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora),
-            "Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar"
+            "Otra persona la pidió: mañana, de 07:00 a 18:00"
         )
         XCTAssertEqual(
             R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora, quien: "Pablo Nieto", firmada: true),

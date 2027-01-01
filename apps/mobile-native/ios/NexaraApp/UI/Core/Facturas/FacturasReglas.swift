@@ -44,6 +44,9 @@ enum FacturasReglas {
 
     static func pesos(_ monto: NumeroDeApi?) -> String { Dinero.pesos(centavos(monto)) }
 
+    /// Todo lo que se debe ya venció: «Vencido» y «Por cobrar» serían la misma cifra dos veces.
+    static func todoVencido(_ r: FacturasResumen) -> Bool { centavos(r.vencido) > 0 && centavos(r.vencido) == centavos(r.porCobrar) }
+
     /// El importe de la factura; si no es en pesos, dice en qué moneda va («$1,200.00 USD»).
     static func importe(_ f: Factura) -> String {
         let moneda = (f.currency ?? "").trimmingCharacters(in: .whitespaces).uppercased()
@@ -139,6 +142,7 @@ enum FacturasReglas {
         var partes = [folio(f), vencio(f, ahora: ahora) ?? fecha(f.issueDate)]
         if tipo(f) != "Ingreso" { partes.append(tipo(f)) }
         if saldo(f) > 0 && centavos(f.paidAmount) > 0 && !cancelada(f) && !esNota(f) { partes.append("pendiente \(Dinero.pesos(saldo(f)))") }
+        if let falta = queFalta(f) { partes.append(falta) }
         return partes.joined(separator: " · ")
     }
 
@@ -195,6 +199,25 @@ enum FacturasReglas {
         let factura: [String] = falta.filter { !$0.hasSuffix(receptor) && !$0.hasSuffix(emisor) }
         let renglones: [String?] = [renglon("Del cliente", cliente), renglon("De la factura", factura), renglon("De tu empresa", empresa)]
         return renglones.compactMap { $0 }.joined(separator: "\n")
+    }
+
+    /// «falta RFC, CP fiscal y 4 más»: en la lista, «Faltan datos» a secas obligaba a entrar para saber cuáles.
+    static func queFalta(_ f: Factura) -> String? {
+        guard puedeTimbrar(f) else { return nil }
+        let conImporte = conceptoDelImporte(f) != nil
+        var datos: [String] = []
+        for dato in f.faltaParaTimbrar ?? [] {
+            var corto = dato.components(separatedBy: " (")[0]
+            for dueno in [" del receptor", " del emisor"] where corto.hasSuffix(dueno) { corto = String(corto.dropLast(dueno.count)) }
+            if corto == "al menos un concepto", conImporte { corto = "descripción del concepto" }
+            if !datos.contains(corto) { datos.append(corto) }
+        }
+        switch datos.count {
+        case 0: return nil
+        case 1: return "falta \(datos[0])"
+        case 2: return "falta \(datos[0]) y \(datos[1])"
+        default: return "falta \(datos[0]), \(datos[1]) y \(datos.count - 2) más"
+        }
     }
 
     private static func renglon(_ de: String, _ datos: [String]) -> String? {

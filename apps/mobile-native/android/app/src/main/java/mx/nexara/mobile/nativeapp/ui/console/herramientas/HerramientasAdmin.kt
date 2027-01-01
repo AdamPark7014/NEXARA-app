@@ -52,6 +52,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -482,6 +483,7 @@ internal fun LazyListScope.seccionInventario(
     onBuscar: (String) -> Unit,
     onBorrar: ((KitPiezaDto) -> Unit)? = null,
     onEditar: ((KitPiezaDto) -> Unit)? = null,
+    onPedir: ((KitPiezaDto) -> Unit)? = null,
 ) {
     if (total > 6) {
         item(key = "inventario-buscar") {
@@ -516,7 +518,14 @@ internal fun LazyListScope.seccionInventario(
             val quien = HerramientasRules.quienLaTrae(pieza, prestamos, kits, hoy)
             val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
             var abierta by remember(pieza.id) { mutableStateOf(false) }
-            if (abierta) HojaDeHerramienta(pieza, quien) { abierta = false }
+            if (abierta) {
+                HojaDeHerramienta(
+                    pieza,
+                    quien,
+                    onPedir = onPedir?.takeIf { HerramientasRules.sePuedePedir(pieza, quien, perfil) }?.let { pedir -> { abierta = false; pedir(pieza) } },
+                    onCerrar = { abierta = false },
+                )
+            }
             FilaDeHerramienta(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver la herramienta") { abierta = true }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -561,7 +570,7 @@ internal fun LazyListScope.seccionInventario(
 
 /** La herramienta por dentro: sus fotos (se ven en grande), con qué se identifica, quién la trae y para qué. */
 @Composable
-private fun HojaDeHerramienta(pieza: KitPiezaDto, quien: String?, onCerrar: () -> Unit) {
+private fun HojaDeHerramienta(pieza: KitPiezaDto, quien: String?, onPedir: (() -> Unit)?, onCerrar: () -> Unit) {
     val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
     val fotos = listOf("La herramienta" to pieza.panoramicPhotoUrl, "Número de serie" to pieza.serialPhotoUrl)
         .mapNotNull { (nombre, url) -> url?.takeIf { it.isNotBlank() }?.let { nombre to it } }
@@ -594,6 +603,7 @@ private fun HojaDeHerramienta(pieza: KitPiezaDto, quien: String?, onCerrar: () -
                 }
             }
             datos.forEach { (nombre, valor) -> NxRenglonFicha(nombre, valor, onClick = null) }
+            if (onPedir != null) NxPrimaryButton("Pedir esta herramienta", onClick = onPedir, modifier = Modifier.fillMaxWidth())
         }
     }
 }

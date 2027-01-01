@@ -80,24 +80,36 @@ struct FacturasView: View {
     /// La cifra enseña de qué facturas sale; otro toque vuelve a todas.
     private func filtrar(_ suyo: R.Filtro) { modelo.filtro = modelo.filtro == suyo ? .todas : suyo }
 
+    private func cifras(_ r: FacturasResumen) -> [NxCifraCompacta] {
+        // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta. Si es todo lo que se debe, una sola cifra lo dice.
+        let todo = R.todoVencido(r)
+        var salida: [NxCifraCompacta] = [
+            NxCifraCompacta(
+                id: "vencido", valor: R.pesos(r.vencido), etiqueta: todo ? "Por cobrar, ya vencido" : "Vencido",
+                color: NxColors.dangerText, onTap: { filtrar(.vencidas) }
+            ),
+        ]
+        if !todo {
+            salida.append(NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar", onTap: { filtrar(.porCobrar) }))
+        }
+        salida.append(NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado en total", onTap: { filtrar(.todas) }))
+        salida.append(NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado", onTap: { filtrar(.pagadas) }))
+        for otra in r.otrasMonedas ?? [] {
+            salida.append(
+                NxCifraCompacta(
+                    id: "por-cobrar-\(otra.moneda ?? "")",
+                    valor: R.pesos(otra.porCobrar),
+                    etiqueta: "Por cobrar · \(otra.moneda ?? "")",
+                    onTap: { filtrar(.porCobrar) }
+                )
+            )
+        }
+        return salida
+    }
+
     private func encabezado(_ todas: [Factura]) -> some View {
         NxEncabezadoDeModulo(
-            cifras: modelo.resumen.map { r in
-                [
-                    // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta.
-                    NxCifraCompacta(id: "vencido", valor: R.pesos(r.vencido), etiqueta: "Vencido", color: NxColors.dangerText, onTap: { filtrar(.vencidas) }),
-                    NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar", onTap: { filtrar(.porCobrar) }),
-                    NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado", onTap: { filtrar(.todas) }),
-                    NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado", onTap: { filtrar(.pagadas) }),
-                ] + (r.otrasMonedas ?? []).map { otra in
-                    NxCifraCompacta(
-                        id: "por-cobrar-\(otra.moneda ?? "")",
-                        valor: R.pesos(otra.porCobrar),
-                        etiqueta: "Por cobrar · \(otra.moneda ?? "")",
-                        onTap: { filtrar(.porCobrar) }
-                    )
-                }
-            } ?? [],
+            cifras: modelo.resumen.map { cifras($0) } ?? [],
             pastillas: R.Filtro.allCases.map { opcion in
                 PastillaDeConsulta(
                     etiqueta: opcion.rawValue,

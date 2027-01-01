@@ -17,6 +17,15 @@
   - SIN PUBLICAR todavía: 60adb1317 (el cliente con proyecto o servicio ya no sale como «(nuevo)» al mandar a Comercial). Solo web y apps; candidato a `--solo-web`. Mientras, quien mande una cotización a Comercial debe revisar que el cliente no salga como «(nuevo)» si ya existe.
   - Las apps de Android e iPhone NO se publicaron: lo suyo llega con su próxima versión. No se corrió el capataz para esta versión.
   - La siguiente publicación completa sale de bfb0deb49. Web: hecho. API: hecho. Android, iOS: pendiente (publicar apps, con otro OK de Adam).
+- **2027-01-01 22:21 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 28: lo peor de la ronda 24.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS; web no aplica (solo hereda el texto del aviso de timbrar).
+  - Ronda 24 (promedios): Android teléfono ≈8.1, iPhone ≈8.6, tableta Android ≈8.2; iPad sigue tomando capturas. Sin bloqueos. Los retardos en día festivo son del sembrado (marca el 1 de enero como laborado), no de la app.
+  - Vehículos: «En espera de X»; a quien pidió le dice si ya pasó su hora de salida o de regreso; «Otra persona la pidió» con día y horas; el chip no repite.
+  - Herramientas: desde la ficha de una pieza libre del inventario, «Pedir esta herramienta» con la pieza ya elegida.
+  - Viáticos: a quien deposita, «Por depositar» se ve aunque esté en cero («Nada por ahora»).
+  - Facturación: cada borrador dice qué le falta; si todo lo que se debe está vencido, una sola cifra. El aviso del Inicio nombra los datos que faltan cuando es una factura.
+  - Almacén (quien no opera): primero buscar y pedir; pedidos, órdenes y proveedores plegados. Inicio: lo que ya debe se vuelve a leer al decidir algo.
+  - Verificado: tipos de la API, 42 pruebas de «qué sigue», revisión estática de Swift. Android e iOS: **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla.**
+  - Sigue: calificar iPad, recordatorio del plan antes de las 17:00, leyenda del mapa, «Supervisión» para quien no supervisa, capturas y ronda 25.
 - **2027-01-01 19:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 27: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Web, Android e iOS; API no aplica.
   - Ronda 23 completa: Android teléfono ≈8.4, iPhone ≈8.3, tableta Android ≈8.0, iPad ≈8.1 (capturas de antes del bloque 26).
   - Factura en borrador: se guarda sin código postal (a medias no) y sin tocar el renglón armado con el importe, que entonces no se manda. El editor dice completo «Para timbrar falta: RFC, CP fiscal y descripción del concepto». La web tampoco exige el código postal para guardar. Timbrar sigue pidiendo todo en el servidor.

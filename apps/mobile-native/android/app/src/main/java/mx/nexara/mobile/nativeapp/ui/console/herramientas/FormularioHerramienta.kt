@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
+import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
@@ -24,10 +25,20 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 
-/** Pedir prestada una herramienta y esperar respuesta. */
+/** Pedir prestada una herramienta y esperar respuesta. Con [pieza] (desde el inventario) ya viene elegida. */
 @Composable
-internal fun HojaPedirHerramienta(onListo: (String) -> Unit, onCerrar: () -> Unit) =
-    FormularioHerramienta(asigna = false, fija = null, onListo = onListo, onCerrar = onCerrar)
+internal fun HojaPedirHerramienta(pieza: KitPiezaDto? = null, onListo: (String) -> Unit, onCerrar: () -> Unit) =
+    FormularioHerramienta(asigna = false, fija = null, pieza = pieza, onListo = onListo, onCerrar = onCerrar)
+
+private fun elegible(p: KitPiezaDto): PiezaElegible? = p.id?.let {
+    PiezaElegible(
+        id = it,
+        nombre = HerramientasRules.tituloPieza(p),
+        detalle = HerramientasRules.renglonesPieza(p).joinToString(" · ").ifEmpty { null },
+        foto = p.panoramicPhotoUrl,
+        bloqueo = HerramientasRules.bloqueoDe(p),
+    )
+}
 
 /** Asignarla sin que la pidan: queda aprobada y apartada, con su código. Con [actividad] se abre desde ese trabajo y ya trae a su responsable. */
 @Composable
@@ -39,13 +50,19 @@ internal fun HojaAsignarHerramienta(actividad: ActividadFija? = null, onListo: (
  * Web: `FormularioHerramienta.tsx`; espejo iOS: `FormularioHerramienta.swift`.
  */
 @Composable
-private fun FormularioHerramienta(asigna: Boolean, fija: ActividadFija?, onListo: (String) -> Unit, onCerrar: () -> Unit) {
+private fun FormularioHerramienta(
+    asigna: Boolean,
+    fija: ActividadFija?,
+    pieza: KitPiezaDto? = null,
+    onListo: (String) -> Unit,
+    onCerrar: () -> Unit,
+) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { HerramientasRepository(contexto.applicationContext) }
     val alcance = rememberCoroutineScope()
     val hoy = remember { NxReloj.hoyEn(HerramientasRules.ZONA) }
     val t = rememberTrabajo(asigna, fija)
-    var piezas by remember { mutableStateOf<List<PiezaElegible>>(emptyList()) }
+    var piezas by remember { mutableStateOf<List<PiezaElegible>>(listOfNotNull(pieza?.let(::elegible))) }
     var sale by remember { mutableStateOf(HerramientasRules.diaUtil(fija?.fecha, hoy).toString()) }
     var regresa by remember { mutableStateOf(sale) }
     var tocoFechas by remember { mutableStateOf(false) }
@@ -103,19 +120,7 @@ private fun FormularioHerramienta(asigna: Boolean, fija: ActividadFija?, onListo
             elegidas = piezas,
             maximo = if (asigna) HerramientasRules.MAX_AL_ASIGNAR else 1,
             habilitado = !enviando,
-            buscar = { q ->
-                repo.buscarInventario(q).mapNotNull { p ->
-                    p.id?.let {
-                        PiezaElegible(
-                            id = it,
-                            nombre = HerramientasRules.tituloPieza(p),
-                            detalle = HerramientasRules.renglonesPieza(p).joinToString(" · ").ifEmpty { null },
-                            foto = p.panoramicPhotoUrl,
-                            bloqueo = HerramientasRules.bloqueoDe(p),
-                        )
-                    }
-                }
-            },
+            buscar = { q -> repo.buscarInventario(q).mapNotNull(::elegible) },
             onCambio = { piezas = it },
         )
         CamposTrabajo(t, habilitado = !enviando) { dia ->

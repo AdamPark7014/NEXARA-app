@@ -290,7 +290,8 @@ export class QueSigueService {
         ]);
         const cobrar = sugerenciaDeCobrar(vencidas.map((f) => ({ cliente: f.client?.name ?? null, falta: Number(f.totalAmount) - Number(f.paidAmount), moneda: f.currency })));
         const porFacturar = sugerenciaDeTickets(tickets.map((t) => ({ monto: Number(t.monto), limite: t.fechaLimiteFacturacion })), workDateKey(ahora));
-        return [cobrar, porFacturar, sugerenciaDeTimbrar(porTimbrar.map((f) => faltaParaTimbrar(f, 'de la empresa').length))].filter((s): s is Sugerencia => s !== null);
+        const faltan = porTimbrar.map((f) => faltaParaTimbrar(f, 'de la empresa'));
+        return [cobrar, porFacturar, sugerenciaDeTimbrar(faltan.map((f) => f.length), faltan.length === 1 ? faltan[0] : [])].filter((s): s is Sugerencia => s !== null);
       });
     }
     // Quien opera el almacén (entrega herramienta). Dirección también puede (`area` nula), pero no lo atiende.

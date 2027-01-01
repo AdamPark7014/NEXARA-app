@@ -1091,6 +1091,16 @@ private struct SolicitudVehiculoRow: View {
         return [titulo(solicitud), fechas].compactMap { $0 }.joined(separator: " · ")
     }
 
+    private var lineaDeEstado: String {
+        let partes: [String?] = [
+            estado.texto,
+            PrestamosReglas.horaVencida(solicitud, ahora: NxClock.now),
+            PrestamosReglas.quienLoAsigno(solicitud.asignadoPor),
+            solicitud.respuesta?.nilSiVacio.map { "«\($0)»" },
+        ]
+        return partes.compactMap { $0 }.joined(separator: " · ")
+    }
+
     private var periodo: String {
         let texto = PrestamosReglas.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, ahora: NxClock.now)
         return texto.prefix(1).uppercased() + texto.dropFirst()
@@ -1109,7 +1119,7 @@ private struct SolicitudVehiculoRow: View {
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                     // El estado con su color, quién se lo asignó y, si se rechazó o se canceló, por qué con sus palabras.
-                    Text([estado.texto, PrestamosReglas.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · "))
+                    Text(lineaDeEstado)
                         .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(estado.tono.fg)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1174,7 +1184,8 @@ private struct DisponibleVehiculoRow: View {
 
     private var chip: (texto: String, tono: NxTone)? {
         if yaSolicitada { return (estado.texto, nxTone(estado.tono)) }
-        if vehiculo.pedidaPorOtro { return ("Ya la pidieron", .warning) }
+        // Con quién y para cuándo ya escrito, la pastilla repetía lo mismo.
+        if vehiculo.pedidaPorOtro, pedida == nil { return ("Ya la pidieron", .warning) }
         if gasolinaBaja { return ("Gasolina baja", .danger) }
         return nil
     }

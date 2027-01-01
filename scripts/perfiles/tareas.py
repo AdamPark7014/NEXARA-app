@@ -65,7 +65,7 @@ TAREAS = {
         ("Pedir una herramienta", MODULO("Herramientas") + [
             ("toca", r"^Pedir herramienta$"), ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("si", r"^Operativo$"),
             ("escribe", r"^(Qué vas a hacer con ella|Nota \(opcional\))$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^(Qué vas a hacer con ella|Nota \(opcional\))$"), ("ve", r"Taladro")]),
-        ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
+        ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^En espera de la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), *FOTO(r"^Tomar foto de entrada$"), ("ve", r"^Tomar foto · 0 de 2$"), *FOTO(r"^Tomar foto · 0 de 2$"),
             # La cámara sigue abierta hasta completar las dos; con la última la app avanza sola (`tomarEnRafaga`), sin tocar «Siguiente paso».

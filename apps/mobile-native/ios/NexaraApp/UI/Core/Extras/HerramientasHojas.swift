@@ -10,6 +10,8 @@ import SwiftUI
 /// Qué hoja está abierta. Lleva el registro completo porque la hoja lo necesita entero.
 enum HojaDeHerramientas: Identifiable {
     case pedir
+    /// Desde su ficha del inventario: la pieza ya viene elegida.
+    case pedirPieza(PiezaDeInventario)
     case asignar
     case comprobar(PrestamoHerramienta)
     case pedirMaterial
@@ -35,6 +37,7 @@ enum HojaDeHerramientas: Identifiable {
     var id: String {
         switch self {
         case .pedir: return "pedir"
+        case .pedirPieza(let pieza): return "pedir-\(pieza.id)"
         case .asignar: return "asignar"
         case .comprobar(let prestamo): return "comprobar-\(prestamo.id)"
         case .pedirMaterial: return "pedir-material"

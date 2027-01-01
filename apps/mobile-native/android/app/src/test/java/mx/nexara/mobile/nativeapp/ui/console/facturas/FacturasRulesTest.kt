@@ -7,6 +7,7 @@ import mx.nexara.mobile.nativeapp.data.api.FacturaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoRespuestaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturasConexionDto
+import mx.nexara.mobile.nativeapp.data.api.FacturasResumenDto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasRules.Concepto
 import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasRules.Filtro
@@ -34,6 +35,18 @@ class FacturasRulesTest {
         assertEquals("$1,160.00", FacturasRules.importe(borrador))
         assertEquals("$1,160.00", FacturasRules.importe(borrador.copy(currency = "MXN")))
         assertEquals("$1,160.00 USD", FacturasRules.importe(borrador.copy(currency = "usd")))
+    }
+
+    @Test
+    fun `la lista dice que le falta a la factura y no repite lo vencido`() {
+        val sin = { datos: List<String> -> FacturasRules.queFalta(borrador.copy(faltaParaTimbrar = datos)) }
+        assertNull(sin(emptyList()))
+        assertEquals("falta uso de CFDI", sin(listOf("uso de CFDI")))
+        assertEquals("falta RFC y CP fiscal", sin(listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "RFC del emisor")))
+        assertEquals("falta RFC, CP fiscal y 1 más", sin(listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI")))
+        assertTrue(FacturasRules.todoVencido(FacturasResumenDto(vencido = "100", porCobrar = "100.00")))
+        assertFalse(FacturasRules.todoVencido(FacturasResumenDto(vencido = "50", porCobrar = "100")))
+        assertFalse(FacturasRules.todoVencido(FacturasResumenDto(vencido = "0", porCobrar = "0")))
     }
 
     @Test

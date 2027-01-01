@@ -72,7 +72,7 @@ object PasosViaticosRules {
         /** De quién es el paso o, si a quien mira le toca algo, cuántos. */
         val detalle: String
             get() = when (teTocan) {
-                0 -> paso.quien
+                0 -> if (cuantos == 0) "Nada por ahora" else paso.quien
                 1 -> "Te toca 1"
                 else -> "Te tocan $teTocan"
             }
@@ -88,8 +88,12 @@ object PasosViaticosRules {
         )
     }
 
-    /** Solo los pasos con algo (o el que se está viendo): cinco renglones en cero empujaban lo propio fuera de la pantalla. */
-    fun visibles(resumen: List<Resumen>, elegido: Paso?): List<Resumen> = resumen.filter { it.cuantos > 0 || it.paso == elegido }
+    /**
+     * Solo los pasos con algo (o el que se está viendo): cinco renglones en cero empujaban lo propio fuera de la pantalla.
+     * A quien deposita ([deposita]) su paso se le dice aunque esté en cero: sin él no sabía si no había nada o si no se cargó.
+     */
+    fun visibles(resumen: List<Resumen>, elegido: Paso?, deposita: Boolean = false): List<Resumen> =
+        resumen.filter { it.cuantos > 0 || it.paso == elegido || (deposita && it.paso == Paso.DEPOSITAR) }
 
     /** Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos. */
     fun inicial(resumen: List<Resumen>): Paso? = resumen.firstOrNull { it.teTocan > 0 }?.paso

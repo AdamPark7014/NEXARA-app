@@ -431,16 +431,19 @@ struct HerramientasView: View {
                 subtitulo: "Cada pieza y quién la trae"
             )
             NxAgrupadaLista(piezas, enParejas: true) { pieza in
+                let quien = HerramientasReglas.quienLaTrae(
+                    pieza,
+                    prestamos: vm.estado.empresa,
+                    kits: vm.estado.kitsEmpresa,
+                    hoy: vm.hoy
+                )
+                let sePide = HerramientasReglas.sePuedePedir(pieza, quien: quien, perfil: vm.perfil)
                 TarjetaInventario(
                     pieza: pieza,
-                    quien: HerramientasReglas.quienLaTrae(
-                        pieza,
-                        prestamos: vm.estado.empresa,
-                        kits: vm.estado.kitsEmpresa,
-                        hoy: vm.hoy
-                    ),
+                    quien: quien,
                     onBorrar: vm.puedeBorrar ? { piezaPorBorrar = pieza } : nil,
-                    onEditar: vm.opera ? { abrir(.editar(pieza)) } : nil
+                    onEditar: vm.opera ? { abrir(.editar(pieza)) } : nil,
+                    onPedir: sePide ? { abrir(.pedirPieza(pieza)) } : nil
                 )
             }
         }
@@ -595,15 +598,21 @@ struct HerramientasView: View {
         return datos
     }
 
+    private func hojaPedir(_ pieza: PiezaDeInventario?) -> some View {
+        HojaPedirHerramienta(pieza: pieza, onListo: { aviso in
+            // Donde se ve lo que se acaba de pedir, igual que en Android.
+            vm.cambiarVista(.prestamos)
+            vm.alCrear(aviso)
+        })
+    }
+
     @ViewBuilder
     private func contenidoDeHoja(_ cual: HojaDeHerramientas) -> some View {
         switch cual {
         case .pedir:
-            HojaPedirHerramienta(onListo: { aviso in
-                // Donde se ve lo que se acaba de pedir, igual que en Android.
-                vm.cambiarVista(.prestamos)
-                vm.alCrear(aviso)
-            })
+            hojaPedir(nil)
+        case .pedirPieza(let pieza):
+            hojaPedir(pieza)
         case .asignar:
             HojaAsignarHerramienta(onListo: { vm.alCrear($0) })
         case .comprobar(let prestamo):

@@ -155,11 +155,11 @@ fun FacturasScreen(
     }
 }
 
-internal fun cifrasDeFacturas(r: FacturasResumenDto): List<NxMetric> = listOf(
-    // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta.
-    NxMetric("vencido", "Vencido", FacturasRules.pesos(r.vencido), color = 0xFFDC2626),
-    NxMetric("por-cobrar", "Por cobrar", FacturasRules.pesos(r.porCobrar)),
-    NxMetric("facturado", "Facturado", FacturasRules.pesos(r.facturado)),
+internal fun cifrasDeFacturas(r: FacturasResumenDto): List<NxMetric> = listOfNotNull(
+    // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta. Si es todo lo que se debe, una sola cifra lo dice.
+    NxMetric("vencido", if (FacturasRules.todoVencido(r)) "Por cobrar, ya vencido" else "Vencido", FacturasRules.pesos(r.vencido), color = 0xFFDC2626),
+    NxMetric("por-cobrar", "Por cobrar", FacturasRules.pesos(r.porCobrar)).takeUnless { FacturasRules.todoVencido(r) },
+    NxMetric("facturado", "Facturado en total", FacturasRules.pesos(r.facturado)),
     NxMetric("cobrado", "Cobrado", FacturasRules.pesos(r.cobrado)),
 ) + r.otrasMonedas.orEmpty().map { NxMetric("por-cobrar-${it.moneda}", "Por cobrar · ${it.moneda}", FacturasRules.pesos(it.porCobrar)) }
 

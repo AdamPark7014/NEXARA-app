@@ -589,6 +589,11 @@ enum HerramientasReglas {
     /// Dirección no pide para sí: asigna. El servidor le rechaza pedir (`assertCanCreateToolLoan`).
     static func puedePedir(_ perfil: Perfil) -> Bool { perfil != .direccion }
 
+    /// Si desde su ficha se puede pedir: está libre, nadie la apartó y quien mira pide.
+    static func sePuedePedir(_ pieza: PiezaDeInventario, quien: String?, perfil: Perfil) -> Bool {
+        puedePedir(perfil) && quien == nil && clave(pieza.status) == "AVAILABLE" && bloqueoDe(pieza) == nil
+    }
+
     /// `asigna` y `asignaMaterial` los dice la API (`asignaciones/opciones`), no el perfil: Liz asigna material y Tere no asigna nada.
     /// `loMio`: en «Material» se está viendo lo propio.
     static func botonPrincipal(

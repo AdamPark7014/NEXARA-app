@@ -114,6 +114,10 @@ object HerramientasRules {
     /** Dirección no pide para sí: asigna. */
     fun puedePedir(perfil: Perfil): Boolean = perfil != Perfil.DIRECCION
 
+    /** Si desde su ficha se puede pedir: está libre, nadie la apartó y quien mira pide. */
+    fun sePuedePedir(pieza: KitPiezaDto, quien: String?, perfil: Perfil): Boolean =
+        puedePedir(perfil) && pieza.id != null && quien == null && clave(pieza.status) == "AVAILABLE" && bloqueoDe(pieza) == null
+
     /**
      * [asigna] y [asignaMaterial] los dice la API (`asignaciones/opciones`), no el perfil: Liz asigna material y Tere no asigna nada.
      * [loMio]: en «Material» se está viendo lo propio.

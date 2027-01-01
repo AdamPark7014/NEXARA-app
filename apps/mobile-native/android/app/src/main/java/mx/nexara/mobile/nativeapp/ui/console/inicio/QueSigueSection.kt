@@ -67,6 +67,8 @@ internal fun QueSigueSection(
     sinLoSuyo: Boolean = false,
     /** Si pintó algo que ya debe: quien la llama no dice encima que está al día. */
     onHay: (Boolean) -> Unit = {},
+    /** Cambia cuando se decide algo arriba: lo que ya debe se vuelve a leer y no anuncia lo que ya resolvió. */
+    recarga: Any? = null,
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -84,7 +86,7 @@ internal fun QueSigueSection(
         pendientes = repo.pendientes()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(recarga) {
         try {
             recargar()
         } catch (e: CancellationException) {

@@ -245,7 +245,7 @@ fun ViaticosScreen(
                 if (base.isNotEmpty()) {
                     item(key = "pasos") {
                         PasosViaticos(
-                            resumen = PasosViaticosRules.visibles(pasos, paso),
+                            resumen = PasosViaticosRules.visibles(pasos, paso, deposita = enEquipo && state.quien.puedeDepositar),
                             elegido = paso,
                             onElegir = { pasoTocado = true; pasoElegido = it },
                             pie = PasosViaticosRules.pie(base, NxFormat.hoyMexico()).takeIf { enEquipo },

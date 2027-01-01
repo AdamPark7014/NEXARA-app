@@ -440,8 +440,16 @@ export function sugerenciasDeAlmacen(d: { herramientas: Array<{ nombre: string |
   return lista;
 }
 
-/** A la contadora: las facturas hechas que nadie ha timbrado. `faltantes`: cuántos datos le faltan a cada una para poder timbrarse. */
-export function sugerenciaDeTimbrar(faltantes: number[]): Sugerencia | null {
+/** «le falta RFC, CP fiscal y 4 datos más»: el nombre corto, sin repetir si falta del cliente y de la empresa. */
+function queLeFalta(datos: string[]): string {
+  const cortos = [...new Set(datos.map((d) => d.split(' (')[0]!.replace(/ del (receptor|emisor)$/, '')))];
+  const mas = cortos.length - 2;
+  if (mas > 0) return `le falta ${cortos.slice(0, 2).join(', ')} y ${mas} ${mas === 1 ? 'dato' : 'datos'} más`;
+  return `le falta ${cortos.join(' y ')}`;
+}
+
+/** A la contadora: las facturas hechas que nadie ha timbrado. `faltantes`: cuántos datos le faltan a cada una para poder timbrarse; `datos`: cuáles, cuando es una sola. */
+export function sugerenciaDeTimbrar(faltantes: number[], datos: string[] = []): Sugerencia | null {
   const cuantas = faltantes.length;
   if (cuantas <= 0) return null;
   const titulo = cuantas === 1 ? '1 factura por timbrar' : `${cuantas} facturas por timbrar`;
@@ -450,7 +458,9 @@ export function sugerenciaDeTimbrar(faltantes: number[]): Sugerencia | null {
   const detalle = incompletas.length === 0
     ? `${cuantas === 1 ? 'Está completa y no tiene' : 'Están completas y no tienen'} folio fiscal.`
     : cuantas === 1
-      ? `Antes hay que completarla: le faltan datos para timbrarla.`
+      ? datos.length
+        ? `Antes hay que completarla: ${queLeFalta(datos)}.`
+        : 'Antes hay que completarla: le faltan datos para timbrarla.'
       : incompletas.length === cuantas
         ? 'Antes hay que completarlas: a todas les faltan datos.'
         : `A ${incompletas.length} ${incompletas.length === 1 ? 'le faltan' : 'les faltan'} datos.`;

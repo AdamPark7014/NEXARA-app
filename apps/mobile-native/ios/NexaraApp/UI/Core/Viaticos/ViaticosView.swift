@@ -202,7 +202,7 @@ struct ViaticosView: View {
                     }
 
                     if enLista && !base.isEmpty {
-                        PasosViaticosVista(resumen: PasosViaticosRules.visibles(pasos, elegido: paso), elegido: paso, pie: enEquipo ? PasosViaticosRules.pie(base) : nil) {
+                        PasosViaticosVista(resumen: PasosViaticosRules.visibles(pasos, elegido: paso, deposita: enEquipo && quien.puedeDepositar), elegido: paso, pie: enEquipo ? PasosViaticosRules.pie(base) : nil) {
                             pasoElegido[actual] = .some($0)
                         }
                     }

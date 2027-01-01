@@ -294,6 +294,16 @@ class HerramientasPorRolTest {
     }
 
     @Test
+    fun `desde su ficha se pide solo la que esta libre`() {
+        val libre = pieza(1).copy(status = "AVAILABLE", panoramicPhotoUrl = "/a.jpg", serialPhotoUrl = "/b.jpg")
+        assertTrue(HerramientasRules.sePuedePedir(libre, null, HerramientasRules.Perfil.CONSULTA))
+        assertFalse(HerramientasRules.sePuedePedir(libre, null, HerramientasRules.Perfil.DIRECCION))
+        assertFalse(HerramientasRules.sePuedePedir(libre, "Reservada: Ana", HerramientasRules.Perfil.CONSULTA))
+        assertFalse(HerramientasRules.sePuedePedir(libre.copy(status = "IN_REPAIR"), null, HerramientasRules.Perfil.CONSULTA))
+        assertFalse(HerramientasRules.sePuedePedir(libre.copy(serialPhotoUrl = null), null, HerramientasRules.Perfil.CONSULTA))
+    }
+
+    @Test
     fun `se comprueba solo lo que se trae y hasta seis fotos`() {
         val mia = PrestamoHerramientaDto(id = 1, status = "IN_USE")
         assertTrue(HerramientasRules.sePuedeComprobar(mia))

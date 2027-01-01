@@ -143,6 +143,14 @@ final class FacturasTests: XCTestCase {
         XCTAssertFalse(R.puedeEliminar(timbrada))
     }
 
+    func testLaListaDiceQueLeFaltaALaFactura() {
+        func falta(_ datos: [String]) -> String? { R.queFalta(con(borrador) { $0.faltaParaTimbrar = datos }) }
+        XCTAssertNil(falta([]))
+        XCTAssertEqual(falta(["uso de CFDI"]), "falta uso de CFDI")
+        XCTAssertEqual(falta(["RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "RFC del emisor"]), "falta RFC y CP fiscal")
+        XCTAssertEqual(falta(["RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI"]), "falta RFC, CP fiscal y 1 más")
+    }
+
     func testLaVencidaDiceCuantoLlevaYNoCuandoSeEmitio() {
         let ahora = Date(timeIntervalSince1970: 1_798_653_600) // 30 dic 2026, 12:00 en México
         let vencida = con(timbrada) {

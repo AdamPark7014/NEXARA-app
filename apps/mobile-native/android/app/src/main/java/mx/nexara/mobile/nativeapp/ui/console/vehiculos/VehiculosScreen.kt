@@ -993,7 +993,7 @@ internal fun SolicitudRow(
             extra = {
                 Text(
                     // Quién se lo asignó, o por qué se rechazó o se canceló, con sus palabras.
-                    listOfNotNull(estado.texto, PrestamosRules.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }).joinToString(" · "),
+                    listOfNotNull(estado.texto, PrestamosRules.horaVencida(solicitud, NxReloj.ahora()), PrestamosRules.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = estado.tono.texto(),
                 )
@@ -1055,12 +1055,12 @@ internal fun DisponibleRow(
         inicio = { MosaicoVehiculo() },
         fin = when {
             yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
-            vehiculo.pedidaPorOtro == true -> { { NxStatusChip("Ya la pidieron", NxTone.Warning) } }
+            // Con quién y para cuándo ya escrito, la pastilla repetía lo mismo.
+            vehiculo.pedidaPorOtro == true && pedida == null -> { { NxStatusChip("Ya la pidieron", NxTone.Warning) } }
             vehiculo.combustibleUltimoPct?.let { FlotillaRules.nivelCombustible(it) } == FlotillaRules.NivelCombustible.BAJO ->
                 { { NxStatusChip("Gasolina baja", NxTone.Danger) } }
             else -> null
         },
-        flecha = !yaSolicitada && vehiculo.pedidaPorOtro != true,
         onClick = { abierta = true },
         separador = separador,
         maxLineasPrincipal = 1,

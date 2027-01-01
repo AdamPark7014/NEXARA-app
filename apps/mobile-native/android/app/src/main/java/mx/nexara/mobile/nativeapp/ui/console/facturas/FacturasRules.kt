@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.FacturaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoRespuestaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturasConexionDto
+import mx.nexara.mobile.nativeapp.data.api.FacturasResumenDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -22,6 +23,9 @@ object FacturasRules {
     fun centavos(monto: String?): Long = Dinero.deApi(monto?.trim()?.toDoubleOrNull())
 
     fun pesos(monto: String?): String = Dinero.pesos(centavos(monto))
+
+    /** Todo lo que se debe ya venció: «Vencido» y «Por cobrar» serían la misma cifra dos veces. */
+    fun todoVencido(r: FacturasResumenDto): Boolean = centavos(r.vencido) > 0 && centavos(r.vencido) == centavos(r.porCobrar)
 
     /** El importe de la factura; si no es en pesos, dice en qué moneda va («$1,200.00 USD»). */
     fun importe(f: FacturaDto): String {
@@ -108,6 +112,7 @@ object FacturasRules {
             vencio(f, hoy) ?: fecha(f.issueDate),
             tipo(f).takeIf { it != "Ingreso" },
             if (pendiente) "pendiente ${Dinero.pesos(saldo)}" else null,
+            queFalta(f),
         ).joinToString(" · ")
     }
 
@@ -155,6 +160,19 @@ object FacturasRules {
             renglon("De la factura", falta.filter { !it.endsWith(DEL_RECEPTOR) && !it.endsWith(DEL_EMISOR) }),
             renglon("De tu empresa", falta.filter { it.endsWith(DEL_EMISOR) }.map { it.removeSuffix(DEL_EMISOR) }),
         ).joinToString("\n")
+    }
+
+    /** «falta RFC, CP fiscal y 4 más»: en la lista, «Faltan datos» a secas obligaba a entrar para saber cuáles. */
+    fun queFalta(f: FacturaDto): String? {
+        if (!puedeTimbrar(f)) return null
+        val datos = f.faltaParaTimbrar.orEmpty().map { it.substringBefore(" (").removeSuffix(DEL_RECEPTOR).removeSuffix(DEL_EMISOR) }
+            .map { if (it == SIN_CONCEPTO && conceptoDelImporte(f) != null) "descripción del concepto" else it }.distinct()
+        return when (datos.size) {
+            0 -> null
+            1 -> "falta ${datos[0]}"
+            2 -> "falta ${datos[0]} y ${datos[1]}"
+            else -> "falta ${datos[0]}, ${datos[1]} y ${datos.size - 2} más"
+        }
     }
 
     private const val SIN_CONCEPTO = "al menos un concepto"

@@ -169,6 +169,8 @@ fun HerramientasScreen(
     }
     // La cuenta técnica entra como quien administra, pero el servidor no la deja decidir: él lo dice.
     val opera = HerramientasRules.puedeOperar(perfil) && state.resumen?.puede?.administrar != false
+    // Desde la ficha del inventario se pide esa misma pieza, sin volver a buscarla.
+    var pidiendoPieza by remember { mutableStateOf<KitPiezaDto?>(null) }
     val inventarioVisible = remember(state.inventario, consulta) {
         HerramientasRules.buscarInventario(state.inventario, consulta)
     }
@@ -365,6 +367,7 @@ fun HerramientasScreen(
                             enKits = HojaDeKits.Editar(pieza)
                         }.takeIf { HerramientasRules.puedeOperar(perfil) },
                         onBorrar = if (vm.puedeBorrar) { pieza -> porBorrar = pieza } else null,
+                        onPedir = { pieza -> pidiendoPieza = pieza },
                     )
                 }
             }
@@ -465,6 +468,17 @@ fun HerramientasScreen(
             onAprobarRenovacion = { r -> vm.aprobarRenovacion(r) { dialogoAlmacen = null } },
             onRechazarPrestamo = { p, motivo -> vm.rechazarPrestamo(p, motivo) { dialogoAlmacen = null } },
             onRechazarRenovacion = { r, motivo -> vm.rechazarRenovacion(r, motivo) { dialogoAlmacen = null } },
+        )
+    }
+
+    pidiendoPieza?.let { pieza ->
+        HojaPedirHerramienta(
+            pieza = pieza,
+            onListo = {
+                pidiendoPieza = null
+                vm.hecho(it, HerramientasRules.Vista.PRESTAMOS)
+            },
+            onCerrar = { pidiendoPieza = null },
         )
     }
 

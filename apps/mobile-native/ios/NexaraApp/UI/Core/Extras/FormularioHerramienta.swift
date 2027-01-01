@@ -2,9 +2,11 @@ import SwiftUI
 
 /// Pedir prestada una herramienta y esperar respuesta.
 struct HojaPedirHerramienta: View {
+    /// Desde el inventario ya viene elegida.
+    var pieza: PiezaDeInventario?
     let onListo: (String) -> Void
 
-    var body: some View { FormularioHerramienta(asigna: false, fija: nil, onListo: onListo) }
+    var body: some View { FormularioHerramienta(asigna: false, fija: nil, pieza: pieza, onListo: onListo) }
 }
 
 /// Asignarla sin que la pidan: queda aprobada y apartada, con su código. Con `actividad` se abre desde ese trabajo y ya trae a su responsable.
@@ -36,13 +38,14 @@ private struct FormularioHerramienta: View {
     private let asigna: Bool
     private let hoy: HerramientasReglas.Dia
 
-    init(asigna: Bool, fija: ActividadFija?, onListo: @escaping (String) -> Void) {
+    init(asigna: Bool, fija: ActividadFija?, pieza: PiezaDeInventario? = nil, onListo: @escaping (String) -> Void) {
         self.asigna = asigna
         self.onListo = onListo
         let hoy = Reglas.Dia.hoy()
         self.hoy = hoy
         let dia = Reglas.diaUtil(fija?.fecha, hoy: hoy).iso
         _t = StateObject(wrappedValue: Trabajo(asigna: asigna, fija: fija))
+        _piezas = State(initialValue: pieza.map { [Self.elegible($0)] } ?? [])
         _sale = State(initialValue: dia)
         _regresa = State(initialValue: dia)
     }
@@ -122,15 +125,17 @@ private struct FormularioHerramienta: View {
     }
 
     private func buscar(_ consulta: String) async throws -> [PiezaElegible] {
-        try await HerramientasRepository.shared.buscarInventario(consulta).map { p in
-            PiezaElegible(
-                id: p.id,
-                nombre: Reglas.tituloPieza(p),
-                detalle: Reglas.renglonesPieza(p).joined(separator: " · ").nilSiVacio,
-                foto: p.panoramicPhotoUrl,
-                bloqueo: Reglas.bloqueoDe(p)
-            )
-        }
+        try await HerramientasRepository.shared.buscarInventario(consulta).map { Self.elegible($0) }
+    }
+
+    private static func elegible(_ p: PiezaDeInventario) -> PiezaElegible {
+        PiezaElegible(
+            id: p.id,
+            nombre: Reglas.tituloPieza(p),
+            detalle: Reglas.renglonesPieza(p).joined(separator: " · ").nilSiVacio,
+            foto: p.panoramicPhotoUrl,
+            bloqueo: Reglas.bloqueoDe(p)
+        )
     }
 
     private func enviar() {

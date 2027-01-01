@@ -346,16 +346,12 @@ struct AlmacenView: View {
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
-        // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
-        if !opera, vista == .todo, compras.puedePedir || ordenes.visible {
-            NxFormGroup {
-                if compras.puedePedir { PedirCompraFilas(modelo: compras) }
-                if compras.puedePedir, ordenes.visible { NxInsetDivider() }
-                if ordenes.visible { OrdenCompraFilas(modelo: ordenes) }
-            }
-        }
         if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, clave o almacén")
+        }
+        // Pedir va arriba y no después de todo el inventario. Con compras son cinco renglones: se pliegan, o el inventario no se ve.
+        if !opera, vista == .todo, compras.puedePedir || ordenes.visible {
+            pedirYComprar
         }
 
         let filas = visibles
@@ -455,18 +451,42 @@ struct AlmacenView: View {
 
     private var acciones: some View {
         NxFormGroup {
-            NxFila(
-                titulo: "Pedir, comprar y más",
-                subtitulo: masAbierto ? nil : "Material, compras y lotes",
-                onClick: { withAnimation(.snappy) { masAbierto.toggle() } },
-                trailing: {
-                    Image(systemName: masAbierto ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
-                }
-            )
+            renglonPlegable("Pedir, comprar y más", "Material, compras y lotes")
             if masAbierto { filasDeAcciones }
+        }
+    }
+
+    private func renglonPlegable(_ titulo: String, _ subtitulo: String) -> some View {
+        NxFila(
+            titulo: titulo,
+            subtitulo: masAbierto ? nil : subtitulo,
+            onClick: { withAnimation(.snappy) { masAbierto.toggle() } },
+            trailing: {
+                Image(systemName: masAbierto ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+        )
+    }
+
+    /// De quien consulta: sin compras son dos renglones a la vista; con compras, uno que se abre aquí mismo.
+    @ViewBuilder
+    private var pedirYComprar: some View {
+        NxFormGroup {
+            if ordenes.visible {
+                renglonPlegable(compras.puedePedir ? "Pedir y comprar" : "Comprar", "Órdenes y proveedores")
+                if masAbierto {
+                    if compras.puedePedir {
+                        NxInsetDivider()
+                        PedirCompraFilas(modelo: compras)
+                    }
+                    NxInsetDivider()
+                    OrdenCompraFilas(modelo: ordenes)
+                }
+            } else {
+                PedirCompraFilas(modelo: compras)
+            }
         }
     }
 

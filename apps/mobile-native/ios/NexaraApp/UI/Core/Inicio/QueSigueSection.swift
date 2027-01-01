@@ -54,6 +54,8 @@ struct QueSigueSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await recargar() }
+        // Al aprobar algo arriba, lo que ya debe se vuelve a leer y no anuncia lo que ya resolvió.
+        .refreshOnModels(TeTocaDecidirModelo.modelos, throttleSeconds: 1.5) { await recargar() }
         .onChange(of: haySugerencias, initial: true) { _, hay in onHay?(hay) }
     }
 

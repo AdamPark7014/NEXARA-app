@@ -95,7 +95,7 @@ enum PasosViaticosRules {
         /// De quién es el paso o, si a quien mira le toca algo, cuántos.
         var detalle: String {
             switch teTocan {
-            case 0: return paso.quien
+            case 0: return cuantos == 0 ? "Nada por ahora" : paso.quien
             case 1: return "Te toca 1"
             default: return "Te tocan \(teTocan)"
             }
@@ -115,8 +115,9 @@ enum PasosViaticosRules {
     }
 
     /// Solo los pasos con algo (o el que se está viendo): cinco renglones en cero empujaban lo propio fuera de la pantalla.
-    static func visibles(_ resumen: [Resumen], elegido: Paso?) -> [Resumen] {
-        resumen.filter { $0.cuantos > 0 || $0.paso == elegido }
+    /// A quien deposita su paso se le dice aunque esté en cero: sin él no sabía si no había nada o si no se cargó.
+    static func visibles(_ resumen: [Resumen], elegido: Paso?, deposita: Bool = false) -> [Resumen] {
+        resumen.filter { $0.cuantos > 0 || $0.paso == elegido || (deposita && $0.paso == .depositar) }
     }
 
     /// Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos.

@@ -270,7 +270,8 @@ fun InicioScreen(
             onDecidida = { vm.load(initial = false) },
         )
     }
-    val hayQueDecidir = DecisionesRules.cuantas(decidir.grupos, sinDecidir) > 0 || decidir.aviso != null || decidir.error != null || decidir.sinLeer
+    val porDecidir = DecisionesRules.cuantas(decidir.grupos, sinDecidir)
+    val hayQueDecidir = porDecidir > 0 || decidir.aviso != null || decidir.error != null || decidir.sinLeer
 
     NxPullToRefreshBox(
         isRefreshing = state.isRefreshing || attendance?.isRefreshing == true,
@@ -436,6 +437,7 @@ fun InicioScreen(
                             onAbrirModulo = onAbrirModulo,
                             modulos = extras,
                             soloLoSuyo = true,
+                            recarga = porDecidir,
                         )
                     }
                 }
@@ -461,6 +463,7 @@ fun InicioScreen(
                                 onAbrirModulo = onAbrirModulo,
                                 modulos = extras,
                                 soloLoSuyo = true,
+                                recarga = porDecidir,
                                 onHay = { debeAlgo = it },
                             )
                             if (!debeAlgo) TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)

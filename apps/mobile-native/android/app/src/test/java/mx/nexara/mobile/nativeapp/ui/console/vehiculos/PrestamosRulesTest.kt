@@ -42,7 +42,7 @@ class PrestamosRulesTest {
 
     @Test
     fun `cada solicitud dice en que va y de quien espera firma`() {
-        assertEquals("Espera a Lizeth", PrestamosRules.estadoDeSolicitud(s("Pendiente", espera = "Lizeth")).texto)
+        assertEquals("En espera de Lizeth", PrestamosRules.estadoDeSolicitud(s("Pendiente", espera = "Lizeth")).texto)
         assertEquals("Por aprobar", PrestamosRules.estadoDeSolicitud(s("Pendiente")).texto)
         assertEquals(PrestamosRules.Estado("Aprobada", NxTone.Success, true), PrestamosRules.estadoDeSolicitud(s("Aprobado")))
         assertEquals("Lo traes", PrestamosRules.estadoDeSolicitud(s("Aprobado", "En uso")).texto)
@@ -104,9 +104,18 @@ class PrestamosRulesTest {
     }
 
     @Test
+    fun `a quien pidio le dice que su hora ya paso`() {
+        val mia = SolicitudResumenDto(id = 7, estatusAprobacion = "Pendiente", fechaInicioSolicitada = ahora.minusSeconds(900).toString(), fechaFinSolicitada = ahora.plusSeconds(3600).toString())
+        assertEquals("ya pasó tu hora de salida", PrestamosRules.horaVencida(mia, ahora))
+        assertEquals("ya pasó hasta el regreso: cancélala y pide otra", PrestamosRules.horaVencida(mia.copy(fechaFinSolicitada = ahora.minusSeconds(60).toString()), ahora))
+        assertNull(PrestamosRules.horaVencida(mia.copy(fechaInicioSolicitada = ahora.plusSeconds(60).toString()), ahora))
+        assertNull(PrestamosRules.horaVencida(mia.copy(estatusAprobacion = "Aprobado"), ahora))
+    }
+
+    @Test
     fun `dice para cuando la pidio otra persona`() {
         val v = VehiculoFlotaDto(id = 1, pedidaPorOtro = true, pedidaDesde = "2026-12-25T13:00:00Z", pedidaHasta = "2026-12-26T00:00:00Z")
-        assertEquals("Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar", PrestamosRules.pedidaPorOtro(v, ahora))
+        assertEquals("Otra persona la pidió: mañana, de 07:00 a 18:00", PrestamosRules.pedidaPorOtro(v, ahora))
         assertEquals(
             "Pablo Nieto la pidió: mañana, de 07:00 a 18:00 · falta la firma final",
             PrestamosRules.pedidaPorOtro(v.copy(pedidaPor = "Pablo Nieto", pedidaFirmada = true), ahora),

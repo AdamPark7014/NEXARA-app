@@ -291,8 +291,12 @@ struct TarjetaInventario: View {
     var onBorrar: (() -> Void)? = nil
     /// Solo quien administra.
     var onEditar: (() -> Void)? = nil
+    /// Pedirla desde su ficha; nil si no está libre o quien mira no pide.
+    var onPedir: (() -> Void)? = nil
 
     @State private var abierta = false
+    /// Una hoja no abre otra encima: se pide al terminar de cerrarse la ficha.
+    @State private var pideAlCerrar = false
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPieza(pieza)
@@ -339,9 +343,20 @@ struct TarjetaInventario: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: onBorrar == nil && onEditar == nil ? .combine : .contain)
-        .sheet(isPresented: $abierta) {
-            HojaDeHerramienta(pieza: pieza, quien: quien, onCerrar: { abierta = false })
+        .sheet(isPresented: $abierta, onDismiss: pedirSiToca) {
+            HojaDeHerramienta(
+                pieza: pieza,
+                quien: quien,
+                onPedir: onPedir == nil ? nil : { pideAlCerrar = true; abierta = false },
+                onCerrar: { abierta = false }
+            )
         }
+    }
+
+    private func pedirSiToca() {
+        guard pideAlCerrar else { return }
+        pideAlCerrar = false
+        onPedir?()
     }
 }
 
@@ -349,6 +364,7 @@ struct TarjetaInventario: View {
 private struct HojaDeHerramienta: View {
     let pieza: PiezaDeInventario
     let quien: String?
+    var onPedir: (() -> Void)?
     let onCerrar: () -> Void
 
     private struct Dato: Identifiable {
@@ -400,6 +416,7 @@ private struct HojaDeHerramienta: View {
                     }
                 }
                 ForEach(datos) { d in NxRenglonFicha(etiqueta: d.id, valor: d.valor, ficha: nil) }
+                if let onPedir { NxPrimaryButton("Pedir esta herramienta", action: onPedir) }
             }
         }
     }

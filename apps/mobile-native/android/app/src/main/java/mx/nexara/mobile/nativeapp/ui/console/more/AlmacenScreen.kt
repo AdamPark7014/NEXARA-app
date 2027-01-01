@@ -470,15 +470,6 @@ fun AlmacenScreen(
                     }
                 }
             } else if (datos != null) {
-                // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
-                if (!opera && vista == AlmacenRules.Vista.TODO && (compras.puedePedir || ordenes.visible)) {
-                    item(key = "pedir") {
-                        NxGrupo {
-                            if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
-                            if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
-                        }
-                    }
-                }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
                 if (!opera && (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6)) {
                     item(key = "buscar") {
@@ -487,6 +478,30 @@ fun AlmacenScreen(
                             onValueChange = vm::buscar,
                             placeholder = "Buscar por producto, clave o almacén",
                         )
+                    }
+                }
+                // Pedir va arriba y no después de todo el inventario. Con compras son cinco renglones: se pliegan, o el inventario no se ve.
+                if (!opera && vista == AlmacenRules.Vista.TODO && (compras.puedePedir || ordenes.visible)) {
+                    item(key = "pedir") {
+                        NxGrupo {
+                            if (ordenes.visible) {
+                                NxFila(
+                                    principal = if (compras.puedePedir) "Pedir y comprar" else "Comprar",
+                                    secundario = if (masAbierto) null else "Órdenes y proveedores",
+                                    onClick = { masAbierto = !masAbierto },
+                                    fin = {
+                                        Icon(
+                                            if (masAbierto) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                            contentDescription = if (masAbierto) "Cerrar" else "Abrir",
+                                            tint = NxTheme.colors.muted,
+                                        )
+                                    },
+                                    separador = masAbierto,
+                                )
+                            }
+                            if (compras.puedePedir && (masAbierto || !ordenes.visible)) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                            if (ordenes.visible && masAbierto) OrdenCompraFilas(ordenes, ordenesVm)
+                        }
                     }
                 }
 

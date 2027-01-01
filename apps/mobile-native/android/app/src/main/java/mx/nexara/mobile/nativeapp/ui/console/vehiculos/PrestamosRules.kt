@@ -74,13 +74,13 @@ object PrestamosRules {
         }
     }
 
-    /** «Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar»; a quien los lleva, con nombre y qué firma falta. Null si nadie, si no se sabe para cuándo o si ya pasó. */
+    /** «Otra persona la pidió: mañana, de 07:00 a 18:00» (que está sin autorizar lo dice el título del grupo); a quien los lleva, con nombre y si falta la firma final. Null si nadie, si no se sabe para cuándo o si ya pasó. */
     fun pedidaPorOtro(v: VehiculoFlotaDto, ahora: Instant): String? {
         if (v.pedidaPorOtro != true || (instante(v.pedidaDesde) == null && instante(v.pedidaHasta) == null)) return null
         if (instante(v.pedidaHasta)?.let { it < ahora } == true) return null
         val quien = v.pedidaPor?.trim()?.takeIf { it.isNotEmpty() } ?: "Otra persona"
-        val falta = if (v.pedidaFirmada == true) "falta la firma final" else "sin autorizar"
-        return "$quien la pidió: ${periodo(v.pedidaDesde, v.pedidaHasta, ahora)} · $falta"
+        val falta = if (v.pedidaFirmada == true) " · falta la firma final" else ""
+        return "$quien la pidió: ${periodo(v.pedidaDesde, v.pedidaHasta, ahora)}$falta"
     }
 
     /** La siguiente media hora en punto, para no empezar la salida en el pasado. */
@@ -148,11 +148,18 @@ object PrestamosRules {
         return when {
             estatus.startsWith("rechazad") -> Estado("Rechazada", NxTone.Danger, false)
             estatus.startsWith("cancelad") -> Estado("Cancelada", NxTone.Neutral, false)
-            !aprobada(s) -> Estado(s.espera?.trim()?.takeIf { it.isNotEmpty() }?.let { "Espera a $it" } ?: "Por aprobar", NxTone.Warning, true)
+            !aprobada(s) -> Estado(s.espera?.trim()?.takeIf { it.isNotEmpty() }?.let { "En espera de $it" } ?: "Por aprobar", NxTone.Warning, true)
             entrega == "devuelto" -> Estado("Devuelto", NxTone.Neutral, false)
             entrega == "en uso" -> Estado("Lo traes", NxTone.Info, true)
             else -> Estado("Aprobada", NxTone.Success, true)
         }
+    }
+
+    /** A quien pidió, lo mismo que ya se le dice a quien autoriza: su hora pasó y nadie ha firmado. Null si aún no llega. */
+    fun horaVencida(s: SolicitudResumenDto, ahora: Instant): String? {
+        if (!SolicitudVehiculoRules.estaPendiente(s)) return null
+        if (instante(s.fechaFinSolicitada)?.let { it <= ahora } == true) return "ya pasó hasta el regreso: cancélala y pide otra"
+        return if (instante(s.fechaInicioSolicitada)?.let { it < ahora } == true) "ya pasó tu hora de salida" else null
     }
 
     /** Aprobada y sin salir: «Ya no lo ocupo» la deja libre para alguien más. */

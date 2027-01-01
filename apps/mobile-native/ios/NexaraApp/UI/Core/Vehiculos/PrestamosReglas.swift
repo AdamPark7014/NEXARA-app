@@ -58,14 +58,14 @@ enum PrestamosReglas {
         }
     }
 
-    /// «Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar»; a quien los lleva, con nombre y qué firma falta. Nil si nadie, si no se sabe para cuándo o si ya pasó.
+    /// «Otra persona la pidió: mañana, de 07:00 a 18:00» (que está sin autorizar lo dice el título del grupo); a quien los lleva, con nombre y si falta la firma final. Nil si nadie, si no se sabe para cuándo o si ya pasó.
     static func pedidaPorOtro(
         _ pedida: Bool, desde: String?, hasta: String?, ahora: Date, quien: String? = nil, firmada: Bool = false
     ) -> String? {
         guard pedida, instante(desde) != nil || instante(hasta) != nil else { return nil }
         if let fin = instante(hasta), fin < ahora { return nil }
-        let falta = firmada ? "falta la firma final" : "sin autorizar"
-        return "\(conTexto(quien) ?? "Otra persona") la pidió: \(periodo(desde, hasta, ahora: ahora)) · \(falta)"
+        let falta = firmada ? " · falta la firma final" : ""
+        return "\(conTexto(quien) ?? "Otra persona") la pidió: \(periodo(desde, hasta, ahora: ahora))\(falta)"
     }
 
     /// La siguiente media hora en punto, para no empezar la salida en el pasado.
@@ -119,10 +119,18 @@ enum PrestamosReglas {
         let entrega = llano(s.entregaEstatus)
         if estatus.hasPrefix("rechazad") { return Estado(texto: "Rechazada", tono: .danger, viva: false) }
         if estatus.hasPrefix("cancelad") { return Estado(texto: "Cancelada", tono: .neutral, viva: false) }
-        if !aprobada(s) { return Estado(texto: conTexto(s.espera).map { "Espera a \($0)" } ?? "Por aprobar", tono: .warning, viva: true) }
+        if !aprobada(s) { return Estado(texto: conTexto(s.espera).map { "En espera de \($0)" } ?? "Por aprobar", tono: .warning, viva: true) }
         if entrega == "devuelto" { return Estado(texto: "Devuelto", tono: .neutral, viva: false) }
         if entrega == "en uso" { return Estado(texto: "Lo traes", tono: .info, viva: true) }
         return Estado(texto: "Aprobada", tono: .success, viva: true)
+    }
+
+    /// A quien pidió, lo mismo que ya se le dice a quien autoriza: su hora pasó y nadie ha firmado. Nil si aún no llega.
+    static func horaVencida(_ s: SolicitudResumen, ahora: Date) -> String? {
+        guard s.pendiente else { return nil }
+        if let fin = instante(s.fechaFinSolicitada), fin <= ahora { return "ya pasó hasta el regreso: cancélala y pide otra" }
+        if let inicio = instante(s.fechaInicioSolicitada), inicio < ahora { return "ya pasó tu hora de salida" }
+        return nil
     }
 
     /// Aprobada y sin salir: «Ya no lo ocupo» la deja libre para alguien más.
