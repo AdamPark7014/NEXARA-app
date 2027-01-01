@@ -201,7 +201,12 @@ internal fun AhoraTarjeta(
     }
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             val linea = mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.lineaAhora(a, segundos)
-            val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
+            // «Atrasada» y «por vencer» en verde se contradecían.
+    val colorLinea = when {
+        a.semaforo?.trim()?.lowercase() == mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo.ROJO -> c.dangerText
+        a.enPausa == true || a.semaforo?.trim()?.lowercase() == mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo.AMARILLO -> c.warningText
+        else -> c.brandText
+    }
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
                 verticalAlignment = Alignment.CenterVertically,

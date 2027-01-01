@@ -49,7 +49,7 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
          "product":{"id":2,"name":"Caja","sku":"CAJ"},
          "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
         """)
-        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 1,200 · mínimo 100 · 40 en reserva · Bodega central")
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 1,200 · mínimo 100 · 1,160 libres · Bodega central")
     }
 
     func testDetalleExistencia_unoReservadoVaEnSingular() throws {
@@ -58,7 +58,7 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
          "product":{"id":6,"name":"Caja","sku":"CAJ"},
          "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
         """)
-        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 9 · mínimo 4 · 1 en reserva · Bodega central")
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 9 · mínimo 4 · 8 libres · Bodega central")
     }
 
     func testTituloDeLaLista_diceLaCuentaUnaSolaVez() {

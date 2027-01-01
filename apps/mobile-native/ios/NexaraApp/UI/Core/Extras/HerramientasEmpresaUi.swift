@@ -362,7 +362,16 @@ private struct HojaDeHerramienta: View {
 
     private var datos: [Dato] {
         dato("Código", pieza.codigoInterno) + dato("Modelo", pieza.model) + dato("Serie", pieza.serialNumber)
-            + dato("La trae", quien) + dato("Para", SeguimientoHerramientas.paraQue(pieza.poseedor?.para))
+            + deQuien + dato("Para", SeguimientoHerramientas.paraQue(pieza.poseedor?.para))
+    }
+
+    /// «La trae» · «Ana»; «Pedida» · «Pablo, 30 dic»; lo demás, «Está» · «En el kit de Luis». Antes salía «La trae: Pedida: Pablo».
+    private var deQuien: [Dato] {
+        guard let quien else { return [] }
+        for (prefijo, nombre) in [("La trae ", "La trae"), ("Pedida: ", "Pedida")] where quien.hasPrefix(prefijo) {
+            return dato(nombre, String(quien.dropFirst(prefijo.count)))
+        }
+        return dato("Está", quien)
     }
 
     private func dato(_ nombre: String, _ valor: String?) -> [Dato] {

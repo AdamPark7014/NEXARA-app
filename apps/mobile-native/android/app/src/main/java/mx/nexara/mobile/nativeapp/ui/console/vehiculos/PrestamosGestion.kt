@@ -285,7 +285,7 @@ private fun HojaDelPrestamo(
         }
         NxGrupo {
             regreso?.let { NxFila(principal = "Registrar regreso", secundario = "Con las fotos y el tablero", onClick = { onChecklist(it) }) }
-            salida?.let { NxFila(principal = "Registrar salida", secundario = "Con las fotos y el tablero", onClick = { onChecklist(it) }) }
+            salida?.let { NxFila(principal = "Entregar", secundario = "Con las fotos y el tablero", onClick = { onChecklist(it) }) }
             if (esPrestamo && v.extension == null) NxFila(principal = "Extender préstamo", onClick = { onHoja(HojaDeGestion.Extender) })
             NxFila(principal = "Reportar problema", onClick = { onHoja(HojaDeGestion.Reportar) }, separador = salida != null)
             // Lo que no se quiere tocar por error va al final y en rojo.

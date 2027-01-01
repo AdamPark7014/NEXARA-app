@@ -147,7 +147,7 @@ class AlmacenRulesTest {
     fun theDetailLineOnlySaysWhatItKnows() {
         assertEquals("Hay 10 · mínimo 5 · Bodega central", AlmacenRules.detalleTexto(nivel(cantidad = "10", reorden = "5")))
         assertEquals(
-            "Hay 10 · mínimo 5 · 3 en reserva · Bodega central",
+            "Hay 10 · mínimo 5 · 7 libres · Bodega central",
             AlmacenRules.detalleTexto(nivel(cantidad = "10", reorden = "5", reservado = "3")),
         )
     }

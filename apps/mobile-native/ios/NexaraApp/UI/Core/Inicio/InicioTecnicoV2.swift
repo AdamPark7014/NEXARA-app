@@ -157,7 +157,7 @@ private struct InicioAhoraContenido: View {
 
     private var encabezado: some View {
         // Maqueta v4 (21-12, igual que Actividades): icono de color, «Ahora · 37 min · en tiempo», título y cliente · folio.
-        let verde = item.enPausa == true ? NxColors.warningText : NxColors.brandText
+        let verde = ActividadesPremiumReglas.tintaAhora(semaforo: item.semaforo, avisa: item.enPausa == true)
         return HStack(alignment: .top, spacing: 4) {
         Button(action: onDetalle) {
             HStack(alignment: .center, spacing: 12) {

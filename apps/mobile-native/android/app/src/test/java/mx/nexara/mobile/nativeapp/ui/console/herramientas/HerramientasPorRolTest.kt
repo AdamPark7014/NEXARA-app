@@ -230,6 +230,9 @@ class HerramientasPorRolTest {
         assertNull(HerramientasRules.quienLaTrae(pieza(4, "ASSIGNED"), prestamos, kits))
         val pedida = pieza(9).copy(yaPedida = true, pedidaPara = "30 dic al 2 ene")
         assertEquals("Pedida: 30 dic al 2 ene", HerramientasRules.quienLaTrae(pedida, prestamos, kits))
+        assertEquals("Pedida" to "30 dic al 2 ene", HerramientasRules.datoDeQuien("Pedida: 30 dic al 2 ene"))
+        assertEquals("La trae" to "Ana", HerramientasRules.datoDeQuien("La trae Ana"))
+        assertEquals("Está" to "En el kit de Iván", HerramientasRules.datoDeQuien("En el kit de Iván"))
         assertEquals("Ya la pidieron", HerramientasRules.chipDePieza(pedida, "Pedida: 30 dic al 2 ene").first)
     }
 

@@ -147,7 +147,7 @@ struct HojaDelPrestamo: View {
                 NxInsetDivider()
             }
             if let salida {
-                NxFila(titulo: "Registrar salida", subtitulo: "Con las fotos y el tablero", chevron: true, onClick: { abrir(salida) })
+                NxFila(titulo: "Entregar", subtitulo: "Con las fotos y el tablero", chevron: true, onClick: { abrir(salida) })
                 NxInsetDivider()
             }
             if prestamoId > 0, v.extension == nil {

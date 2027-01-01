@@ -362,7 +362,12 @@ internal fun ProtagonistaActividad(
     val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: ${it.replaceFirstChar(Char::uppercase)}" }
     val evidencia = ActividadesPremiumRules.evidenciaLinea(a)
     val linea = ActividadesPremiumRules.lineaAhora(a, segundos)
-    val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
+    // «Atrasada» y «por vencer» en verde se contradecían.
+    val colorLinea = when {
+        a.semaforo?.trim()?.lowercase() == mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo.ROJO -> c.dangerText
+        a.enPausa == true || a.semaforo?.trim()?.lowercase() == mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo.AMARILLO -> c.warningText
+        else -> c.brandText
+    }
     var pidiendoPausa by remember(a.id) { mutableStateOf(false) }
     val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
     NxTarjetaVidrio(modifier = modifier, contentPadding = PaddingValues(14.dp)) {

@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 // MARK: - Actividades «Obra» (21-12-2026): reglas puras de la presentación premium
 //
@@ -354,6 +354,15 @@ enum ActividadesPremiumReglas {
     }
 
     // MARK: Tarjeta «Ahora» compacta (maqueta v4, 21-12)
+
+    /// El color de esa línea: «Atrasada» y «por vencer» en verde se contradecían.
+    static func tintaAhora(semaforo: String?, avisa: Bool) -> Color {
+        switch ActividadesSemaforo.luz(semaforo)?.clave {
+        case ActividadesSemaforo.rojo: return NxColors.dangerText
+        case ActividadesSemaforo.amarillo: return NxColors.warningText
+        default: return avisa ? NxColors.warningText : NxColors.brandText
+        }
+    }
 
     /// La línea verde de arriba del título: «Ahora · 37 min · en tiempo», «En pausa · 37 min», «Pendiente · 10:30».
     static func lineaAhora(_ a: MyActivityItem, segundos: Int?) -> String {

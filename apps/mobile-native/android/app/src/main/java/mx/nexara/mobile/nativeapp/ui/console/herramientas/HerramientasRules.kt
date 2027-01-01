@@ -590,6 +590,16 @@ object HerramientasRules {
         return pieza.pedidaPara?.trim()?.ifEmpty { null }?.takeIf { pieza.yaPedida == true }?.let { "Pedida: $it" }
     }
 
+    /** En la ficha: «La trae» · «Ana»; «Pedida» · «Pablo, 30 dic»; lo demás, «Está» · «En el kit de Luis». Antes salía «La trae: Pedida: Pablo». */
+    fun datoDeQuien(quien: String?): Pair<String, String>? {
+        val t = quien?.trim()?.ifEmpty { null } ?: return null
+        return when {
+            t.startsWith("La trae ") -> "La trae" to t.removePrefix("La trae ")
+            t.startsWith("Pedida: ") -> "Pedida" to t.removePrefix("Pedida: ")
+            else -> "Está" to t
+        }
+    }
+
     /** El chip de una pieza del inventario: en qué anda, sin repetir el nombre de quien la trae. */
     fun chipDePieza(pieza: KitPiezaDto, quien: String?): Pair<String, Tono> = when {
         (pieza.poseedor?.tarde ?: 0) > 0 -> "No ha vuelto" to Tono.PELIGRO

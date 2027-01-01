@@ -569,7 +569,7 @@ private fun HojaDeHerramienta(pieza: KitPiezaDto, quien: String?, onCerrar: () -
         "Código" to pieza.codigoInterno,
         "Modelo" to pieza.model,
         "Serie" to pieza.serialNumber,
-        "La trae" to quien,
+        (HerramientasRules.datoDeQuien(quien) ?: ("La trae" to null)),
         "Para" to SeguimientoHerramientas.paraQue(pieza.poseedor?.para),
     ).mapNotNull { (nombre, valor) -> valor?.trim()?.takeIf { it.isNotEmpty() }?.let { nombre to it } }
     var enGrande by remember { mutableStateOf<Pair<String, String>?>(null) }

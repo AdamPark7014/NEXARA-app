@@ -173,7 +173,7 @@ private struct ActividadesProtagonistaContenido: View {
     @State private var pausando = false
     @State private var pausaError: String?
 
-    private var verde: Color { estado.tono == .warning ? NxColors.warningText : NxColors.brandText }
+    private var verde: Color { ActividadesPremiumReglas.tintaAhora(semaforo: item.semaforo, avisa: estado.tono == .warning) }
 
     // Maqueta v4 (Adam 21-12 05:44 «Exacto de eso hablo»): tarjeta compacta, sin anillo ni franja de mapa. Icono de color,
     // línea de estado, título, cliente · folio; la evidencia con su barra; la acción verde y, si corre, «Pausar».

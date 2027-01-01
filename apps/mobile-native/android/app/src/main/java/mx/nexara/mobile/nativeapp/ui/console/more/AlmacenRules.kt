@@ -115,7 +115,7 @@ object AlmacenRules {
     }
 
     /**
-     * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 en reserva · Bodega central». El mínimo y lo
+     * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 libre · Bodega central». El mínimo y lo
      * reservado solo salen cuando los hay (iOS `AlmacenReglas.detalleExistencia`).
      */
     fun detalleTexto(nivel: StockLevelDto): String {
@@ -128,8 +128,10 @@ object AlmacenRules {
             },
         )
         puntoDeReorden(nivel)?.takeIf { it > 0.0 }?.let { partes += "mínimo ${formato(it)}" }
+        // Lo que se puede usar, no lo apartado: la resta la hacía la persona.
         reservado(nivel)?.takeIf { it > 0.0 }?.let {
-            partes += "${formato(it)} en reserva"
+            val libres = disponible(nivel) ?: 0.0
+            partes += "${formato(libres)} ${if (libres == 1.0) "libre" else "libres"}"
         }
         partes += nivel.warehouse?.name?.trim()?.ifEmpty { null }
             ?: nivel.warehouse?.code?.trim()?.ifEmpty { null }

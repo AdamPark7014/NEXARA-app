@@ -138,7 +138,7 @@ enum AlmacenReglas {
     }
 
     /// El renglón de datos de una existencia, en una sola línea:
-    /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 en reserva · Bodega central».
+    /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 80 libres · Bodega central».
     /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
     static func detalleExistencia(_ nivel: StockNivel) -> String {
         var partes: [String] = []
@@ -154,8 +154,9 @@ enum AlmacenReglas {
             partes.append("mínimo \(cantidad(punto))")
         }
         if let apartado = nivel.reservado, apartado > 0 {
-            // «En reserva» sirve igual para bobinas, metros o cajas.
-            partes.append("\(cantidad(apartado)) en reserva")
+            // Lo que se puede usar, no lo apartado: la resta la hacía la persona.
+            let libres = nivel.disponible ?? 0
+            partes.append("\(cantidad(libres)) \(libres == 1 ? "libre" : "libres")")
         }
         partes.append(nivel.warehouse?.name.nilSiVacio ?? nivel.warehouse?.code.nilSiVacio ?? "Sin almacén asignado")
         return partes.joined(separator: " · ")
