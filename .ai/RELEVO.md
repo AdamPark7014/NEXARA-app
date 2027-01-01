@@ -5,6 +5,14 @@
 
 
 
+- **2027-01-01 23:20 UTC · claude-code · hilo «Cotizaciones» · Enviar por correo ya trae su cliente (07188d651).** SIN DESPLEGAR. Sin migraciones. La API no cambia.
+  - Defecto real, lo vio el teléfono en capturas: si la cotización es de Comercial y su cliente ya tiene proyecto o servicio pero no está entre los clientes finales, las apps pedían «Cliente final · Elegir» y no dejaban enviar. Con cliente nuevo que solo es comercial no pasaba.
+  - 60adb1317 no lo resolvía: fue el que dejó de ponerlo elegido, para no mandarlo a Comercial sin querer. Ahora va elegido, sin «(nuevo)», y se puede cambiar. Los proyectos se siguen eligiendo a mano.
+  - En la web publicada, desde la ficha o el panel, el correo se escribe y la API lo rechaza con «Antes di para qué es»; en el editor «Enviar» queda apagado. Ahora pregunta «Antes de enviarla, ¿para qué es?» con el cliente puesto y sigue con el correo.
+  - Las apps publicadas (1.5.9, de 1dd7f27f8) también piden elegirlo a mano. Salida mientras tanto: elegir ahí el cliente, o «Mandar a…» en la web.
+  - Verificado: tipos de la web y 371 pruebas de cotizaciones. Android e iOS: pruebas escritas, **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla** y sin correr el capataz. No se mandó ningún correo.
+  - Notado, no tocado: «La ganamos» en la web, sin destino, también contesta con el mensaje de la API en vez de preguntarlo.
+  - Web, Android, iOS: hecho en main, sin publicar. API: no aplica.
 - **2027-01-01 22:50 UTC · claude-code · hilo «Web pública hiper profesional» · Web pública nueva lista para publicar como commit aparte.** SIN DESPLEGAR. Sin migraciones. Solo la web pública.
   - En internet sigue la portada vieja (película sin la fachada SUCURSAL): producción está en 60adb1317 y nunca tuvo `apps/web/public/portada/2`. Todo lo de este hilo estaba solo en main o en la laptop.
   - Candidato: `953b76184fdc378c9dda7caac8e32bd14ef926d0` = 60adb1317 más solo `apps/web/app/(sitio)`, `apps/web/components/sitio` y `apps/web/public/portada` como están en main. Queda unido a main con un merge que no cambia ningún archivo.
