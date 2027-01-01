@@ -335,9 +335,6 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
               <p className={s.lead}>{hub.pain}</p>
             </div>
             <div className={i.tarjeta} data-aparecer data-luz="" data-inclina="4">
-              <span className={i.tarjetaEtiqueta}>
-                <PublicIcon name="check" size={16} /> Con NEXARA
-              </span>
               <h3 className={i.tarjetaTitulo}>Lo que resolvemos</h3>
               <ul className={p.lista}>
                 {hub.focus.map((f) => (

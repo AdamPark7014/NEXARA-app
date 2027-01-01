@@ -181,6 +181,10 @@
   color: var(--accent);
 }
 
+.tarjetaTitulo:first-child {
+  margin-top: 0;
+}
+
 .tarjetaTitulo {
   margin-top: 12px;
   font-family: var(--font-display);

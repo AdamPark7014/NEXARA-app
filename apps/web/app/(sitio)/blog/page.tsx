@@ -173,9 +173,9 @@ export default async function BlogPage() {
         </div>
       </section>
 
-      <TrabajoReal fotos={evidenciaDeVarias(["redes", "cctv", "computo"])} alterno={!(hayNotas && notas.length > 1)} />
+      <TrabajoReal fotos={evidenciaDeVarias(["redes", "cctv", "computo"])} alterno={hayNotas && notas.length > 1} />
 
-      <section className={s.seccion} aria-labelledby="servicios-blog-titulo">
+      <section className={`${s.seccion} ${hayNotas && notas.length > 1 ? "" : s.seccionAlt}`} aria-labelledby="servicios-blog-titulo">
         <div className={s.contenedor}>
           <div data-aparecer>
             <p className={s.antetitulo}>Servicios</p>

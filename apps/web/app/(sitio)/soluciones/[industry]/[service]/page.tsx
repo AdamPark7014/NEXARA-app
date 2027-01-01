@@ -286,10 +286,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
             <p className={s.lead}>{reto}</p>
           </div>
           <div className={i.tarjeta} data-aparecer data-luz="" data-inclina="4">
-            <span className={i.tarjetaEtiqueta}>
-              <PublicIcon name="target" size={16} /> Resultados
-            </span>
-            <h3 className={i.tarjetaTitulo}>Lo que debe cambiar en tu operación</h3>
+            <h3 className={i.tarjetaTitulo}>Lo que debe cambiar</h3>
             <ul className={p.lista}>
               {resultados.map((o) => (
                 <li key={o}>

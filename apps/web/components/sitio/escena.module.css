@@ -255,7 +255,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, rgba(7, 11, 18, 0.88) 0%, rgba(7, 11, 18, 0) 52%),
+    linear-gradient(0deg, rgba(7, 11, 18, 0.94) 0%, rgba(7, 11, 18, 0.72) 22%, rgba(7, 11, 18, 0) 56%),
     linear-gradient(135deg, rgba(26, 62, 110, 0.22), transparent 60%);
   pointer-events: none;
 }
