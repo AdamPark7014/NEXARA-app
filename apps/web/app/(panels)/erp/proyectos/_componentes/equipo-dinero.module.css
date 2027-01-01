@@ -63,6 +63,15 @@
 }
 
 @media (pointer: coarse) {
+  /* El nombre ya mide 44 px para el dedo: sin esto quedaba lejos de su puesto y cada renglón crecía a 68 px. */
+  .quien strong {
+    margin-block: -8px;
+  }
+
+  .agregar {
+    margin-block: -12px;
+  }
+
   .folio {
     display: inline-flex;
     align-items: center;

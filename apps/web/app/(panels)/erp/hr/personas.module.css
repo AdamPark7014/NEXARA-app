@@ -38,6 +38,19 @@
   text-decoration: underline;
 }
 
+.puesto {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El botón no agranda el renglón: con su margen cabe en 52 px. */
+.menu {
+  margin-block: -6px;
+}
+
 .unRenglon {
   white-space: nowrap;
 }

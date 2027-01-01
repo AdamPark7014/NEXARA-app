@@ -95,7 +95,7 @@ export default function CelebracionesBanner({ token, userId }: Props) {
                   alt=""
                   width={22}
                   height={22}
-                  style={{ borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" }}
+                  style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" }}
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
                   }}

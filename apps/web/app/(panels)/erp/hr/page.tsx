@@ -701,6 +701,8 @@ function Personas() {
   const hayPermisos = leavesLoaded && (leaves.length > 0 || Boolean(leaveStatusFilter || leaveTypeFilter));
 
   const enTelefono = useAnchoMenorQue(768);
+  // Con la tableta parada la antigüedad partía el puesto en tres renglones; está en la ficha.
+  const enTableta = useAnchoMenorQue(1000);
   const puestoDe = (e: HrEmpleado) => e.puesto || e.role?.nombre || "Sin puesto";
   const situacionDe = (e: HrEmpleado) => (e.isActive === false && e.estadoRRHH !== "Baja" ? "Cuenta apagada" : e.estadoRRHH ?? "Activo");
   // Un renglón por persona. La situación solo se dice cuando no es la normal; número y correo están en su ficha.
@@ -717,7 +719,7 @@ function Personas() {
         </div>
       ),
     },
-    { key: "puesto", label: "Puesto", render: (e) => <span className={e.puesto || e.role?.nombre ? undefined : s.gris}>{puestoDe(e)}</span> },
+    { key: "puesto", label: "Puesto", render: (e) => <span className={e.puesto || e.role?.nombre ? s.puesto : s.gris} title={puestoDe(e)}>{puestoDe(e)}</span> },
     { key: "area", label: "Área", render: (e) => e.department?.nombre ?? <span className={s.gris}>Sin área</span> },
     {
       key: "tipoContrato", label: "Contrato", width: 120,
@@ -739,14 +741,14 @@ function Personas() {
     {
       key: "acciones", label: "", align: "right", width: 60,
       render: (e) => (
-        <MenuFila
+        <div className={s.menu}><MenuFila
           etiqueta={`Acciones de ${e.nombre}`}
           opciones={[
             { texto: "Editar ficha", onElegir: () => openEdit(e) },
             ...(cfg.canEdit ? [{ texto: e.isActive === false ? "Reactivar" : "Dar de baja", onElegir: () => toggleActive(e) }] : []),
             ...(cfg.canEdit && puedeBorrarDefinitivo(user) ? [{ texto: "Eliminar", onElegir: () => deleteEmpleado(e) }] : []),
           ]}
-        />
+        /></div>
       ),
     },
   ];
@@ -992,7 +994,7 @@ function Personas() {
             )}
             {loaded && !(enTelefono && filtered.length > 0) && (
               <DataTable
-                columns={columns}
+                columns={enTableta ? columns.filter((c) => c.key !== "fechaIngreso") : columns}
                 rows={filtered}
                 rowKey={(e) => e.id}
                 onRowClick={(e) => router.push(`/erp/hr/${e.id}`)}

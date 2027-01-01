@@ -47,7 +47,7 @@ export function EquipoYSuPapel({
       title="Equipo"
       end={
         irA ? (
-          <LinkButton onClick={() => irA("equipo")} aria-label="Agregar persona al equipo">
+          <LinkButton onClick={() => irA("equipo")} aria-label="Agregar persona al equipo" className={styles.agregar}>
             <AddRoundedIcon fontSize="inherit" aria-hidden="true" /> Agregar
           </LinkButton>
         ) : null

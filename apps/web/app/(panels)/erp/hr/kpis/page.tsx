@@ -255,11 +255,11 @@ export default function HrKpisPage() {
         <>
           <StatStrip
             stats={[
-              { label: "Plantilla activa", value: k.headcount, sub: `${k.hires12m} altas en 12 meses`, big: true },
+              { label: "Plantilla activa", value: k.headcount, sub: `${k.hires12m} ${k.hires12m === 1 ? "alta" : "altas"} en 12 meses`, big: true },
               { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", sub: `${k.inactiveOrBaja} bajas o inactivas` },
               { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning" },
               { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent" },
-              { label: "Permisos por aprobar", value: k.pendingLeaves, tone: k.pendingLeaves ? "warning" : "default", sub: `${k.approvedLeavesThisMonth} aprobados este mes` },
+              { label: "Permisos por aprobar", value: k.pendingLeaves, tone: k.pendingLeaves ? "warning" : "default", sub: `${k.approvedLeavesThisMonth} ${k.approvedLeavesThisMonth === 1 ? "aprobado" : "aprobados"} este mes` },
               { label: "Cierre de órdenes", value: `${avgCompletion}%`, sub: "Promedio de ingenieros, 90 días" },
             ]}
           />
