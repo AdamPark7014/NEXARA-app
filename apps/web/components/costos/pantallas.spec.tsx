@@ -5,7 +5,7 @@
 import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import HorasSinProyecto from "@/app/(panels)/erp/costos/page";
 import CostosPorProyecto from "@/app/(panels)/erp/costos/por-proyecto/page";
@@ -38,6 +38,10 @@ const llamadas: Array<{ url: string; metodo: string; body: unknown }> = [];
 function servir(...r: Ruta[]) {
   rutas = r;
 }
+
+// Los datos son de diciembre de 2026: con el reloj real, desde enero las fechas ya dicen el año y los avisos cambian.
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T18:00:00Z") }));
+afterEach(() => void vi.useRealTimers());
 
 beforeEach(() => {
   llamadas.length = 0;

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CierreDelSupervisor, Coordinador, EquipoSupervision, PersonaCierre, PlanDiario, PlanesResponse, RenglonVisto } from "@/lib/supervision-api";
 import SupervisionPage from "./page";
 
@@ -126,6 +126,10 @@ const cierre = (d: Partial<CierreDelSupervisor> = {}): CierreDelSupervisor => ({
   totales: { programadas: 2, terminadas: 1, no_cumplidas: 1, checadas: 2 },
   ...d,
 });
+
+// Los datos son de diciembre de 2026: con el reloj real, desde enero las fechas ya dicen el año y los avisos cambian.
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T23:30:00Z") }));
+afterEach(() => void vi.useRealTimers());
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
