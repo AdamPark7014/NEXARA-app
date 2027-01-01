@@ -5,6 +5,13 @@
 
 
 
+- **2027-01-01 20:40 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO bfb0deb49: plataforma completa (API y web), y las 11 cotizaciones de David en Proyectos.** OK de Adam escrito a las 20:32 UTC, para esa versión.
+  - Publicado 20:33 UTC con `publicar.sh --imagenes` (imágenes armadas en GitHub, corrida 53189533397) y las migraciones `20261230172000_gasto_datos_del_pago` y `20261230233000_cotizacion_area`. Sin cambio de Docker. 0 errores y 0 reinicios a los cinco minutos.
+  - Respaldo antes: `/root/respaldos-predeploy/nexara-20270101-203241-antes-bfb0deb4.dump` (189 MB, legible). Regreso: `nexara-*:prev` = 13c3fdc36; las columnas nuevas no le estorban.
+  - Cotizaciones de David (20:39 UTC): ids 23, 62, 69, 95, 96, 97, 112, 118, 121, 122 y 124 con `area` = PROYECTO; solo cambió eso. Con respaldo propio y guion de regreso (carpeta `cotizaciones-david-a-proyectos-2026-12-30` en la laptop).
+  - SIN PUBLICAR todavía: 60adb1317 (el cliente con proyecto o servicio ya no sale como «(nuevo)» al mandar a Comercial). Solo web y apps; candidato a `--solo-web`. Mientras, quien mande una cotización a Comercial debe revisar que el cliente no salga como «(nuevo)» si ya existe.
+  - Las apps de Android e iPhone NO se publicaron: lo suyo llega con su próxima versión. No se corrió el capataz para esta versión.
+  - La siguiente publicación completa sale de bfb0deb49. Web: hecho. API: hecho. Android, iOS: pendiente (publicar apps, con otro OK de Adam).
 - **2027-01-01 19:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 27: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Web, Android e iOS; API no aplica.
   - Ronda 23 completa: Android teléfono ≈8.4, iPhone ≈8.3, tableta Android ≈8.0, iPad ≈8.1 (capturas de antes del bloque 26).
   - Factura en borrador: se guarda sin código postal (a medias no) y sin tocar el renglón armado con el importe, que entonces no se manda. El editor dice completo «Para timbrar falta: RFC, CP fiscal y descripción del concepto». La web tampoco exige el código postal para guardar. Timbrar sigue pidiendo todo en el servidor.
