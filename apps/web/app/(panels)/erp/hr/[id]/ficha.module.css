@@ -1,0 +1,49 @@
+/* Ficha de una persona en Recursos Humanos. Solo tokens --ui-*. */
+.ligas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  font-size: var(--ui-text-sm);
+}
+
+.ligas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ui-brand-text);
+  font-weight: 500;
+}
+
+@media (pointer: coarse) {
+  .ligas a {
+    min-height: 44px;
+  }
+}
+
+.vacio {
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+}
+
+.mas {
+  margin: 12px 0 0;
+}
+
+.foto {
+  display: block;
+  width: 100%;
+  height: 140px;
+  background: var(--ui-surface-2);
+  object-fit: cover;
+}
+
+.sinFoto {
+  display: grid;
+  height: 140px;
+  place-items: center;
+  background: var(--ui-surface-2);
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+}
