@@ -153,7 +153,7 @@ export function DineroDelProyecto({
                 {p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}
               </Link>
             ) : onLigarCotizacion ? (
-              <LinkButton onClick={onLigarCotizacion}>Ligar cotización</LinkButton>
+              <LinkButton onClick={onLigarCotizacion} className={styles.ligar}>Ligar cotización</LinkButton>
             ) : (
               <span className={g.valor}>Sin cotización</span>
             )}

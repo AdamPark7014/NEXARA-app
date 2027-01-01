@@ -1,6 +1,7 @@
 "use client";
 
 import { useRegreso } from "@/lib/regreso";
+import s from "./ficha.module.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -88,6 +89,9 @@ const inp: React.CSSProperties = {
 
 const PUNCH_LABEL: Record<string, string> = { entrada: "Entrada", salida: "Salida" };
 
+/** Dos renglones en computadora; las demás se piden. */
+const CHECADAS_A_LA_VISTA = 8;
+
 export default function EmployeeDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
@@ -100,6 +104,7 @@ export default function EmployeeDetailPage() {
 
   const [employee, setEmployee] = useState<EmployeeDetail | null>(null);
   const [punches, setPunches] = useState<AttendancePunch[]>([]);
+  const [todasLasChecadas, setTodasLasChecadas] = useState(false);
   const [punchesError, setPunchesError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -284,17 +289,6 @@ export default function EmployeeDetailPage() {
   }
 
   const employeeId = employee.employeeNumber ?? `EMP-${String(employee.id).padStart(3, "0")}`;
-  const infoRows: { label: string; value?: string | null }[] = [
-    { label: "Correo", value: employee.email },
-    { label: "Puesto", value: employee.puesto },
-    { label: "Departamento", value: employee.department?.nombre },
-    { label: "Rol", value: employee.role?.nombre },
-    { label: "Tipo de contrato", value: employee.tipoContrato },
-    { label: "Situación laboral", value: employee.estadoRRHH ?? "Activo" },
-    { label: "Fecha de ingreso", value: employee.fechaIngreso ? formatoFechaLocal(employee.fechaIngreso, { day: "2-digit", month: "long", year: "numeric" }, "") : null },
-    { label: "No. empleado", value: employeeId },
-  ];
-
   return (
     <>
       <PageHeader
@@ -355,27 +349,22 @@ export default function EmployeeDetailPage() {
         />
       </div>
 
-      <Section title="Datos laborales" actions={puedeEditar ? <Button size="sm" variant="ghost" onClick={openEdit}>Editar</Button> : undefined}>
-        <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 16, margin: 0 }}>
-          {infoRows.map(({ label, value }) => (
-            <div key={label}>
-              <dt style={{ fontSize: 11, fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>{label}</dt>
-              <dd style={{ margin: 0, fontSize: 14, color: value ? "var(--text-primary)" : "var(--text-tertiary)", overflowWrap: "anywhere" }}>{value || "Sin registrar"}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
+      <ExpedienteEmpleado
+        token={token}
+        userId={id}
+        masDatos={[
+          ["Correo", employee.email],
+          ["Rol", employee.role?.nombre],
+        ]}
+      />
 
       <Section title="Desempeño y medidas">
         <DesempenoPanel token={token!} userId={employee.id} nombre={employee.nombre} />
-        <p style={{ marginTop: 8 }}>
+        <p className={s.ligas}>
           <Link href="/erp/hr/medidas">Medidas disciplinarias</Link>
-          {" · "}
           <Link href="/erp/hr/cargos-perdida">Cargos por pérdida</Link>
         </p>
       </Section>
-
-      {token ? <ExpedienteEmpleado token={token} userId={id} /> : null}
 
       <Section
         eyebrow="Asistencia"
@@ -383,7 +372,7 @@ export default function EmployeeDetailPage() {
         subtitle={punchStats.total > 0
           ? `${punchStats.entradas} ${punchStats.entradas === 1 ? "entrada" : "entradas"} · ${punchStats.salidas} ${punchStats.salidas === 1 ? "salida" : "salidas"} · ${punchStats.conFoto} con foto`
           : "Entradas y salidas registradas desde la app, con foto cuando exista."}
-        actions={<Link href="/erp/hr/attendance" style={{ fontSize: 13, color: "var(--primary)", padding: "8px 0", display: "inline-block" }}>Ver asistencia del equipo →</Link>}
+        actions={<span className={s.ligas}><Link href="/erp/hr/attendance">Ver asistencia del equipo</Link></span>}
       >
         {punchesError && (
           <InlineAlert
@@ -404,7 +393,7 @@ export default function EmployeeDetailPage() {
           )
         ) : (
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))", gap: 12 }}>
-            {punches.map((p) => {
+            {(todasLasChecadas ? punches : punches.slice(0, CHECADAS_A_LA_VISTA)).map((p) => {
               const src = p.photoUrl ? resolveAssetUrl(p.photoUrl) : "";
               const label = PUNCH_LABEL[p.type] ?? "Checada";
               const when = new Date(p.timestamp).toLocaleString("es-MX", {
@@ -424,32 +413,10 @@ export default function EmployeeDetailPage() {
                     background: "var(--surface)",
                   }}
                 >
-                  {src ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={src}
-                      alt={`Foto de ${label.toLowerCase()}, ${when}`}
-                      loading="lazy"
-                      style={{ width: "100%", height: 140, objectFit: "cover", display: "block", background: "var(--surface-2)" }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        height: 140,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        background: "var(--surface-2)",
-                        color: "var(--text-tertiary)",
-                        fontSize: 13,
-                      }}
-                    >
-                      Sin foto
-                    </div>
-                  )}
-                  <div style={{ padding: "8px 10px" }}>
+                  <FotoDeChecada src={src} alt={`Foto de ${label.toLowerCase()}, ${when}`} />
+                  <div style={{ padding: "8px 12px" }}>
                     <Tag size="sm" variant={p.type === "entrada" ? "positive" : "accent"}>{label}</Tag>
-                    <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
+                    <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
                       {when}
                     </div>
                   </div>
@@ -458,6 +425,11 @@ export default function EmployeeDetailPage() {
             })}
           </ul>
         )}
+        {punches.length > CHECADAS_A_LA_VISTA && !todasLasChecadas ? (
+          <p className={s.mas}>
+            <Button size="sm" variant="secondary" onClick={() => setTodasLasChecadas(true)}>Ver las {punches.length}</Button>
+          </p>
+        ) : null}
       </Section>
 
       <Modal
@@ -498,6 +470,14 @@ export default function EmployeeDetailPage() {
   );
 }
 
+/** La foto de una checada; si el archivo ya no está, lo dice en vez de dejar una imagen rota. */
+function FotoDeChecada({ src, alt }: { src: string; alt: string }) {
+  const [falta, setFalta] = useState(false);
+  if (!src || falta) return <div className={s.sinFoto}>{falta ? "Foto no disponible" : "Sin foto"}</div>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} loading="lazy" className={s.foto} onError={() => setFalta(true)} />;
+}
+
 function DesempenoPanel({ token, userId, nombre }: { token: string; userId: number; nombre: string }) {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -511,16 +491,19 @@ function DesempenoPanel({ token, userId, nombre }: { token: string; userId: numb
   if (err) return <InlineAlert variant="danger" title="Desempeño" message={err} />;
   if (!data) return <SkeletonList rows={3} />;
   const k = data.kpis ?? {};
+  const medidas = data.medidas ?? [];
+  // Solo lo que hay: cuatro ceros no dicen nada de la persona.
+  const cifras = [
+    k.evaluaciones ? { label: "Evaluaciones", value: String(k.evaluaciones) } : null,
+    k.calificacionPromedio != null ? { label: "Calificación de evidencias", value: String(k.calificacionPromedio) } : null,
+    k.medidasActivas ? { label: "Medidas activas", value: String(k.medidasActivas), tone: "warning" as const } : null,
+    k.evidenciasCalificadas ? { label: "Evidencias calificadas", value: String(k.evidenciasCalificadas) } : null,
+  ].filter((c) => c !== null);
+  if (!cifras.length && !medidas.length && !(data.reviews ?? []).length)
+    return <p className={s.vacio}>Todavía no tiene evaluaciones, evidencias calificadas ni medidas.</p>;
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      <MetricStrip
-        metrics={[
-          { label: "Evaluaciones", value: String(k.evaluaciones ?? 0) },
-          { label: "Calif. evidencias", value: k.calificacionPromedio != null ? String(k.calificacionPromedio) : "—" },
-          { label: "Medidas activas", value: String(k.medidasActivas ?? 0) },
-          { label: "Evidencias calificadas", value: String(k.evidenciasCalificadas ?? 0) },
-        ]}
-      />
+      {cifras.length ? <MetricStrip ariaLabel="Desempeño" metrics={cifras} /> : null}
       <ExcelExportadorDinamico
         preferenciaKey={`nx-excel-cols-hr-desempeno-${userId}`}
         titulo={`Desempeño · ${nombre}`}
@@ -541,15 +524,13 @@ function DesempenoPanel({ token, userId, nombre }: { token: string; userId: numb
           { key: "fortalezas", label: "Fortalezas" },
         ]}
       />
-      {(data.medidas ?? []).length ? (
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {data.medidas.slice(0, 8).map((m: any) => (
+      {medidas.length ? (
+        <ul style={{ margin: 0, paddingLeft: 20 }}>
+          {medidas.slice(0, 8).map((m: any) => (
             <li key={m.id}>{m.tipo} · {m.estado} · {String(m.createdAt).slice(0, 10)}</li>
           ))}
         </ul>
-      ) : (
-        <p style={{ color: "var(--ui-fg-2)", margin: 0 }}>Sin medidas disciplinarias registradas.</p>
-      )}
+      ) : null}
     </div>
   );
 }

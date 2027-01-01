@@ -54,6 +54,7 @@ export default function HrModuleRail({
   if (visibles.length < 2) return null;
 
   const activa = seccionDeRuta(ruta, seccion);
+  const abierta = visibles.find((x) => x.id === activa)?.label ?? "Recursos Humanos";
   const texto = (x: (typeof SECCIONES)[number]) =>
     x.id === "permisos" && permisosPorAprobar > 0 ? (
       <>
@@ -73,12 +74,12 @@ export default function HrModuleRail({
       </div>
       <div className={s.selector}>
         <Desplegable
-          etiqueta="Cambiar de sección"
+          etiqueta={`${abierta} ${visibles.length} secciones, cambiar de sección`}
           alinear="inicio"
           claseBoton={s.boton}
           boton={
             <>
-              <strong>{visibles.find((x) => x.id === activa)?.label ?? "Recursos Humanos"}</strong>
+              <strong>{abierta}</strong>
               <span className={s.cuantas}>
                 {visibles.length} secciones <ExpandMoreRoundedIcon fontSize="small" aria-hidden />
               </span>

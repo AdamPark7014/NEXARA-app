@@ -15,7 +15,12 @@ import { HojaCambio, HojaDatos, HojaDocumento } from "@/components/hr/EditarExpe
 import { documentoRh, eventoRh, resumenDeCambio } from "@/lib/expediente-rh";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
 
-type Props = { token: string; userId: string | number };
+type Props = {
+  token: string;
+  userId: string | number;
+  /** Renglones que van primero en «Datos laborales» (correo, rol): así la ficha no repite el apartado. */
+  masDatos?: Array<[string, string | null | undefined]>;
+};
 
 const etiquetas: Record<string, string> = {
   VACATION: "Vacaciones", VACACIONES: "Vacaciones", PERMISSION: "Permiso", PERMISO: "Permiso",
@@ -25,9 +30,11 @@ const etiquetas: Record<string, string> = {
   APPROVED: "Aprobado", REJECTED: "Rechazado", CANCELLED: "Cancelado",
 };
 
+const enLista = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ni ${x[x.length - 1]}` : x.join(""));
+
 const texto = (valor: string) => etiquetas[valor] ?? valor;
 
-export default function ExpedienteEmpleado({ token, userId }: Props) {
+export default function ExpedienteEmpleado({ token, userId, masDatos = [] }: Props) {
   const [respuesta, setRespuesta] = useState<{ key: string; data: any } | null>(null);
   const scope = `${token}:${userId}`;
   const data = respuesta?.key === scope ? respuesta.data : null;
@@ -97,6 +104,12 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
 
   const { laborales, sensibles, documentos, incidencias, permisos, timeline, permisosVista, solicitudesPendientes } = data;
   const puedeEditar = Boolean(permisosVista?.sensibles && permisosVista?.puedeEditar);
+  // Lo que no tiene nada se dice en un renglón, no en tres apartados vacíos.
+  const vacias = [
+    !incidencias?.length && "incidencias",
+    !permisos?.length && "permisos",
+    !timeline?.length && "movimientos",
+  ].filter((x): x is string => Boolean(x));
   const hojas = { token, userId: Number(userId), onCerrar: () => setHoja(null), onHecho: hecho };
 
   return (
@@ -110,8 +123,9 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
       )}
 
       <Section title="Datos laborales">
-        <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12, margin: 0 }}>
+        <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16, margin: 0 }}>
           {[
+            ...masDatos,
             ["Número NEX", laborales.employeeNumber],
             ["Puesto", laborales.puesto],
             ["Área", laborales.area],
@@ -211,34 +225,23 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
         )}
       </Section>
 
-      <Section title="Incidencias">
-        {!incidencias?.length ? (
-          <p style={{ color: "var(--text-tertiary)", margin: 0 }}>Sin incidencias registradas.</p>
-        ) : (
+      {incidencias?.length ? <Section title="Incidencias">
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {incidencias.map((i: any) => (
               <li key={i.id}>{formatoFechaLocal(i.fecha)} · {i.tipo} · {i.concepto}</li>
             ))}
           </ul>
-        )}
-      </Section>
+      </Section> : null}
 
-      <Section title="Permisos y vacaciones">
-        {!permisos?.length ? (
-          <p style={{ color: "var(--text-tertiary)", margin: 0 }}>Sin solicitudes.</p>
-        ) : (
+      {permisos?.length ? <Section title="Permisos y vacaciones">
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {permisos.map((p: any) => (
               <li key={p.id}>{texto(p.type)} · {texto(p.status)} · {formatoFechaLocal(p.startDate)} → {formatoFechaLocal(p.endDate)}</li>
             ))}
           </ul>
-        )}
-      </Section>
+      </Section> : null}
 
-      <Section title="Línea de tiempo">
-        {!timeline?.length ? (
-          <p style={{ color: "var(--text-tertiary)", margin: 0 }}>Aún no hay eventos registrados.</p>
-        ) : (
+      {timeline?.length ? <Section title="Línea de tiempo">
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
             {timeline.map((e: any) => (
               <li key={e.id}>
@@ -247,8 +250,9 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
               </li>
             ))}
           </ul>
-        )}
-      </Section>
+      </Section> : null}
+
+      {vacias.length ? <p style={{ color: "var(--text-tertiary)", fontSize: 13, margin: 0 }}>Sin {enLista(vacias)}.</p> : null}
 
       {hoja === "datos" && <HojaDatos {...hojas} sensibles={sensibles} contratoVenceAt={laborales.contratoVenceAt} />}
       {hoja === "cambio" && <HojaCambio {...hojas} />}

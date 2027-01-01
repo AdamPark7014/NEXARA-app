@@ -739,7 +739,7 @@ function Personas() {
       },
     },
     {
-      key: "acciones", label: "", align: "right", width: 60,
+      key: "acciones", label: <span className="ui-sr-only">Acciones</span>, align: "right", width: 60,
       render: (e) => (
         <div className={s.menu}><MenuFila
           etiqueta={`Acciones de ${e.nombre}`}

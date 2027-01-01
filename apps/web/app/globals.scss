@@ -1563,3 +1563,30 @@ body.dark [data-nx-panel="web"] [data-nx-eyebrow] {
   --ui-border: var(--ui-field-border);
   --ui-border-strong: var(--ui-field-border);
 }
+
+/* Una fila de pestañas que no cabe se desvanece a la derecha mientras queden más por ver; al llegar al final, no. Si todo
+   cabe no hay recorrido y la animación no corre. Sin esto, en el teléfono nada avisaba de las últimas (01-01-2027). */
+@property --nx-quedan-mas {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes nx-quedan-mas {
+  0%,
+  90% {
+    --nx-quedan-mas: 36px;
+  }
+
+  100% {
+    --nx-quedan-mas: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .nx-app-shell :is([role="tablist"], nav)[data-scroll-x] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--nx-quedan-mas)), transparent);
+    animation: nx-quedan-mas linear both;
+    animation-timeline: scroll(self inline);
+  }
+}

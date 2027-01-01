@@ -6,6 +6,8 @@ import CelebrationOutlinedIcon from "@mui/icons-material/CelebrationOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { resolveUserAvatarUrl } from "@/lib/user-avatar";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
+import { usePathname } from "next/navigation";
 import {
   celebracionCerrada,
   cerrarCelebracion,
@@ -17,6 +19,8 @@ import {
 
 /** Renglones visibles; el resto se resume en «y N más». */
 const VISIBLES = 3;
+/** Las pantallas donde empieza el día: Inicio, o Actividades para quien trabaja en sitio. */
+const DONDE_EMPIEZA = /^\/erp(\/(inicio|dashboard|executive|activities|actividades))?\/?$/;
 const ROSA = "#db2777";
 const AMBAR = "#f59e0b";
 
@@ -32,6 +36,8 @@ type Props = {
 export default function CelebracionesBanner({ token, userId }: Props) {
   const [hoy, setHoy] = useState<CelebracionesHoy | null>(null);
   const [cerrado, setCerrado] = useState(false);
+  const enTelefono = useAnchoMenorQue(768);
+  const ruta = usePathname();
 
   useEffect(() => {
     if (!token) {
@@ -55,7 +61,8 @@ export default function CelebracionesBanner({ token, userId }: Props) {
 
   const lista = useMemo(() => ordenarCelebraciones(hoy?.celebraciones ?? []), [hoy]);
 
-  if (!hoy || cerrado || lista.length === 0) return null;
+  // En el teléfono solo sale en Inicio: en las demás pantallas se comía el primer vistazo.
+  if (!hoy || cerrado || lista.length === 0 || (enTelefono && !DONDE_EMPIEZA.test(ruta ?? ""))) return null;
 
   const visibles = lista.slice(0, VISIBLES);
   const resto = lista.slice(VISIBLES);

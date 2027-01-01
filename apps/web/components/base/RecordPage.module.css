@@ -909,3 +909,10 @@ button.slot:hover:not(:disabled) {
     width: auto;
   }
 }
+
+/* Teléfono acostado: el título al tamaño de las demás páginas. */
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
+  .hero[data-compacta] .heroTitle {
+    font-size: 20px;
+  }
+}

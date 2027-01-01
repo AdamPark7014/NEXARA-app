@@ -220,9 +220,9 @@ export default function HrKpisPage() {
         title="Indicadores de personas"
         subtitle={viewCfg.subtitle || "Asistencia, puntualidad, carga de trabajo, rotación, permisos y productividad en campo."}
         meta={insights?.generatedAt ? (
-          <Tag variant="default" size="sm">
+          <span style={{ fontSize: 13, color: "var(--ui-fg-3)" }}>
             Actualizado {new Date(insights.generatedAt).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-          </Tag>
+          </span>
         ) : undefined}
         actions={
           <Button variant="ghost" size="sm" loading={loading && !!insights} onClick={() => void load()}>Actualizar</Button>
@@ -255,12 +255,12 @@ export default function HrKpisPage() {
         <>
           <StatStrip
             stats={[
-              { label: "Plantilla activa", value: k.headcount, sub: `${k.hires12m} ${k.hires12m === 1 ? "alta" : "altas"} en 12 meses`, big: true },
+              { label: "Plantilla activa", value: k.headcount, href: "/erp/hr", sub: `${k.hires12m} ${k.hires12m === 1 ? "alta" : "altas"} en 12 meses`, big: true },
               { label: "Rotación", value: `${nf1.format(k.turnoverPct)}%`, tone: k.turnoverPct > 15 ? "warning" : "positive", sub: `${k.inactiveOrBaja} bajas o inactivas` },
-              { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning" },
-              { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent" },
-              { label: "Permisos por aprobar", value: k.pendingLeaves, tone: k.pendingLeaves ? "warning" : "default", sub: `${k.approvedLeavesThisMonth} ${k.approvedLeavesThisMonth === 1 ? "aprobado" : "aprobados"} este mes` },
-              { label: "Cierre de órdenes", value: `${avgCompletion}%`, sub: "Promedio de ingenieros, 90 días" },
+              { label: "Puntualidad (30 días)", value: `${nf1.format(k.punctualityPct)}%`, tone: k.punctualityPct >= 90 ? "positive" : "warning", href: "/erp/hr/attendance" },
+              { label: "Presentes por día", value: nf1.format(k.avgDailyPresent), tone: "accent", href: "/erp/hr/attendance" },
+              { label: "Permisos por aprobar", value: k.pendingLeaves || "Ninguno", tone: k.pendingLeaves ? "warning" : "default", href: "/erp/hr?seccion=permisos", sub: `${k.approvedLeavesThisMonth} ${k.approvedLeavesThisMonth === 1 ? "aprobado" : "aprobados"} este mes` },
+              { label: "Cierre de órdenes", value: `${avgCompletion}%`, href: "#productividad", sub: "Promedio de ingenieros, 90 días" },
             ]}
           />
 
@@ -306,10 +306,10 @@ export default function HrKpisPage() {
                   {insights.distributions.byDepartment.length === 0 ? (
                     <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Nadie tiene área asignada todavía.</span>
                   ) : (
-                    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <dl style={{ margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                       {insights.distributions.byDepartment.map((d) => (
-                        <li key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                          <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.name}>{d.name}</span>
+                        <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 36px", gap: 12, minHeight: 28, alignItems: "center" }}>
+                          <dt style={{ fontSize: 13, color: "var(--text-secondary)", overflowWrap: "anywhere" }}>{d.name}</dt>
                           <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                             <div style={{
                               height: "100%",
@@ -317,26 +317,26 @@ export default function HrKpisPage() {
                               background: "var(--primary)", borderRadius: 3,
                             }} />
                           </div>
-                          <span style={{ fontSize: 12, color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>
-                        </li>
+                          <dd style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</dd>
+                        </div>
                       ))}
-                    </ul>
+                    </dl>
                   )}
                 </DashPanel>
               </DashCol>
               <DashCol span={6}>
                 <DashPanel title="Mayor carga de trabajo" subtitle="Horas promedio por día, últimos 30 días">
-                  <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10, maxHeight: 240, overflowY: "auto" }}>
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", maxHeight: 280, overflowY: "auto" }}>
                     {insights.workloadTop.map((w) => (
-                      <li key={w.userId} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, gap: 8 }}>
+                      <li key={w.userId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 56, fontSize: 13, gap: 8 }}>
                         <div style={{ minWidth: 0 }}>
-                          <Link href={conRegreso(`/erp/hr/${w.userId}`, "/erp/hr/kpis")} style={{ fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>{w.nombre}</Link>
-                          <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{[w.department, `${days(w.daysPresent)} con asistencia`].filter(Boolean).join(" · ")}</div>
+                          <Link href={conRegreso(`/erp/hr/${w.userId}`, "/erp/hr/kpis")} style={{ fontWeight: 600, color: "var(--ui-brand-text)", textDecoration: "none" }}>{w.nombre}</Link>
+                          <div style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{[w.department, `${days(w.daysPresent)} con asistencia`].filter(Boolean).join(" · ")}</div>
                         </div>
                         <div style={{ textAlign: "right", flexShrink: 0 }}>
                           <strong style={{ fontVariantNumeric: "tabular-nums" }}>{nf1.format(w.avgMinutes / 60)} h</strong>
                           {w.lateCount > 0 && (
-                            <div style={{ fontSize: 12, color: "var(--state-warning-text)" }}>
+                            <div style={{ fontSize: 13, color: "var(--state-warning-text)" }}>
                               {w.lateCount === 1 ? "1 tardanza" : `${w.lateCount} tardanzas`}
                             </div>
                           )}
@@ -353,7 +353,7 @@ export default function HrKpisPage() {
                     {insights.pendingLeaveQueue.map((l) => (
                       <li key={l.id} style={{ fontSize: 13, borderBottom: "1px solid var(--border)", paddingBottom: 8 }}>
                         <strong><PersonaTocable id={l.user.id} nombre={l.user.nombre}>{l.user.nombre}</PersonaTocable></strong> · {LEAVE_TYPE_LABEL[l.type] ?? "Otro permiso"} · {days(l.days)}
-                        <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
+                        <div style={{ fontSize: 13, color: "var(--text-tertiary)" }}>
                           Desde el {formatoFechaLocal(l.startDate, { day: "numeric", month: "long" })}
                         </div>
                       </li>
@@ -361,7 +361,7 @@ export default function HrKpisPage() {
                     {!insights.pendingLeaveQueue.length && <li style={{ fontSize: 13, color: "var(--text-tertiary)" }}>No hay permisos pendientes.</li>}
                   </ul>
                   {insights.pendingLeaveQueue.length > 0 && (
-                    <Link href="/erp/hr?seccion=permisos" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: "var(--primary)", padding: "6px 0" }}>
+                    <Link href="/erp/hr?seccion=permisos" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: "var(--ui-brand-text)", padding: "8px 0" }}>
                       Ir a Permisos
                     </Link>
                   )}
@@ -370,6 +370,7 @@ export default function HrKpisPage() {
             </DashGrid>
           </div>
 
+          <div id="productividad" style={{ scrollMarginTop: 96 }} />
           <Section title="Productividad en campo" subtitle="Órdenes de trabajo de los últimos 90 días">
             <FilterToolbar
               search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar ingeniero…", ariaLabel: "Buscar ingeniero" }}

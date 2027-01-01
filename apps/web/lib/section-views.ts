@@ -720,7 +720,7 @@ export function adaptModulePresentation(
   }
 
   if (module.id === 'kpis-hr') {
-    return { ...module, label: 'KPIs de personas', description: 'Productividad, rotación y clima.' };
+    return { ...module, label: 'Indicadores de personas', description: 'Productividad, rotación y clima.' };
   }
 
   return hit ? { ...module, ...hit } : module;
@@ -1495,7 +1495,7 @@ const HR_SUB_COPY: Record<HrSubmodule, { title: string; subtitle: string }> = {
     subtitle: 'Sanciones administrativas: faltas, daños y comportamiento.',
   },
   kpis: {
-    title: 'KPIs de personas',
+    title: 'Indicadores de personas',
     subtitle: 'Productividad, rotación y clima.',
   },
   orgchart: {

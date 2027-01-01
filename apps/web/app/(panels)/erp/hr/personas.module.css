@@ -46,9 +46,22 @@
   white-space: nowrap;
 }
 
-/* El botón no agranda el renglón: con su margen cabe en 52 px. */
+/* El botón no agranda el renglón. Con el dedo quedan 8 px entre él y el renglón de al lado. */
 .menu {
   margin-block: -6px;
+}
+
+@media (pointer: coarse) {
+  .menu {
+    margin-block: -4px;
+  }
+
+  .persona a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -4px;
+  }
 }
 
 .unRenglon {
@@ -87,6 +100,7 @@
   padding: 8px 10px 8px 14px;
   color: var(--ui-fg);
   text-decoration: none;
+  transition: background-color 140ms ease;
 }
 
 .renglon:active {
@@ -107,13 +121,11 @@
 
 .quien strong,
 .quien span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .quien strong {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 

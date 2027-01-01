@@ -17,6 +17,7 @@ import {
   ListaDeTarjetas,
   MaestroDetalle,
   ModulePage,
+  SearchInput,
   Segmented,
   SkeletonRows,
   Stat,
@@ -51,6 +52,7 @@ import {
 } from "@/lib/incidencias-rh";
 import { contar, palabra } from "@/lib/plural";
 import { useFiltrosEnUrl } from "@/lib/regreso";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 
 type Vista = "incidencias" | "personal" | "bajas";
 type Filtro = "todas" | ClaveSituacion;
@@ -61,6 +63,9 @@ const FILTROS: Array<{ id: ClaveSituacion; nombre: string; punto: "warning" | "i
 ];
 const ES_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const plano = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const coincide = (i: TableroIncidencias["incidencias"][number], busca: string) => !busca.trim() || plano(`${i.persona.nombre} ${i.titulo}`).includes(plano(busca.trim()));
+
 /**
  * Incidencias y sanciones (maqueta del 24-12-2026). Llegan solas desde Asistencia, Almacén y Actividades; Recursos
  * Humanos decide qué procede y un descuento solo lo autoriza Dirección.
@@ -69,6 +74,8 @@ export default function IncidenciasPage() {
   const { token } = useUser();
   const router = useRouter();
   const conDetalle = useConDetalle();
+  const enTelefono = useAnchoMenorQue(768);
+  const [busca, setBusca] = useState("");
   const [vista, setVista] = useState<Vista>("incidencias");
   const [mes, setMes] = useState(() => hoyMx().slice(0, 7));
   const [filtro, setFiltro] = useState<Filtro>("todas");
@@ -121,8 +128,8 @@ export default function IncidenciasPage() {
   useEffect(() => void cargar(), [cargar]);
 
   const todas = useMemo(() => tablero?.incidencias ?? [], [tablero]);
-  const visibles = useMemo(() => todas.filter((i) => filtro === "todas" || i.situacion.clave === filtro), [todas, filtro]);
-  const { abierta, retener } = useFilaAbierta({ activo: conDetalle, todas, visibles, elegida, filtro: `${mes}|${filtro}` });
+  const visibles = useMemo(() => todas.filter((i) => (filtro === "todas" || i.situacion.clave === filtro) && coincide(i, busca)), [todas, filtro, busca]);
+  const { abierta, retener } = useFilaAbierta({ activo: conDetalle, todas, visibles, elegida, filtro: `${mes}|${filtro}|${busca}` });
   /** La de un aviso puede ser de otro mes: se enseña aunque no esté en la lista. */
   const idAlLado = conDetalle && elegida && !todas.some((i) => i.id === elegida) && tablero ? elegida : (abierta?.id ?? null);
 
@@ -152,7 +159,8 @@ export default function IncidenciasPage() {
   const vistas = [
     { id: "incidencias" as const, label: "Incidencias" },
     { id: "personal" as const, label: "Personal" },
-    ...(acceso?.bajas ? [{ id: "bajas" as const, label: "Bajas" }] : []),
+    // Mientras carga también sale: si aparecía después, el encabezado saltaba un renglón en la tableta.
+    ...(!acceso || acceso.bajas ? [{ id: "bajas" as const, label: "Bajas" }] : []),
   ];
 
   return (
@@ -164,7 +172,7 @@ export default function IncidenciasPage() {
         title="Incidencias y sanciones"
         secondaryActions={
           <>
-            <Segmented ariaLabel="Qué ver" items={vistas} value={vista} onChange={setVista} />
+            <Segmented ariaLabel="Qué ver" items={vistas} value={vista} onChange={(v) => (v !== "bajas" || acceso?.bajas) && setVista(v)} />
             <Desplegable
               etiqueta="Más opciones"
               tituloBoton="Más opciones"
@@ -215,13 +223,15 @@ export default function IncidenciasPage() {
               Registrar baja
             </Button>
           ) : (
-            <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} loading={importando} onClick={() => setAbierto("registrar")}>
+            // Con una incidencia al lado, lo principal es decidirla.
+            <Button variant={vista === "incidencias" && idAlLado ? "secondary" : "primary"} iconStart={<AddRoundedIcon aria-hidden />} loading={importando} onClick={() => setAbierto("registrar")}>
               Registrar incidencia
             </Button>
           )
         }
         stats={
-          <StatRow cols={4} ariaLabel="Resumen">
+          // En el teléfono las fichas de abajo ya traen estas cuentas: la lista empieza antes.
+          enTelefono ? undefined : <StatRow cols={4} ariaLabel="Resumen">
             <Stat
               label={`${palabra(c?.delMes ?? 0, "incidencia")} en ${mesDicho.toLowerCase()}`}
               value={c?.delMes ?? "—"}
@@ -302,6 +312,9 @@ export default function IncidenciasPage() {
                   </FilterChip>
                 ))}
               </FilterChips>
+              {todas.length > 10 ? (
+                <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Persona o incidencia" aria-label="Buscar incidencia" />
+              ) : null}
               <MesANavegar mes={mes} onCambio={cambiarMes} />
             </div>
             {!tablero ? (
@@ -348,7 +361,9 @@ export default function IncidenciasPage() {
               <EmptyState
                 tone="neutral"
                 title={
-                  filtro === "todas"
+                  busca.trim()
+                    ? "Nadie ni nada coincide"
+                    : filtro === "todas"
                     ? `Sin incidencias en ${mesDicho.toLowerCase()}`
                     : filtro === "POR_DECIDIR"
                       ? "Nada por decidir"
@@ -356,8 +371,8 @@ export default function IncidenciasPage() {
                         ? "Nada espera a Dirección"
                         : "Ninguna cerrada este mes"
                 }
-                description={filtro === "todas" ? "Llegan solas desde Asistencia, Almacén y Actividades." : undefined}
-                action={filtro === "todas" ? undefined : <Button onClick={() => setFiltro("todas")}>Ver todas</Button>}
+                description={busca.trim() ? "Prueba con otro nombre o tipo." : filtro === "todas" ? "Llegan solas desde Asistencia, Almacén y Actividades." : undefined}
+                action={filtro === "todas" && !busca.trim() ? undefined : <Button onClick={() => (setFiltro("todas"), setBusca(""))}>Ver todas</Button>}
               />
             )}
           </>

@@ -55,18 +55,18 @@ export function textoCelebracion(c: Celebracion): { titulo: string; detalle: str
     const quien = primerNombre(c.nombre);
     if (c.tipo === "cumpleanos") {
       const saludo = quien ? `¡Feliz cumpleaños, ${quien}` : "¡Feliz cumpleaños";
-      return { titulo: `${saludo}: todo el equipo te desea un gran día! 🎂`, detalle: null };
+      return { titulo: `${saludo}: todo el equipo te desea un gran día!`, detalle: null };
     }
     const saludo = quien ? `¡Felicidades, ${quien}` : "¡Felicidades";
     const hecho = anios ? `hoy cumples ${tiempoEnNexara(anios)} en NEXARA` : "hoy es tu aniversario en NEXARA";
-    return { titulo: `${saludo}: ${hecho}! 🎉`, detalle: null };
+    return { titulo: `${saludo}: ${hecho}!`, detalle: null };
   }
   const quien = (c.nombre || "").trim() || "alguien del equipo";
   if (c.tipo === "cumpleanos") {
-    return { titulo: `Hoy es cumpleaños de ${quien} 🎂`, detalle: null };
+    return { titulo: `Hoy es cumpleaños de ${quien}`, detalle: null };
   }
   return {
-    titulo: anios ? `${quien} cumple ${tiempoEnNexara(anios)} en NEXARA 🎉` : `Hoy es aniversario de ${quien} en NEXARA 🎉`,
+    titulo: anios ? `${quien} cumple ${tiempoEnNexara(anios)} en NEXARA` : `Hoy es aniversario de ${quien} en NEXARA`,
     detalle: null,
   };
 }

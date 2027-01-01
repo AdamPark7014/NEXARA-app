@@ -27,6 +27,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import GppMaybeOutlinedIcon from "@mui/icons-material/GppMaybeOutlined";
 import styles from "./usuarios.module.css";
 import { useUser } from "@/components/UserContext";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import AccesoCuentasEnlace from "@/components/team/AccesoCuentasEnlace";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -413,6 +414,8 @@ function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
 ═══════════════════════════════════════════════════════════════════════ */
 export default function UsersPage() {
   const { user: currentUser } = useUser();
+  /** En el teléfono solo salen las cifras que piden algo: las que están en cero no ocupan renglón. */
+  const enTelefono = useAnchoMenorQue(768);
   const token = currentUser?.token ?? "";
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const cfg = useMemo(() => getErpGovernanceSectionConfig(currentUser, "users"), [currentUser]);
@@ -1235,7 +1238,7 @@ export default function UsersPage() {
           existen desde la carga, con su alto, para que la lista no brinque (capataz 06-12: CLS 0.26). */}
       <div className={styles.cifras} role="group" aria-label="Filtrar cuentas">
         <StatRow cols={4}>
-          <Stat
+          {enTelefono && k && !k.neverLoggedIn ? null : <Stat
             label="Nunca han entrado"
             value={k ? k.neverLoggedIn || NINGUNA : "—"}
             hint={k?.neverLoggedIn ? "sin primer acceso" : undefined}
@@ -1244,8 +1247,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "never" ? "" : "never")}
             pressed={filterActive === "never"}
             loading={!k && initialLoading}
-          />
-          <Stat
+          />}
+          {enTelefono && k && !k.stale30d ? null : <Stat
             label="Sin entrar en 30 días"
             value={k ? k.stale30d || NINGUNA : "—"}
             hint={k?.stale30d ? "quizá sin uso" : undefined}
@@ -1254,8 +1257,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "stale" ? "" : "stale")}
             pressed={filterActive === "stale"}
             loading={!k && initialLoading}
-          />
-          <Stat
+          />}
+          {enTelefono && k && !k.locked ? null : <Stat
             label="Bloqueadas"
             value={k ? k.locked || NINGUNA : "—"}
             hint={k?.locked ? "por intentos fallidos" : undefined}
@@ -1264,8 +1267,8 @@ export default function UsersPage() {
             onClick={() => setFilterActive(filterActive === "locked" ? "" : "locked")}
             pressed={filterActive === "locked"}
             loading={!k && initialLoading}
-          />
-          <Stat
+          />}
+          {enTelefono && k && !k.highRisk ? null : <Stat
             label="Riesgo alto"
             value={k ? k.highRisk || NINGUNA : "—"}
             hint={k?.highRisk ? "accesos por revisar" : k && k.mfaEnabled < k.total ? `${k.total - k.mfaEnabled} sin dos pasos` : undefined}
@@ -1274,7 +1277,7 @@ export default function UsersPage() {
             onClick={() => setFilterRisk(filterRisk === "high" ? "" : "high")}
             pressed={filterRisk === "high"}
             loading={!k && initialLoading}
-          />
+          />}
         </StatRow>
       </div>
 

@@ -523,6 +523,12 @@
   display: none;
 }
 
+@media (pointer: coarse) {
+  .segmented {
+    gap: 8px;
+  }
+}
+
 .segment {
   display: inline-flex;
   align-items: center;

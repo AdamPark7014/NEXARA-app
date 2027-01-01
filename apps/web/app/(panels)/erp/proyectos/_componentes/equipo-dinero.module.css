@@ -72,6 +72,10 @@
     margin-block: -12px;
   }
 
+  .ligar {
+    margin-block: 4px;
+  }
+
   .folio {
     display: inline-flex;
     align-items: center;

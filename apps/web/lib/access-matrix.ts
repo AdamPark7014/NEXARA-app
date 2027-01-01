@@ -739,7 +739,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   },
   "kpis-hr": {
     id: "kpis-hr", panel: PANELS.HR, routePanel: PANELS.ERP, path: "/hr/kpis",
-    label: "KPIs de personas", description: "Productividad y desempeño por área",
+    label: "Indicadores de personas", description: "Productividad y desempeño por área",
     icon: "📊", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.HR_SPECIALIST],
     group: "Personas", visible: true,
   },
