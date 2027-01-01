@@ -5,6 +5,14 @@
 
 
 
+- **2027-01-01 16:05 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 25: lo peor del iPad.** SIN DESPLEGAR. Sin migraciones. Solo Android e iOS.
+  - Ronda 22 completa: Android teléfono ≈8.2, tableta Android ≈8.2, iPhone ≈8.3, iPad ≈7.9. Las capturas son de antes del bloque 24.
+  - Facturas: con importe y sin conceptos, la ficha y el editor dicen lo mismo («Un concepto sin descripción»); al editar se piden juntos el código postal y la descripción. En iPad, editar abre la misma hoja que «Nueva factura».
+  - Vehículos: al pedir otro se avisa «Ya traes: …», «Ya tienes apartado: …» o «Ya pediste: …». Avisa, no impide.
+  - Almacén: quien solo consulta tiene «Pedir este material» en la ficha del producto, ya elegido. Quien opera el almacén y dirección, igual que antes.
+  - Mapa del Inicio: la liga dice «Ver actividades», que es lo que abre; tocar el mapa sigue abriendo el mapa grande. Viático en iPhone: por autorizar ya no repite el estado que dice la cadena.
+  - Web y API: no aplica, no cambiaron. Verificado: revisión estática de Swift e importaciones de Kotlin; pruebas nuevas en Android. Compilar y probar: GitHub al subir. **Sin ver en pantalla.**
+  - Sigue: capturas nuevas de los cuatro aparatos y volver a calificar. La cotización del iPad («Enviar por correo» pide cliente) es del hilo de cotizaciones, ya avisado.
 - **2027-01-01 14:53 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización en tableta Android, vista; el tipo ya no parece otra sección.** SIN DESPLEGAR. Sin migraciones.
   - Vista en capturas de tableta Android (gerencia y daniela.hernandez, sobre 4ee2fd6f0): el pie va en un renglón y «¿Para qué es?» se lee y se toca. Copias en `C:\dev\datos\proyectos-claude\nexara\cotizaciones-tableta-2027-01-01`. **iPad: sin ver todavía.**
   - Android, iPhone y web: los tipos «Comercial» y «Servicio» ya no salen en la fila (en Android tampoco en la ficha), porque se llaman igual que una sección y podían contradecirla. «Obra» y «Licitación» siguen en las apps; en la web, la fila enseña solo el proyecto. El filtro «Tipo» no cambia.

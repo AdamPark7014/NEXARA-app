@@ -9,20 +9,24 @@ struct HojaMinimo: View {
     let corrige: Bool
     /// `false`: quien mira no opera el almacén; lee la ficha completa, sin nada que editar.
     let opera: Bool
+    /// Quien no opera el almacén, lo pide desde aquí, ya elegido.
+    let pide: Bool
     let onGuardado: (String) -> Void
     let onCerrar: () -> Void
 
     @State private var corrigiendo = false
     @State private var moviendo = false
+    @State private var pidiendo = false
     @State private var apartando = false
     @State private var texto: String
     @State private var guardando = false
     @State private var error: String?
 
-    init(nivel: StockNivel, corrige: Bool = false, opera: Bool = true, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
+    init(nivel: StockNivel, corrige: Bool = false, opera: Bool = true, pide: Bool = false, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
         self.nivel = nivel
         self.corrige = corrige
         self.opera = opera
+        self.pide = pide && !opera && (nivel.product?.id ?? 0) > 0
         self.onGuardado = onGuardado
         self.onCerrar = onCerrar
         _texto = State(initialValue: MinimoReglas.inicial(nivel.puntoDeReorden))
@@ -44,13 +48,13 @@ struct HojaMinimo: View {
         NxSheet(
             title: nivel.titulo,
             cancelLabel: cambiado ? "Cancelar" : "Cerrar",
-            actionLabel: !opera ? nil : (registra ? "Registrar movimiento" : "Guardar mínimo"),
-            actionEnabled: registra || (cambiado && minimo != nil && !guardando),
+            actionLabel: etiquetaDeAccion(registra: registra),
+            actionEnabled: pide || registra || (cambiado && minimo != nil && !guardando),
             actionLoading: guardando,
             disabledReason: cambiado && minimo == nil ? "Escribe una cantidad de cero o más" : nil,
             dismissDisabled: guardando,
             onCancel: onCerrar,
-            onAction: opera ? { if registra { moviendo = true } else { Task { await guardar() } } } : nil
+            onAction: accion(registra: registra)
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -96,6 +100,12 @@ struct HojaMinimo: View {
                 if let productId = nivel.product?.id, productId > 0 { UltimosMovimientos(productId: productId) }
             }
         }
+        .sheet(isPresented: $pidiendo) {
+            HojaPedirMaterial(pieza: paraPedir) { aviso in
+                pidiendo = false
+                onGuardado(aviso)
+            }
+        }
         .sheet(isPresented: $corrigiendo) { HojaArticulo(productId: nivel.product?.id, onGuardado: onGuardado) }
         .sheet(isPresented: $apartando) {
             HojaApartar(
@@ -117,6 +127,33 @@ struct HojaMinimo: View {
                 onCerrar: { moviendo = false }
             )
         }
+    }
+
+    private func etiquetaDeAccion(registra: Bool) -> String? {
+        if pide { return "Pedir este material" }
+        guard opera else { return nil }
+        return registra ? "Registrar movimiento" : "Guardar mínimo"
+    }
+
+    private func accion(registra: Bool) -> (() -> Void)? {
+        if pide { return { pidiendo = true } }
+        guard opera else { return nil }
+        return {
+            if registra { moviendo = true } else { Task { await guardar() } }
+        }
+    }
+
+    private var paraPedir: PiezaElegible? {
+        guard let producto = nivel.product, producto.id > 0 else { return nil }
+        let unidad: String = producto.unitName?.nilSiVacio ?? "pz"
+        let libre: Double = max(0, (nivel.cantidad ?? 0) - (nivel.reservado ?? 0))
+        return PiezaElegible(
+            id: producto.id,
+            nombre: nivel.titulo,
+            detalle: libre > 0 ? "\(MaterialReglas.conUnidad(libre, unidad)) libres" : "Sin existencia libre",
+            unidad: unidad,
+            disponible: libre
+        )
     }
 
     @MainActor

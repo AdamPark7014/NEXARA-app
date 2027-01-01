@@ -100,6 +100,8 @@ class FacturasRulesTest {
             "Del cliente: RFC y CP fiscal.\nDe la factura: uso de CFDI.\nDe tu empresa: RFC.",
             FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI", "RFC del emisor"))),
         )
+        val soloImporte = borrador.copy(items = emptyList(), totalAmount = "9200", faltaParaTimbrar = listOf("al menos un concepto (CFDI 4.0)"))
+        assertEquals("De la factura: descripción del concepto.", FacturasRules.faltaParaTimbrar(soloImporte))
         assertNull(FacturasRules.faltaParaTimbrar(timbrada.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
     }
 
@@ -183,6 +185,10 @@ class FacturasRulesTest {
         assertTrue(FacturasRules.falta(vacio)!!.contains("cliente"))
         val conNombre = vacio.copy(nombre = "Cliente")
         assertTrue(FacturasRules.falta(conNombre)!!.contains("código postal"))
+        assertEquals(
+            "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto",
+            FacturasRules.falta(conNombre.copy(conceptos = listOf(concepto().copy(descripcion = "")))),
+        )
         val conCp = conNombre.copy(cp = "72000")
         assertEquals("Agrega al menos un concepto", FacturasRules.falta(conCp))
         assertEquals("El precio debe ser mayor a cero.", FacturasRules.falta(conCp.copy(conceptos = listOf(concepto(precio = "")))))

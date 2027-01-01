@@ -24,6 +24,14 @@ class PrestamosRulesTest {
         SolicitudResumenDto(id = id, estatusAprobacion = estatus, entregaEstatus = entrega, espera = espera, puedeCancelar = puede)
 
     @Test
+    fun `antes de pedir otro se dice el que ya tiene`() {
+        assertNull(PrestamosRules.yaTengo(null, emptyList()))
+        assertNull(PrestamosRules.yaTengo(null, listOf(s("Rechazado").copy(nombreVehiculo = "Versa"))))
+        assertEquals("Ya pediste: Tornado. Falta que te contesten.", PrestamosRules.yaTengo(null, listOf(s("Pendiente").copy(nombreVehiculo = "Tornado"))))
+        assertEquals("Ya tienes apartado: Nissan.", PrestamosRules.yaTengo(null, listOf(s("Pendiente").copy(nombreVehiculo = "Tornado"), s("Aprobado").copy(nombreVehiculo = "Nissan"))))
+    }
+
+    @Test
     fun `los papeles por renovar se dicen en la entrada de Mantenimiento`() {
         val bien = FilaVehiculoDto(id = 1, nombre = "Versa")
         val poliza = FilaVehiculoDto(id = 2, nombre = "Tornado", papel = mx.nexara.mobile.nativeapp.data.api.PapelPorVencerDto("Póliza vencida el 8 ene", true))

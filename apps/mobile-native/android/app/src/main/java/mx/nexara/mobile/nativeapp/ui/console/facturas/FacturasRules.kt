@@ -144,7 +144,9 @@ object FacturasRules {
     /** «Falta: RFC del receptor y uso de CFDI.»; vacío si ya se puede timbrar. */
     /** Un renglón por dueño del dato: lo del cliente, lo de la factura y lo de la empresa se corrigen en lugares distintos. */
     fun faltaParaTimbrar(f: FacturaDto): String? {
+        // Con importe ya hay un renglón: lo que le falta es decir qué se vendió, igual que al editarla.
         val falta = f.faltaParaTimbrar.orEmpty().map { it.substringBefore(" (") }
+            .map { if (it == SIN_CONCEPTO && conceptoDelImporte(f) != null) "descripción del concepto" else it }
         if (falta.isEmpty() || !puedeTimbrar(f)) return null
         fun renglon(de: String, datos: List<String>) =
             datos.takeIf { it.isNotEmpty() }?.let { "$de: " + (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + " y " + it.last()) + "." }
@@ -155,6 +157,7 @@ object FacturasRules {
         ).joinToString("\n")
     }
 
+    private const val SIN_CONCEPTO = "al menos un concepto"
     private const val DEL_RECEPTOR = " del receptor"
     private const val DEL_EMISOR = " del emisor"
 
@@ -323,7 +326,9 @@ object FacturasRules {
     /** Lo primero que falta, en una frase; `null` = se puede guardar. */
     fun falta(b: Borrador): String? = when {
         b.nombre.isBlank() -> if (b.ingreso) "Elige el cliente o escribe su razón social" else "Elige el proveedor o escribe su nombre"
-        !Regex("\\d{5}").matches(b.cp.trim()) -> "Escribe el código postal fiscal (5 dígitos)"
+        !Regex("\\d{5}").matches(b.cp.trim()) ->
+            // Las dos de una vez: una por una parecía que nunca acababa de pedir.
+            if (b.conceptos.any { it.descripcion.isBlank() }) "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto" else "Escribe el código postal fiscal (5 dígitos)"
         // Vacío se puede guardar: el servidor lo pide al timbrar.
         b.moneda != "MXN" && b.tipoCambio.isNotBlank() && tipoDeCambio(b.tipoCambio) == null -> "El tipo de cambio lleva hasta 4 decimales"
         b.conceptos.isEmpty() -> "Agrega al menos un concepto"

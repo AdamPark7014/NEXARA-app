@@ -668,7 +668,7 @@ internal object ParaAtender {
 /**
  * El equipo en campo (Adam, 20-12: «me gusta mucho por el tema de la geolocalización del mapa embebido»): un mapa real de Google en modo
  * lite con una cara por persona (sus iniciales; roja si lleva una actividad atrasada, ámbar si no tiene ninguna) y «6 en campo · 1
- * atrasada». Toda la tarjeta abre el mapa grande ([MapaEquipoPantalla]); «Ver a todos», la pizarra. Los datos son los de `GET gps/team` (solo dirección; el API niega al resto):
+ * atrasada». Toda la tarjeta abre el mapa grande ([MapaEquipoPantalla]); «Ver actividades», la pizarra. Los datos son los de `GET gps/team` (solo dirección; el API niega al resto):
  * la última posición de quien tiene la jornada abierta y dio su consentimiento. Sin ubicaciones válidas no se pinta nada.
  */
 @Composable
@@ -702,7 +702,7 @@ internal fun EquipoEnCampoMapa(
         )
     }
     val leyenda = remember(personas, atencion) { InicioMapaRules.leyenda(personas, atencion) }
-    // Como la maqueta: título de sección con «Ver a todos», el mapa de borde a borde con su chip arriba y la leyenda abajo.
+    // Como la maqueta: título de sección con su liga, el mapa de borde a borde con su chip arriba y la leyenda abajo.
     val mapa: @Composable () -> Unit = {
         NxTarjetaVidrio(onClick = { mapaAbierto = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             // Sin nadie, una línea: un mapa vacío ocupaba media pantalla para no decir nada.
@@ -758,7 +758,7 @@ internal fun EquipoEnCampoMapa(
         }
     }
     if (onPizarra == null) mapa()
-    else NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver a todos", onAccion = onPizarra) { mapa() }
+    else NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver actividades", onAccion = onPizarra) { mapa() }
 }
 
 /**

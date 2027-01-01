@@ -6,6 +6,8 @@ struct HojaPedirVehiculo: View {
     let flotilla: [VehiculoPedible]
     /// La unidad que ya se eligió en la lista.
     let inicial: Int?
+    /// «Ya traes: Versa.»
+    var yaTengo: String?
     let onListo: () -> Void
 
     var body: some View {
@@ -17,6 +19,7 @@ struct HojaPedirVehiculo: View {
             quien: ParaQuien(),
             flotilla: flotilla,
             inicial: inicial,
+            yaTengo: yaTengo,
             onEnviar: { d in
                 try await VehiculosRepository.shared.solicitar(
                     destino: nil,
@@ -84,6 +87,7 @@ private struct FormularioVehiculo: View {
     let accion: String
     let fallo: String
     let asigna: Bool
+    let yaTengo: String?
     let onEnviar: (DatosDeVehiculo) async throws -> Void
     let onListo: (DatosDeVehiculo) -> Void
 
@@ -110,6 +114,7 @@ private struct FormularioVehiculo: View {
         quien: @autoclosure @escaping () -> ParaQuien,
         flotilla: [VehiculoPedible]?,
         inicial: Int?,
+        yaTengo: String? = nil,
         onEnviar: @escaping (DatosDeVehiculo) async throws -> Void,
         onListo: @escaping (DatosDeVehiculo) -> Void
     ) {
@@ -117,6 +122,7 @@ private struct FormularioVehiculo: View {
         self.accion = accion
         self.fallo = fallo
         self.asigna = asigna
+        self.yaTengo = yaTengo
         self.onEnviar = onEnviar
         self.onListo = onListo
         _quien = StateObject(wrappedValue: quien())
@@ -152,6 +158,12 @@ private struct FormularioVehiculo: View {
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 ErrorEnHoja(texto: error)
+                if let yaTengo {
+                    Text(yaTengo)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if asigna { aQuien }
                 ElegirEnMenu(
                     etiqueta: "Vehículo",

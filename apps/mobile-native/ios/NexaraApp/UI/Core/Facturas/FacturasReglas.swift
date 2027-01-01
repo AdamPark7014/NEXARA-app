@@ -181,7 +181,12 @@ enum FacturasReglas {
     /// «Falta: RFC del receptor y uso de CFDI.»; nada si ya se puede timbrar.
     /// Un renglón por dueño del dato: lo del cliente, lo de la factura y lo de la empresa se corrigen en lugares distintos.
     static func faltaParaTimbrar(_ f: Factura) -> String? {
-        let falta = (f.faltaParaTimbrar ?? []).map { $0.components(separatedBy: " (")[0] }
+        // Con importe ya hay un renglón: lo que le falta es decir qué se vendió, igual que al editarla.
+        let conImporte = conceptoDelImporte(f) != nil
+        let falta: [String] = (f.faltaParaTimbrar ?? []).map { dato in
+            let corto = dato.components(separatedBy: " (")[0]
+            return corto == "al menos un concepto" && conImporte ? "descripción del concepto" : corto
+        }
         guard puedeTimbrar(f), !falta.isEmpty else { return nil }
         let receptor = " del receptor"
         let emisor = " del emisor"
@@ -436,7 +441,13 @@ enum FacturasReglas {
         if limpio(b.nombre) == nil {
             return b.ingreso ? "Elige el cliente o escribe su razón social" : "Elige el proveedor o escribe su nombre"
         }
-        if !soloDigitos(b.cp, 5) { return "Escribe el código postal fiscal (5 dígitos)" }
+        if !soloDigitos(b.cp, 5) {
+            // Las dos de una vez: una por una parecía que nunca acababa de pedir.
+            let sinDescribir = b.conceptos.contains { limpio($0.descripcion) == nil }
+            return sinDescribir
+                ? "Faltan el código postal fiscal (5 dígitos) y la descripción del concepto"
+                : "Escribe el código postal fiscal (5 dígitos)"
+        }
         // Vacío se puede guardar: el servidor lo pide al timbrar.
         if b.moneda != "MXN", limpio(b.tipoCambio) != nil, tipoDeCambio(b.tipoCambio) == nil {
             return "El tipo de cambio lleva hasta 4 decimales"

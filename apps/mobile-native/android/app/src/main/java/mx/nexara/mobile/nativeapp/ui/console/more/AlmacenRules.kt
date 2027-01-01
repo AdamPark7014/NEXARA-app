@@ -173,6 +173,24 @@ object AlmacenRules {
     /** Solo quien da de alta y registra entradas y salidas lleva el escáner. */
     fun muestraEscaner(perfil: Perfil): Boolean = perfil == Perfil.OPERA
 
+    /** Quien solo consulta pide desde la ficha del producto: quien lo opera lo aparta, y dirección no pide. */
+    fun pideDesdeLaFicha(perfil: Perfil): Boolean = perfil == Perfil.CONSULTA
+
+    /** El producto de la ficha, ya elegido en «Pedir material». */
+    internal fun paraPedir(nivel: StockLevelDto): mx.nexara.mobile.nativeapp.ui.console.asignar.PiezaElegible? {
+        val producto = nivel.product ?: return null
+        val id = producto.id?.takeIf { it > 0 } ?: return null
+        val unidad = producto.unitName?.trim()?.ifEmpty { null } ?: "pz"
+        val libre = (disponible(nivel) ?: 0.0).coerceAtLeast(0.0)
+        return mx.nexara.mobile.nativeapp.ui.console.asignar.PiezaElegible(
+            id = id,
+            nombre = titulo(nivel),
+            detalle = if (libre > 0) "${ResumenAlmacenRules.conUnidad(libre, unidad)} libres" else "Sin existencia libre",
+            unidad = unidad,
+            disponible = libre,
+        )
+    }
+
     fun vistas(perfil: Perfil): List<Vista> = when (perfil) {
         Perfil.CONSULTA -> listOf(Vista.BAJO_MINIMO, Vista.TODO)
         Perfil.DIRECCION, Perfil.OPERA -> listOf(Vista.BAJO_MINIMO, Vista.TODO, Vista.MOVIMIENTOS)

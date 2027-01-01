@@ -46,6 +46,8 @@ internal fun HojaPedirVehiculo(
     inicial: Long?,
     onListo: () -> Unit,
     onCerrar: () -> Unit,
+    /** «Ya traes: Versa.» */
+    yaTengo: String? = null,
 ) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
@@ -59,6 +61,7 @@ internal fun HojaPedirVehiculo(
         onEnviar = { d -> repo.solicitar(null, d.vehiculo.id, d.nota, d.desde, d.hasta, d.actividadId) },
         onListo = { onListo() },
         onCerrar = onCerrar,
+        yaTengo = yaTengo,
     )
 }
 
@@ -130,6 +133,7 @@ private fun FormularioVehiculo(
     /** Quién trae cada unidad, para avisar si la persona ya trae otra. */
     filas: List<FilaVehiculoDto> = emptyList(),
     errorDeCarga: String? = null,
+    yaTengo: String? = null,
 ) {
     val alcance = rememberCoroutineScope()
     val ahora = NxReloj.ahora()
@@ -195,6 +199,7 @@ private fun FormularioVehiculo(
         onAccion = ::enviar,
     ) {
         (error ?: errorDeCarga)?.let { NxAvisoDeAccion(it) }
+        yaTengo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }
         if (quien != null) {
             CampoAQuien(quien, habilitado = !enviando)
             PrestamosRules.yaTrae(filas, vehiculoId, quien.personaId)?.let { otra ->

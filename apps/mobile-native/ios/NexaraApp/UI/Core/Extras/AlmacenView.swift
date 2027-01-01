@@ -279,6 +279,7 @@ struct AlmacenView: View {
                 nivel: nivel,
                 corrige: corrigeArticulos,
                 opera: AlmacenReglas.muestraEscaner(perfil),
+                pide: perfil == .consulta,
                 onGuardado: { aviso in
                     cerrar(cual)
                     falloAlBorrar = false

@@ -271,8 +271,8 @@ private fun LazyListScope.conceptosDeFactura(f: FacturaDto) {
         item(key = "conceptos") {
             NxGrupo(titulo = "Conceptos") {
                 NxFila(
-                    principal = "Importe capturado, sin conceptos",
-                    secundario = if (FacturasRules.puedeEditar(f) && FacturasRules.puedeTimbrar(f)) "Agrégalos en «Completar datos» para poder timbrarla." else null,
+                    principal = "Un concepto sin descripción",
+                    secundario = if (FacturasRules.puedeEditar(f) && FacturasRules.puedeTimbrar(f)) "Di qué se vendió en «Completar datos» para poder timbrarla." else null,
                     negrita = false,
                     separador = false,
                 )

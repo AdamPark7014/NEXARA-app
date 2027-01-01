@@ -699,6 +699,7 @@ private fun HojasDeLoMio(
             inicial = it.vehiculoId,
             onListo = { listo("Solicitud enviada. Te avisamos cuando contesten.") },
             onCerrar = onCerrar,
+            yaTengo = PrestamosRules.yaTengo(state.activa, state.solicitudes),
         )
     }
     masTiempo?.let {

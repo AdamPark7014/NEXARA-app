@@ -145,7 +145,8 @@ struct ChipsDeViatico: View {
     var body: some View {
         let estado = ViaticoTextos.estado(viatico)
         // «Por comprobar» arriba y «Falta comprobar» abajo era lo mismo dos veces.
-        if !PasosViaticosRules.yaLoDiceElPaso.contains(estado.texto) {
+        // Por autorizar, «a quién le toca» ya lo señala la cadena de aprobación, justo abajo (igual que Android).
+        if !viatico.estaPendiente, !PasosViaticosRules.yaLoDiceElPaso.contains(estado.texto) {
             NxStatusChip(text: estado.texto, tone: estado.tono)
         }
     }

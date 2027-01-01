@@ -163,11 +163,11 @@ struct InicioDirectorV2Contenido: View {
     // MARK: 0 · El equipo en campo, en un mapa
 
     /// Arriba de las cifras (aquí no hay «frase del día»: «Hoy en NEXARA» es lo primero). Tocarlo abre el mapa
-    /// grande con todos y sus recorridos; «Ver a todos», la pizarra. Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
+    /// grande con todos y sus recorridos; «Ver actividades», la pizarra. Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
     @ViewBuilder
     private var mapaDelEquipo: some View {
         if mapaEquipo.permitido {
-            NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver a todos", identificador: "inicio-director-mapa",
+            NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver actividades", identificador: "inicio-director-mapa",
                              onAccion: onOpenActividades) {
                 InicioMapaEquipo(
                     personas: mapaEquipo.personas,

@@ -657,7 +657,7 @@ struct DetallePagoView: View {
             }
         }
         if let m = d.extraPendienteMin, m > 0 {
-            Text("Hay \(NxFormat.duracion(minutos: m)) extra por aprobar; no se pagan hasta que su jefe decida.")
+            Text("Hay \(NxFormat.duracion(minutos: m)) extra por aprobar; ese tiempo no se paga hasta que su jefe decida.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)

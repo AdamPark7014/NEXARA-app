@@ -338,6 +338,17 @@ enum PrestamosReglas {
         v.estado == "APARTADO" && v.atrasado != true && v.extension == nil && FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora)
     }
 
+    /// Antes de pedir otro: el que ya trae, tiene apartado o espera respuesta. nil si no tiene ninguno. Se avisa, no se impide.
+    static func yaTengo(_ activa: AsignacionActiva?, solicitudes: [SolicitudResumen]) -> String? {
+        if let nombre = activa?.vehiculo?.nombre.nilSiVacio {
+            return activa?.requiereSalida == true ? "Ya tienes apartado: \(nombre)." : "Ya traes: \(nombre)."
+        }
+        let apartada = solicitudes.first { $0.estatusAprobacion == "Aprobado" && $0.entregaEstatus == "Pendiente" }
+        if let nombre = apartada?.nombreVehiculo?.nilSiVacio { return "Ya tienes apartado: \(nombre)." }
+        let pedida = solicitudes.first { $0.estatusAprobacion == "Pendiente" }
+        return pedida?.nombreVehiculo?.nilSiVacio.map { "Ya pediste: \($0). Falta que te contesten." }
+    }
+
     /// «Tornado: póliza vencida el 8 ene» si es una; «2 unidades con papeles por renovar» si son más. nil si todo está al día.
     static func papelesPorRenovar(_ filas: [FilaVehiculo]) -> String? {
         let urgen = filas.filter { !($0.papel?.texto ?? "").isEmpty }

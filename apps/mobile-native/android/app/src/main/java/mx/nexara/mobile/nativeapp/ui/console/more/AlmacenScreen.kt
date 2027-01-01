@@ -100,6 +100,7 @@ fun AlmacenScreen(
     var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
     var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
     var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
+    var porPedir by remember { mutableStateOf<mx.nexara.mobile.nativeapp.ui.console.asignar.PiezaElegible?>(null) }
     var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
     // En tableta la lista sigue a la vista: con algo guardándose a la derecha no se cambia de renglón.
     var ocupada by remember { mutableStateOf(false) }
@@ -136,9 +137,25 @@ fun AlmacenScreen(
                     porApartar = nivel
                 }
             },
+            onPedir = AlmacenRules.paraPedir(nivel)?.takeIf { AlmacenRules.pideDesdeLaFicha(vm.perfil) }?.let { pieza ->
+                {
+                    porMinimo = null
+                    porPedir = pieza
+                }
+            },
             onCerrar = { porMinimo = null },
         )
     } }
+    porPedir?.let { pieza ->
+        mx.nexara.mobile.nativeapp.ui.console.material.HojaPedirMaterial(
+            pieza = pieza,
+            onListo = { aviso ->
+                porPedir = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { porPedir = null },
+        )
+    }
     porApartar?.let { nivel ->
         HojaApartar(
             nivel = nivel,

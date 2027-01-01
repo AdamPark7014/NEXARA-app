@@ -52,6 +52,17 @@ class AlmacenRulesTest {
     }
 
     @Test
+    fun `quien solo consulta pide desde la ficha y el producto ya va elegido`() {
+        assertTrue(AlmacenRules.pideDesdeLaFicha(AlmacenRules.Perfil.CONSULTA))
+        assertFalse(AlmacenRules.pideDesdeLaFicha(AlmacenRules.Perfil.OPERA))
+        assertFalse(AlmacenRules.pideDesdeLaFicha(AlmacenRules.Perfil.DIRECCION))
+        val pieza = AlmacenRules.paraPedir(nivel(cantidad = "12", reservado = "2"))!!
+        assertEquals("Cable UTP", pieza.nombre)
+        assertEquals(10.0, pieza.disponible, 0.0001)
+        assertEquals("Sin existencia libre", AlmacenRules.paraPedir(nivel(cantidad = "0"))!!.detalle)
+    }
+
+    @Test
     fun whatIsNotANumberIsNotAZero() {
         assertNull(AlmacenRules.numero(null))
         assertNull(AlmacenRules.numero(""))

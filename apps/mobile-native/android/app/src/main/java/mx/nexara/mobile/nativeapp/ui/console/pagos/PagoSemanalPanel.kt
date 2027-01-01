@@ -617,7 +617,7 @@ private fun Calculo(d: PagoDetalleDto) {
         val pendiente = d.extraPendienteMin ?: 0
         if (pendiente > 0) {
             Text(
-                "Quedan ${HorariosRules.horas(pendiente)} extra sin aprobar; no se pagan hasta que su jefe los apruebe.",
+                "Quedan ${HorariosRules.horas(pendiente)} extra sin aprobar; ese tiempo no se paga hasta que su jefe lo apruebe.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )

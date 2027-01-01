@@ -340,6 +340,15 @@ object PrestamosRules {
     fun faltaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
         v.estado == "APARTADO" && v.atrasado != true && v.extension == null && FlotillaRules.sinRecoger(instante(v.desde), ahora)
 
+    /** Antes de pedir otro: el que ya trae, tiene apartado o espera respuesta. null si no tiene ninguno. Se avisa, no se impide. */
+    fun yaTengo(activa: AsignacionActivaDto?, solicitudes: List<SolicitudResumenDto>): String? {
+        fun limpio(n: String?) = n?.trim()?.ifEmpty { null }
+        limpio(activa?.vehiculo?.nombre)?.let { return if (activa?.requiereSalida == true) "Ya tienes apartado: $it." else "Ya traes: $it." }
+        val apartada = solicitudes.firstOrNull { it.estatusAprobacion == "Aprobado" && it.entregaEstatus == "Pendiente" }
+        limpio(apartada?.nombreVehiculo)?.let { return "Ya tienes apartado: $it." }
+        return limpio(solicitudes.firstOrNull { it.estatusAprobacion == "Pendiente" }?.nombreVehiculo)?.let { "Ya pediste: $it. Falta que te contesten." }
+    }
+
     /** «Póliza vencida el 12 ene» si es una; «2 unidades con papeles por renovar» si son más. null si todo está al día. */
     fun papelesPorRenovar(filas: List<FilaVehiculoDto>): String? {
         val urgen = filas.filter { !it.papel?.texto.isNullOrBlank() }

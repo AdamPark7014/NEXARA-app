@@ -249,6 +249,7 @@ struct VehiculosView: View {
             reportando: $reportando,
             soltando: $soltando,
             pedibles: pedibles,
+            yaTengo: PrestamosReglas.yaTengo(datos.activa, solicitudes: datos.solicitudes),
             onListo: { aviso in
                 mensaje = aviso
                 Task { await cargar() }
@@ -702,12 +703,13 @@ private struct HojasDeLoMio: ViewModifier {
     @Binding var reportando: AsignacionActiva?
     @Binding var soltando: PorSoltar?
     let pedibles: [VehiculoPedible]
+    let yaTengo: String?
     let onListo: (String) -> Void
 
     func body(content: Content) -> some View {
         content
             .sheet(item: $pidiendo) { p in
-                HojaPedirVehiculo(flotilla: pedibles, inicial: p.vehiculoId) {
+                HojaPedirVehiculo(flotilla: pedibles, inicial: p.vehiculoId, yaTengo: yaTengo) {
                     onListo("Solicitud enviada. Te avisamos cuando contesten.")
                 }
             }

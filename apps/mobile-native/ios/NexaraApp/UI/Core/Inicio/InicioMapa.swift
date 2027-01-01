@@ -449,7 +449,7 @@ struct InicioMapaDelEquipo: View {
     let miUsuarioId: Int?
     /// «todos» (RH) o «tu equipo» (supervisión).
     let alcance: String
-    /// «Ver a todos»: la pizarra.
+    /// «Ver actividades»: la pizarra.
     let onAbrir: () -> Void
     let onPersona: (Int) -> Void
 
@@ -462,7 +462,7 @@ struct InicioMapaDelEquipo: View {
                 .accessibilityHidden(true)
                 .task(id: refreshToken) { await modelo.cargar(excluyendo: miUsuarioId) }
             if modelo.permitido {
-                NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver a todos", identificador: "inicio-mapa-equipo",
+                NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver actividades", identificador: "inicio-mapa-equipo",
                                  onAccion: onAbrir) {
                     InicioMapaEquipo(personas: modelo.personas, atencion: [:], alcance: alcance, miUsuarioId: miUsuarioId, onPersona: onPersona)
                 }

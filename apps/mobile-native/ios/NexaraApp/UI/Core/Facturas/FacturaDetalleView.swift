@@ -56,7 +56,8 @@ struct FacturaDetalleView: View {
         }
         .avisoSnackbar($modelo.hecho, abajo: 150)
         .sheet(item: $modelo.hoja) { hoja in contenido(de: hoja) }
-        .fullScreenCover(isPresented: $editando) {
+        // La misma hoja que «Nueva factura»: a pantalla completa, en iPad los campos iban de orilla a orilla.
+        .sheet(isPresented: $editando) {
             NuevaFacturaView(
                 editarId: facturaId,
                 onGuardada: { _ in
@@ -216,8 +217,8 @@ struct FacturaDetalleView: View {
             // Un total sin renglones parecía un error de la pantalla: se dice que así se capturó.
             NxFormGroup(header: "Conceptos") {
                 NxFila(
-                    titulo: "Importe capturado, sin conceptos",
-                    subtitulo: R.puedeEditar(f) && R.puedeTimbrar(f) ? "Agrégalos en «Completar datos» para poder timbrarla." : nil
+                    titulo: "Un concepto sin descripción",
+                    subtitulo: R.puedeEditar(f) && R.puedeTimbrar(f) ? "Di qué se vendió en «Completar datos» para poder timbrarla." : nil
                 )
             }
         }

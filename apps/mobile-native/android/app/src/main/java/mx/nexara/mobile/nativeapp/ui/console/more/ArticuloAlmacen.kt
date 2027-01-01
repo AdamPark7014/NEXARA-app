@@ -59,6 +59,8 @@ internal fun HojaMinimo(
     /** Null: el artículo no tiene clave con qué registrar. */
     onMovimiento: (() -> Unit)? = null,
     onApartar: (() -> Unit)? = null,
+    /** Quien no opera el almacén, lo pide desde aquí. */
+    onPedir: (() -> Unit)? = null,
     /** `true` mientras guarda: quien pinta la lista no deja abrir otro renglón. */
     alOcupar: (Boolean) -> Unit = {},
     onCerrar: () -> Unit,
@@ -97,9 +99,9 @@ internal fun HojaMinimo(
         idEnPanel = nivel.id,
         titulo = AlmacenRules.titulo(nivel),
         abrirCompleta = true,
-        etiquetaAccion = if (!opera) null else if (registra) "Registrar movimiento" else "Guardar mínimo",
-        onAccion = if (!opera) null else if (registra) onMovimiento else mandar,
-        accionHabilitada = registra || (cambiado && minimo != null && !guardando),
+        etiquetaAccion = if (!opera) "Pedir este material".takeIf { onPedir != null } else if (registra) "Registrar movimiento" else "Guardar mínimo",
+        onAccion = if (!opera) onPedir else if (registra) onMovimiento else mandar,
+        accionHabilitada = (!opera && onPedir != null) || registra || (cambiado && minimo != null && !guardando),
         etiquetaCancelar = if (cambiado) "Cancelar" else "Cerrar",
         accionCargando = guardando,
     ) {

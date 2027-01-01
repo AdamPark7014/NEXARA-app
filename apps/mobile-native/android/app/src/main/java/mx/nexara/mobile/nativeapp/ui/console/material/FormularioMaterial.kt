@@ -61,9 +61,10 @@ internal fun CampoCantidad(unidad: String, valor: String, habilitado: Boolean, p
     }
 }
 
+/** Con [pieza] se abre desde la ficha de un producto, ya elegido. */
 @Composable
-internal fun HojaPedirMaterial(onListo: (String) -> Unit, onCerrar: () -> Unit) =
-    FormularioMaterial(asigna = false, fija = null, onListo = onListo, onCerrar = onCerrar)
+internal fun HojaPedirMaterial(onListo: (String) -> Unit, onCerrar: () -> Unit, pieza: PiezaElegible? = null) =
+    FormularioMaterial(asigna = false, fija = null, onListo = onListo, onCerrar = onCerrar, pieza = pieza)
 
 /** Queda apartado en el momento. Con [actividad] se abre desde ese trabajo y ya trae a su responsable. */
 @Composable
@@ -75,13 +76,13 @@ internal fun HojaAsignarMaterial(actividad: ActividadFija? = null, onListo: (Str
  * surte; asignar no, porque se aparta en el momento. Web: `FormularioMaterial.tsx`; espejo iOS: `FormularioMaterial.swift`.
  */
 @Composable
-private fun FormularioMaterial(asigna: Boolean, fija: ActividadFija?, onListo: (String) -> Unit, onCerrar: () -> Unit) {
+private fun FormularioMaterial(asigna: Boolean, fija: ActividadFija?, onListo: (String) -> Unit, onCerrar: () -> Unit, pieza: PiezaElegible? = null) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { MaterialRepository(contexto.applicationContext) }
     val alcance = rememberCoroutineScope()
     val hoy = remember { NxReloj.hoyEn(HerramientasRules.ZONA) }
     val t = rememberTrabajo(asigna, fija)
-    var piezas by remember { mutableStateOf<List<PiezaElegible>>(emptyList()) }
+    var piezas by remember { mutableStateOf(listOfNotNull(pieza)) }
     val cantidades = remember { mutableStateMapOf<Long, String>() }
     var dia by remember { mutableStateOf(HerramientasRules.diaUtil(fija?.fecha, hoy).toString()) }
     var tocoDia by remember { mutableStateOf(false) }

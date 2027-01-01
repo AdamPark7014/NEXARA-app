@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct HojaPedirMaterial: View {
+    /// Desde la ficha de un producto: ya va elegido.
+    var pieza: PiezaElegible?
     let onListo: (String) -> Void
 
-    var body: some View { FormularioMaterial(asigna: false, fija: nil, onListo: onListo) }
+    var body: some View { FormularioMaterial(asigna: false, fija: nil, pieza: pieza, onListo: onListo) }
 }
 
 /// Queda apartado en el momento. Con `actividad` se abre desde ese trabajo y ya trae a su responsable.
@@ -57,7 +59,7 @@ private struct FormularioMaterial: View {
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var t: Trabajo
-    @State private var piezas: [PiezaElegible] = []
+    @State private var piezas: [PiezaElegible]
     @State private var cantidades: [Int: String] = [:]
     @State private var dia: String
     @State private var tocoDia = false
@@ -68,11 +70,12 @@ private struct FormularioMaterial: View {
     private let asigna: Bool
     private let hoy: HerramientasReglas.Dia
 
-    init(asigna: Bool, fija: ActividadFija?, onListo: @escaping (String) -> Void) {
+    init(asigna: Bool, fija: ActividadFija?, pieza: PiezaElegible? = nil, onListo: @escaping (String) -> Void) {
         self.asigna = asigna
         self.onListo = onListo
         let hoy = HerramientasReglas.Dia.hoy()
         self.hoy = hoy
+        _piezas = State(initialValue: pieza.map { [$0] } ?? [])
         _t = StateObject(wrappedValue: Trabajo(asigna: asigna, fija: fija))
         _dia = State(initialValue: HerramientasReglas.diaUtil(fija?.fecha, hoy: hoy).iso)
     }
