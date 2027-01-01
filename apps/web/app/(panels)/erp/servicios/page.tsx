@@ -167,6 +167,10 @@ export default function ServiciosPage() {
   });
 
   const cargandoTickets = !recibidos && !error;
+  /** Puros ceros no dicen nada: la lista vacía ya lo explica. */
+  const sinCifras = resumen != null && !resumen.abiertos && !vencen && !resumen.sinAsignar && !resumen.porCerrar && !resumen.resueltos;
+  /** La lista vacía trae su propio «Nuevo ticket». */
+  const vacioConAccion = seccion !== "clientes" && seccion !== "mios" && lista === "abiertos" && recibidos?.length === 0;
 
   return (
     <ModulePage
@@ -202,9 +206,9 @@ export default function ServiciosPage() {
           />
         )
       }
-      primaryAction={gestion && hayClientes ? (seccion === "clientes" ? nuevoCliente : nuevoTicket) : null}
+      primaryAction={gestion && hayClientes && !vacioConAccion ? (seccion === "clientes" ? nuevoCliente : nuevoTicket) : null}
       stats={
-        (gestion && hayClientes) || panel?.nivel === "tecnico" ? (
+        !sinCifras && ((gestion && hayClientes) || panel?.nivel === "tecnico") ? (
           <StatRow cols={4} ariaLabel="Resumen de tickets">
             <Stat
               label={gestion ? "tickets abiertos" : "tickets tuyos abiertos"}
@@ -214,7 +218,6 @@ export default function ServiciosPage() {
               icon={<BuildOutlinedIcon />}
               iconTone="info"
               onClick={() => ver("todos")}
-              ariaLabel={`Ver los ${resumen?.abiertos ?? 0} tickets abiertos`}
             />
             <Stat
               label={resumen?.vencidos ? `vencen hoy · ${resumen.vencidos} ${resumen.vencidos === 1 ? "va" : "van"} tarde` : "vencen hoy"}
@@ -225,7 +228,6 @@ export default function ServiciosPage() {
               iconTone="danger"
               pressed={seccion !== "clientes" && ficha === "vencen"}
               onClick={() => ver("vencen")}
-              ariaLabel={`Ver los ${vencen} que vencen hoy o van tarde`}
             />
             {gestion ? (
               <Stat
@@ -236,7 +238,6 @@ export default function ServiciosPage() {
                 iconTone="warning"
                 pressed={seccion !== "clientes" && ficha === "sin-asignar"}
                 onClick={() => ver("sin-asignar")}
-                ariaLabel={`Ver los ${resumen?.sinAsignar ?? 0} sin asignar`}
               />
             ) : (
               <Stat
@@ -246,7 +247,6 @@ export default function ServiciosPage() {
                 icon={<FlagOutlinedIcon />}
                 iconTone="warning"
                 onClick={() => ver("por-cerrar", "terminados")}
-                ariaLabel={`Ver los ${resumen?.porCerrar ?? 0} que esperan visto bueno`}
               />
             )}
             <Stat

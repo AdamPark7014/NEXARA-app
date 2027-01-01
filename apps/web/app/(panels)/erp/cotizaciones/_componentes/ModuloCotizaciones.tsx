@@ -30,7 +30,7 @@ import EntradaAReportes, { usePuedeVerReportes } from "@/components/reportes/Ent
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
 import { BarraDeBusqueda, Paginador } from "@/components/cotizaciones/ControlesDeLista";
-import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import { OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
 import ListaCotizaciones, { tonoDeInsignia } from "@/components/cotizaciones/ListaCotizaciones";
@@ -83,7 +83,6 @@ import { useFiltrosEnUrl } from "@/lib/regreso";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import FolioExplicado from "../_editor/FolioExplicado";
 import PanelCotizacion from "./PanelCotizacion";
-import controles from "@/components/cotizaciones/cotizaciones.module.css";
 import s from "../cotizaciones.module.css";
 
 const POR_PAGINA = 100;
@@ -309,6 +308,60 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
   const cuantasSeguimiento = (seguimiento?.trabajo ?? 0) + (seguimiento?.mandadas ?? 0);
   const montosDelMes = resumen?.mes.montos ?? [];
 
+  // En el teléfono cada fila ya dice «Falta crear el proyecto» o «Folio viejo», y Filtros las junta.
+  const verGanadas = porIniciar.cuantas > 0 && !filtros.soloSinProyecto && (Boolean(sala) || !enTelefono);
+  const verViejos = viejos > 0 && !enTelefono;
+  /* Van dentro del contenido: puestos encima, empujaban la lista al llegar. */
+  const avisos =
+    error || verGanadas || verViejos ? (
+      <div className={s.avisos}>
+        {error ? (
+          <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+            {error}
+          </Alert>
+        ) : null}
+        {verGanadas ? (
+          <Alert
+            tone="success"
+            className={s.aviso}
+            action={
+              <LinkButton
+                onClick={() => {
+                  setSeccion(sala ?? "TODAS");
+                  setEstado("APROBADA");
+                  setFiltros({ ...SIN_FILTROS, soloSinProyecto: true });
+                }}
+              >
+                Ver
+              </LinkButton>
+            }
+          >
+            {porIniciar.cuantas === 1 ? "1 ganada todavía sin proyecto" : `${porIniciar.cuantas} ganadas todavía sin proyecto`}
+            {porIniciar.suma ? `: ${textoDeSuma(porIniciar.suma)}` : ""}.
+          </Alert>
+        ) : null}
+        {verViejos ? (
+          <Alert
+            tone="warning"
+            className={s.aviso}
+            action={
+              <LinkButton
+                onClick={() => {
+                  setSeccion(sala ?? "TODAS");
+                  setFiltros(SIN_FILTROS);
+                  setEstado("BORRADOR");
+                }}
+              >
+                Ver borradores
+              </LinkButton>
+            }
+          >
+            {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
+          </Alert>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <div className={s.pagina} data-con-barra={marcadas.length ? "" : undefined}>
       <ModulePage
@@ -350,36 +403,8 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
           ) : null
         }
         secondaryActions={
-          enTelefono ? (
-            // En fila se cortaba «Archivo» y quedaban tres botones más que leer antes de la lista.
-            <Desplegable
-              etiqueta="Más"
-              claseBoton={controles.botonControl}
-              alinear="inicio"
-              boton={
-                <>
-                  Más
-                  <Ico nombre="down" size={12} strokeWidth={2.2} />
-                </>
-              }
-            >
-              {() => (
-                <>
-                  {puedeVerReportes ? (
-                    <OpcionDeMenu href="/erp/exports" icono={<FileDownloadOutlinedIcon aria-hidden style={{ fontSize: 16 }} />}>
-                      Reportes
-                    </OpcionDeMenu>
-                  ) : null}
-                  <OpcionDeMenu href="/erp/cotizaciones/archivo" icono={<Ico nombre="folder" />}>
-                    Archivo
-                  </OpcionDeMenu>
-                  <OpcionDeMenu href={importar} icono={<Ico nombre="file" />}>
-                    Importar de mi Excel
-                  </OpcionDeMenu>
-                </>
-              )}
-            </Desplegable>
-          ) : (
+          // En el teléfono van en el menú de la lista: en fila se cortaban.
+          enTelefono ? null : (
             <>
               <EntradaAReportes />
               {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
@@ -443,56 +468,6 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
             </StatRow>
           )
         }
-        before={
-          viejos || error || porIniciar.cuantas ? (
-            <div className={s.avisos}>
-              {error ? (
-                <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
-                  {error}
-                </Alert>
-              ) : null}
-              {porIniciar.cuantas && !filtros.soloSinProyecto ? (
-                <Alert
-                  tone="success"
-                  className={s.aviso}
-                  action={
-                    <LinkButton
-                      onClick={() => {
-                        setSeccion(sala ?? "TODAS");
-                        setEstado("APROBADA");
-                        setFiltros({ ...SIN_FILTROS, soloSinProyecto: true });
-                      }}
-                    >
-                      Ver
-                    </LinkButton>
-                  }
-                >
-                  {porIniciar.cuantas === 1 ? "1 ganada todavía sin proyecto" : `${porIniciar.cuantas} ganadas todavía sin proyecto`}
-                  {porIniciar.suma ? `: ${textoDeSuma(porIniciar.suma)}` : ""}.
-                </Alert>
-              ) : null}
-              {viejos ? (
-                <Alert
-                  tone="warning"
-                  className={s.aviso}
-                  action={
-                    <LinkButton
-                      onClick={() => {
-                        setSeccion(sala ?? "TODAS");
-                        setFiltros(SIN_FILTROS);
-                        setEstado("BORRADOR");
-                      }}
-                    >
-                      Ver borradores
-                    </LinkButton>
-                  }
-                >
-                  {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
-                </Alert>
-              ) : null}
-            </div>
-          ) : null
-        }
         card={false}
       >
         {sinPermiso ? (
@@ -508,18 +483,21 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
           <SkeletonRows rows={6} label="Cargando las cotizaciones" />
         ) : (
           <>
-            <div className={s.filtros}>
-              <FilterChips ariaLabel="Filtrar por estado">
-                <FilterChip active={!estado} count={delasFacetas.length} dot="neutral" onClick={() => elegirEstado(null)}>
-                  Todas
-                </FilterChip>
-                {ESTADOS.map((e) => (
-                  <FilterChip key={e} active={estado === e} count={conteo[e]} dot={tonoDeInsignia(e)} onClick={() => elegirEstado(estado === e ? null : e)}>
-                    {ESTADO_LABEL[e]}
+            {avisos}
+            {enTelefono ? null : (
+              <div className={s.filtros}>
+                <FilterChips ariaLabel="Filtrar por estado">
+                  <FilterChip active={!estado} count={delasFacetas.length} dot="neutral" onClick={() => elegirEstado(null)}>
+                    Todas
                   </FilterChip>
-                ))}
-              </FilterChips>
-            </div>
+                  {ESTADOS.map((e) => (
+                    <FilterChip key={e} active={estado === e} count={conteo[e]} dot={tonoDeInsignia(e)} onClick={() => elegirEstado(estado === e ? null : e)}>
+                      {ESTADO_LABEL[e]}
+                    </FilterChip>
+                  ))}
+                </FilterChips>
+              </div>
+            )}
 
             <MaestroDetalle
               etiqueta="La cotización elegida"
@@ -553,6 +531,30 @@ export default function ModuloCotizaciones({ sala }: { sala?: AreaDeCotizacion }
                   onOrdenar={setOrden}
                   marcando={seleccion !== null}
                   onMarcar={(si) => setSeleccion(si ? new Set() : null)}
+                  telefono={
+                    enTelefono
+                      ? {
+                          estado,
+                          onEstado: elegirEstado,
+                          conteo,
+                          opciones: (
+                            <>
+                              {puedeVerReportes ? (
+                                <OpcionDeMenu href="/erp/exports" icono={<FileDownloadOutlinedIcon aria-hidden style={{ fontSize: 16 }} />}>
+                                  Reportes
+                                </OpcionDeMenu>
+                              ) : null}
+                              <OpcionDeMenu href="/erp/cotizaciones/archivo" icono={<Ico nombre="folder" />}>
+                                Archivo
+                              </OpcionDeMenu>
+                              <OpcionDeMenu href={importar} icono={<Ico nombre="file" />}>
+                                Importar de mi Excel
+                              </OpcionDeMenu>
+                            </>
+                          ),
+                        }
+                      : undefined
+                  }
                 />
                 {seleccion ? (
                   <p className={s.marcando}>

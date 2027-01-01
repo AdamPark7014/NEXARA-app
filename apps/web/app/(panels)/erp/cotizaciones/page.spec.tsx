@@ -661,3 +661,30 @@ describe("marcar varias", () => {
     expect(rechazo?.cuerpo).toEqual({ motivo: "ya no lo necesita" });
   });
 });
+
+describe("en el teléfono", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: /max-width: 600px/.test(q), addEventListener: () => undefined, removeEventListener: () => undefined }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("el estado se elige en Filtros y Archivo e Importar van en el menú de la lista", async () => {
+    api();
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await tarjeta("Plaza Norte");
+    expect(screen.queryByRole("group", { name: "Filtrar por estado" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Vista y más" }));
+    expect(screen.getByRole("menuitem", { name: "Archivo" })).toHaveAttribute("href", "/erp/cotizaciones/archivo");
+    expect(screen.getByRole("menuitem", { name: "Importar de mi Excel" })).toHaveAttribute("href", "/erp/cotizaciones/nueva?importar=1");
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    const estados = screen.getByRole("radiogroup", { name: "Estado" });
+    await user.click(within(estados).getByRole("radio", { name: /^Borrador/ }));
+    expect(enLista("Plaza Norte")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Quitar el filtro Estado: Borrador" }));
+    expect(enLista("Plaza Norte")).toBeInTheDocument();
+  });
+});

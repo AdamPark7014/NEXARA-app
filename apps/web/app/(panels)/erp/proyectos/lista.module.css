@@ -6,7 +6,7 @@
 
 .tenue {
   color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
 }
 
 .vencido {
@@ -192,11 +192,10 @@
     padding-bottom: 6px;
     white-space: nowrap;
   }
+  /* El nombre de la obra se lee entero: si no cabe, baja a otro renglón. */
   .celdaProyecto .titulo,
   .clienteNombre {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
   .cliente {
     max-width: 13rem;
@@ -300,8 +299,19 @@
   margin: 0;
   padding: var(--ui-s4);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-s3);
+}
+
+/* De dos en dos; si son nones, la última ocupa el renglón. */
+@media (min-width: 768px) {
+  .clientes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clientes > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .tarjetaCliente {
@@ -587,8 +597,8 @@
 .porCliente { display: flex; flex-direction: column; gap: 20px; }
 .seccionCliente { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cabezaCliente { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 16px; }
-.nombreCliente { margin: 0; font-size: var(--ui-fs-body, 14px); font-weight: 600; color: var(--ui-text, inherit); overflow-wrap: anywhere; }
-.cuentaCliente { font-size: var(--ui-fs-meta, 12px); color: var(--ui-text-muted, #5b6472); margin-right: auto; white-space: nowrap; }
+.nombreCliente { margin: 0; font-size: var(--ui-fs-body, 14px); font-weight: 600; color: var(--ui-fg); overflow-wrap: anywhere; }
+.cuentaCliente { font-size: var(--ui-fs-label); color: var(--ui-fg-2); margin-right: auto; white-space: nowrap; }
 
 /* Teléfono: el «+ Proyecto» de cada cliente se repetía en cada sección (16 controles en la primera pantalla);
    arriba ya está «Nuevo proyecto» y la ficha del cliente también lo ofrece (capataz 19-12). */

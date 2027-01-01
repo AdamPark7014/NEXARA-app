@@ -2,7 +2,7 @@
 
 import { forwardRef } from "react";
 import { Button } from "@/components/base";
-import { SEGMENTOS, SEGMENTO_LABEL } from "@/lib/cotizaciones-api";
+import { ESTADOS, ESTADO_LABEL, SEGMENTOS, SEGMENTO_LABEL, type EstadoCotizacion } from "@/lib/cotizaciones-api";
 import {
   AGRUPACIONES,
   ORDENES,
@@ -85,9 +85,11 @@ export const BarraDeBusqueda = forwardRef<
     /** Marcando varias para una acción en lote. */
     marcando: boolean;
     onMarcar: (marcando: boolean) => void;
+    /** En el teléfono el estado se elige en Filtros (no en fichas) y las acciones sueltas de la página van en el menú. */
+    telefono?: { estado: EstadoCotizacion | null; onEstado: (e: EstadoCotizacion | null) => void; conteo: Record<EstadoCotizacion, number>; opciones: React.ReactNode };
   }
->(function BarraDeBusqueda({ filtros, onFiltros, onQuitarTodo, responsables, agrupar, onAgrupar, orden, onOrdenar, marcando, onMarcar }, ref) {
-  const puestos = filtrosPuestos(filtros);
+>(function BarraDeBusqueda({ filtros, onFiltros, onQuitarTodo, responsables, agrupar, onAgrupar, orden, onOrdenar, marcando, onMarcar, telefono }, ref) {
+  const puestos = filtrosPuestos(filtros) + (telefono?.estado ? 1 : 0);
   const nombreDe = (id: number) => responsables.find((r) => r.id === id)?.nombre ?? "Otra persona";
   const resp = filtros.responsables;
 
@@ -96,6 +98,7 @@ export const BarraDeBusqueda = forwardRef<
       <div className={s.busca}>
         <Ico nombre="search" size={16} className={s.buscaLupa} />
         <span className={s.facetas}>
+          {telefono?.estado ? <Faceta k="Estado" v={ESTADO_LABEL[telefono.estado]} onQuitar={() => telefono.onEstado(null)} /> : null}
           {filtros.periodo ? <Faceta k="Periodo" v={etiquetaDePeriodo(filtros.periodo)} onQuitar={() => onFiltros({ periodo: null })} /> : null}
           {resp.length ? (
             <Faceta
@@ -132,14 +135,29 @@ export const BarraDeBusqueda = forwardRef<
         boton={
           <>
             <Ico nombre="filter" />
-            Filtros
+            {telefono ? null : "Filtros"}
             {puestos ? <span className={s.numeroChip}>{puestos}</span> : null}
           </>
         }
-        claseBoton={`${s.botonControl}`}
+        claseBoton={telefono ? `${s.botonControl} ${s.soloIcono}` : s.botonControl}
       >
         {() => (
           <div className={s.panelAncho}>
+            {telefono ? (
+              <>
+                <p className={s.panelTitulo}>Estado</p>
+                <div role="radiogroup" aria-label="Estado">
+                  <Eleccion tipo="radio" marcada={!telefono.estado} onClick={() => telefono.onEstado(null)}>
+                    Todas
+                  </Eleccion>
+                  {ESTADOS.map((e) => (
+                    <Eleccion key={e} tipo="radio" marcada={telefono.estado === e} onClick={() => telefono.onEstado(e)}>
+                      {ESTADO_LABEL[e]} · {telefono.conteo[e]}
+                    </Eleccion>
+                  ))}
+                </div>
+              </>
+            ) : null}
             <p className={s.panelTitulo}>Tipo</p>
             <div role="radiogroup" aria-label="Tipo">
               <Eleccion tipo="radio" marcada={!filtros.segmento} onClick={() => onFiltros({ segmento: null })}>
@@ -198,15 +216,15 @@ export const BarraDeBusqueda = forwardRef<
       </Desplegable>
 
       <Desplegable
-        etiqueta="Vista"
+        etiqueta={telefono ? "Vista y más" : "Vista"}
         alinear="fin"
         boton={
           <>
-            <Ico nombre="layers" />
-            Vista
+            <Ico nombre={telefono ? "more" : "layers"} />
+            {telefono ? null : "Vista"}
           </>
         }
-        claseBoton={s.botonControl}
+        claseBoton={telefono ? `${s.botonControl} ${s.soloIcono}` : s.botonControl}
       >
         {(cerrar) => (
           <>
@@ -246,6 +264,7 @@ export const BarraDeBusqueda = forwardRef<
               >
                 {marcando ? "Dejar de marcar" : "Marcar varias"}
               </OpcionDeMenu>
+              {telefono?.opciones}
             </div>
           </>
         )}

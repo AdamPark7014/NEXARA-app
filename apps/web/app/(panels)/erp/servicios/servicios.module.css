@@ -86,7 +86,7 @@ div.busca > * {
 
 .tenue {
   color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
 }
 
 /* Dónde está la sucursal: se lee para reconocerla, no es letra chica. */
@@ -111,15 +111,32 @@ div.busca > * {
 }
 
 .cifraValor {
-  font-size: var(--ui-text-lg);
+  font-size: var(--ui-fs-body);
   font-weight: var(--ui-fw-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .cifraEtiqueta {
-  font-size: var(--ui-fs-caption);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
+}
+
+/* En el teléfono, las tres cifras en un renglón y sin cajas. */
+@media (max-width: 599px) {
+  .cifras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .cifra {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0;
+    background: none;
+  }
 }
 
 .alerta {

@@ -185,7 +185,7 @@ describe("Servicios y tickets", () => {
   it("una cifra filtra la lista y volver a tocarla la suelta", async () => {
     render(<ServiciosPage />);
     await lista();
-    const cifra = screen.getByRole("button", { name: "Ver los 1 sin asignar" });
+    const cifra = screen.getByRole("button", { name: /^sin asignar\s*1$/ });
     await userEvent.click(cifra);
     expect(within(await lista()).getAllByRole("link")).toHaveLength(1);
     await userEvent.click(cifra);

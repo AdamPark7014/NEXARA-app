@@ -145,7 +145,8 @@ export default function ClientesFinales({
         area="Comercial · Clientes finales"
         title="Clientes finales"
         description="Ventas sueltas, aunque sea una computadora. No son clientes de proyecto ni de servicio."
-        primaryAction={alta}
+        // Sin clientes, el botón es el del centro: dos iguales compiten.
+        primaryAction={filas?.length === 0 && !abierta && !buscarYa && !archivados ? null : alta}
         card={false}
         before={
           error ? (

@@ -5,6 +5,12 @@
 
 
 
+- **2027-01-01 11:33 UTC · claude-code · hilo «Cotizaciones por sección» · Segunda ronda de diseño (0.5/10 sobre d3444396e) corregida.** SIN DESPLEGAR. Sin migraciones. Solo web.
+  - Cotizaciones en el teléfono: el estado se elige en Filtros; Archivo, Importar y Reportes van en «Vista y más», junto a la búsqueda; los avisos que ya dice cada fila no se repiten. Los avisos van dentro del contenido para que la lista no brinque. En la ficha, folio chico arriba y el cliente como título.
+  - Proyectos: el nombre de la obra se lee entero, el conteo por cliente se lee en oscuro y las tarjetas de clientes van de dos en dos.
+  - Servicios, Prospectos y Clientes finales: sin cifras cuando todo es cero y sin dos botones iguales cuando la lista está vacía; en el teléfono, las cifras de cada cliente en un renglón.
+  - Se quedan como están, por la maqueta aprobada del 24-12: el tamaño del título y los botones de 44 px del encabezado.
+  - Verificado: tipos en 0, 590 pruebas de cotizaciones, servicios, ventas, comercial y proyectos, más una nueva del teléfono. **Sin ver en pantalla:** falta compilar y medir. Android, iOS y API: no aplica.
 - **2027-01-01 09:11 UTC · claude-code · hilo «Cotizaciones por sección» · Correcciones de la primera revisión de diseño de Cotizaciones (0/10).** SIN DESPLEGAR. Sin migraciones. Solo web.
   - Una sola escala de letra (tokens; en el teléfono suben solos), botones de 44 px con el dedo, menús también; avisos y filtros llegan junto con la lista para que no brinque; en el teléfono «Más» junta Reportes, Archivo e Importar.
   - Detalle al lado: las partidas son lista (concepto, cantidad × precio, importe), ya no tabla. Ficha en tableta: la tabla llena su tarjeta. Historial: «Agregar» ya no compite con el botón principal (compartido por todas las fichas).

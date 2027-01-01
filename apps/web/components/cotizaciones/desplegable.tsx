@@ -55,6 +55,8 @@ export function Desplegable({
     left = Math.max(margen, Math.min(left, window.innerWidth - p.width - margen));
     let top = b.bottom + 6;
     if (top + p.height > window.innerHeight - margen && b.top - p.height - 6 > margen) top = b.top - p.height - 6;
+    // Un menú más alto que su lado libre se sube lo necesario: nunca queda con opciones fuera de la pantalla.
+    top = Math.max(margen, Math.min(top, window.innerHeight - p.height - margen));
     setPosicion({ top, left });
   }, [alinear]);
 

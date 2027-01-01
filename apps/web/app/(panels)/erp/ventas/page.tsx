@@ -262,6 +262,8 @@ export default function VentasPage() {
       ) : null}
     </FilterChips>
   );
+  /** Puros ceros no dicen nada: el vacío de abajo ya dice qué hacer. */
+  const sinCifras = Boolean(cifras && resumen) && !cifras?.prospectos && !cifras?.valorAbierto && !cifras?.seguimientosHoy && !resumen?.prospectosSinDueno;
   const abreProyectos = canUserAccessPath(user, "/erp/proyectos/nuevo");
 
   return (
@@ -290,8 +292,9 @@ export default function VentasPage() {
         }
         primaryAction={accionPrincipal}
         stats={
+          sinCifras ? null : (
           <StatRow cols={4} ariaLabel={deEquipo ? "Cifras del equipo" : "Tus cifras"}>
-            <Stat label="prospectos abiertos" value={cifras?.prospectos ?? 0} loading={!cifras} icon={<GroupOutlinedIcon />} iconTone="info" onClick={seccion === "prospectos" && estado === "abiertos" ? undefined : () => (setEstado("abiertos"), cambiarSeccion("prospectos"))} ariaLabel="Ver los prospectos abiertos" />
+            <Stat label="prospectos abiertos" value={cifras?.prospectos ?? 0} loading={!cifras} icon={<GroupOutlinedIcon />} iconTone="info" onClick={seccion === "prospectos" && estado === "abiertos" ? undefined : () => (setEstado("abiertos"), cambiarSeccion("prospectos"))} />
             <Stat
               label="en juego"
               value={montoCorto(cifras?.valorAbierto ?? 0)}
@@ -299,7 +302,6 @@ export default function VentasPage() {
               loading={!cifras}
               icon={<PaymentsOutlinedIcon />}
               onClick={seccion === "embudo" ? undefined : () => cambiarSeccion("embudo")}
-              ariaLabel="Ver lo que está en juego en el embudo"
               iconTone="violet"
             />
             <Stat
@@ -309,10 +311,10 @@ export default function VentasPage() {
               icon={<OutlinedFlagRoundedIcon />}
               iconTone="warning"
               onClick={() => setVista("sin_dueno")}
-              ariaLabel={`Ver los ${resumen?.prospectosSinDueno ?? 0} prospectos sin dueño`}
             />
             <Stat label="seguimientos vencen hoy" value={cifras?.seguimientosHoy ?? "—"} loading={!cifras} icon={<AccessTimeRoundedIcon />} iconTone="danger" onClick={cifras?.seguimientosHoy ? verSeguimientos : undefined} />
           </StatRow>
+          )
         }
         before={
           error || ganada ? (
