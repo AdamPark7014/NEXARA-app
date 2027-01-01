@@ -210,7 +210,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
   {
     id: 'supervision',
     etiqueta: 'Supervisión',
-    ayuda: 'Plan de mañana y cierre del día, si lleva gente o un proyecto',
+    ayuda: 'Plan del día y cierre del día, si lleva gente o un proyecto',
     dichos: ['supervision', 'plan de manana', 'cierre del dia'],
     roles: TODOS,
     web: ['supervision'],

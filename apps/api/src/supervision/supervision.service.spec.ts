@@ -262,7 +262,7 @@ describe('SupervisionService', () => {
     expect(notifications.createNotification).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 20,
-        title: 'Plan de mañana devuelto',
+        title: 'Plan del día devuelto',
         message: expect.stringContaining('Falta el detalle por persona'),
       }),
     );

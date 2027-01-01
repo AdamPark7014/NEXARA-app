@@ -188,7 +188,7 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
   },
   'supervision:plan-manana': {
     cron: '*/5 * * * 1-5', zona: 'MX', grupo: 'supervision',
-    que: 'Recuerda a los supervisores armar el plan de mañana, a la hora que eligió cada empresa (de fábrica, 17:00).',
+    que: 'Recuerda a los supervisores armar el plan del día siguiente, a la hora que eligió cada empresa (de fábrica, 17:00).',
   },
   'supervision:cierre-dia': {
     cron: '*/5 * * * 1-5', zona: 'MX', grupo: 'supervision',

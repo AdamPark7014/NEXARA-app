@@ -73,7 +73,7 @@ export function cosasHechas(c: ConteoDeLoHecho): CosaHecha[] {
       clave: 'recordatorios-supervision',
       cuantas: recordatorios,
       titulo: `Recordó ${[
-        c.recordatoriosPlan ? s(c.recordatoriosPlan, 'plan de mañana', 'planes de mañana') : '',
+        c.recordatoriosPlan ? s(c.recordatoriosPlan, 'plan del día', 'planes del día') : '',
         c.recordatoriosCierre ? s(c.recordatoriosCierre, 'cierre del día', 'cierres del día') : '',
       ].filter(Boolean).join(' y ')}`,
       detalle: 'A los encargados que todavía no lo mandaban.',
@@ -128,7 +128,7 @@ export async function contarLoQueHizo(prisma: PrismaService, companyId: number, 
         prisma.motivoAviso.count({ where: { companyId, createdAt: { gte: desde } } }),
         // «Recordar» también lo puede tocar una persona; ese texto dice quién espera el plan.
         prisma.notification.count({
-          where: { createdAt: { gte: desde }, AND: [suya], entityType: 'PlanDiario', title: 'Falta tu plan de mañana', NOT: { message: { contains: 'espera saber' } } },
+          where: { createdAt: { gte: desde }, AND: [suya], entityType: 'PlanDiario', title: { in: ['Falta tu plan del día', 'Falta tu plan de mañana'] }, NOT: { message: { contains: 'espera saber' } } },
         }),
         prisma.notification.count({ where: { createdAt: { gte: desde }, AND: [suya], entityType: 'CierreDiario', title: 'Falta el cierre del día' } }),
         prisma.activityEvidence.findMany({ where: { companyId, prerevisionAt: { gte: desde } }, select: { prerevision: true }, take: 500 }),

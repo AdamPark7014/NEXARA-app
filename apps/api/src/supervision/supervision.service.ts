@@ -390,7 +390,7 @@ export class SupervisionService {
     } else if (supervisorId !== actor.id) {
       await this.avisar(supervisorId, {
         type: 'WORKFLOW_PENDING',
-        title: 'Plan de mañana',
+        title: 'Plan del día',
         message: `${autor.nombre} mandó el plan del ${fecha} (${cuantos(renglones.length)}).`,
         triggerUserId: actor.id,
         relatedEntityId: plan.id,
@@ -412,7 +412,7 @@ export class SupervisionService {
       return this.resolveActor({ id: otro.id }, companyId);
     }
     if (this.veTodo(actor) || !this.puedeMandarPlan(actor, users)) {
-      throw new ForbiddenException('Solo quien tiene gente a cargo o es encargado de área puede mandar el plan de mañana.');
+      throw new ForbiddenException('Solo quien tiene gente a cargo o es encargado de área puede mandar el plan del día.');
     }
     return actor;
   }
@@ -716,10 +716,10 @@ export class SupervisionService {
     }).catch(cambioMientras);
     await this.avisar(plan.autorId, {
       type: 'WORKFLOW_PENDING',
-      title: 'Plan de mañana devuelto',
+      title: 'Plan del día devuelto',
       message: notaSupervisor
         ? `${actor.nombre} devolvió tu plan: ${notaSupervisor}`
-        : `${actor.nombre} devolvió tu plan de mañana. Revísalo y vuelve a mandarlo.`,
+        : `${actor.nombre} devolvió tu plan del ${diaEnPalabras(plan.fecha.toISOString().slice(0, 10))}. Revísalo y vuelve a mandarlo.`,
       triggerUserId: actor.id,
       relatedEntityId: plan.id,
       companyId: tenantId,
@@ -887,7 +887,7 @@ export class SupervisionService {
     if (ultimo && Date.now() - ultimo.getTime() < 10 * 60_000) return { recordadoAt: ultimo, yaEstaba: true };
     const llego = await this.avisar(destino.id, {
       type: 'WORKFLOW_PENDING',
-      title: 'Falta tu plan de mañana',
+      title: 'Falta tu plan del día',
       message: `${actor.nombre} espera saber qué hará tu gente el ${diaEnPalabras(fechaIso)}.`,
       triggerUserId: actor.id,
       relatedEntityId: Number(fechaIso.replace(/-/g, '')),
@@ -1277,7 +1277,7 @@ export class SupervisionService {
       for (const u of esperados.filter((x) => !enviados.has(x.id))) {
         await this.avisar(u.id, {
           type: 'WORKFLOW_PENDING',
-          title: 'Falta tu plan de mañana',
+          title: 'Falta tu plan del día',
           message: `Antes de las 18:00 manda a tu supervisor qué hará tu gente el ${diaEnPalabras(manana)}.`,
           triggerUserId: s.id,
           relatedEntityId: Number(manana.replace(/-/g, '')),
