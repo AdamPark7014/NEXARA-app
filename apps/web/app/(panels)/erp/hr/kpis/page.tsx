@@ -7,7 +7,7 @@
 
 import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { conRegreso } from "@/lib/regreso";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
@@ -370,7 +370,7 @@ export default function HrKpisPage() {
           </div>
 
           <div id="productividad" style={{ scrollMarginTop: 96, height: 24 }} />
-          <Section title="Actividades por responsable" subtitle="Las asignadas en los últimos 90 días, de quien más cierra a quien menos">
+          <Section title="Actividades por responsable" subtitle="Las asignadas en los últimos 90 días, de quien más cierra a quien menos" style={{ "--ui-section-title": "14px" } as CSSProperties}>
             <FilterToolbar
               search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar persona…", ariaLabel: "Buscar persona" }}
               onClear={() => setSearchQ("")}
@@ -397,6 +397,7 @@ export default function HrKpisPage() {
               rows={visibleEngineers}
               rowKey={(r) => r.engineerId}
               ariaLabel="Actividades por responsable"
+              density="compact"
               emptyTitle={searchQ ? "Nadie coincide" : "Sin datos"}
               emptyDescription={searchQ ? "Prueba con otro nombre." : "No hay órdenes cerradas en los últimos 90 días."}
             />

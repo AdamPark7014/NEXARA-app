@@ -1001,6 +1001,7 @@ function Personas() {
                 rowKey={(e) => e.id}
                 onRowClick={(e) => router.push(`/erp/hr/${e.id}`)}
                 ariaLabel="Plantilla de personal"
+                density="compact"
                 emptyTitle={items.length === 0 ? "Aún no hay personas registradas" : "Nadie coincide con los filtros"}
                 emptyDescription={items.length === 0 ? "Da de alta a la primera persona para empezar." : "Prueba con otro nombre o quita los filtros."}
                 emptyAction={items.length === 0 && cfg.canCreate

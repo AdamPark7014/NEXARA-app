@@ -364,7 +364,6 @@ export default function EmployeeDetailPage() {
       </Section>
 
       <Section
-        eyebrow="Asistencia"
         title="Últimas checadas"
         subtitle={punchStats.total > 0
           ? `${punchStats.entradas} ${punchStats.entradas === 1 ? "entrada" : "entradas"} · ${punchStats.salidas} ${punchStats.salidas === 1 ? "salida" : "salidas"} · ${punchStats.conFoto} con foto`

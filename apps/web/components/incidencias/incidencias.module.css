@@ -66,7 +66,7 @@
 h2.grupo {
   margin: 14px 0 0;
   font-family: var(--ui-font-display);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ui-fg);
@@ -169,7 +169,7 @@ h2.grupo:first-child {
 h2.titulo {
   margin: 0;
   font-family: var(--ui-font-display);
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.03em;
@@ -281,7 +281,7 @@ h2.titulo {
 h3.subtitulo {
   margin: 0;
   font-family: var(--ui-font-display);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ui-fg);
@@ -509,6 +509,10 @@ h3.subtitulo {
 }
 
 @media (max-width: 640px) {
+  h2.titulo {
+    font-size: 22px;
+  }
+
   .dosCampos {
     grid-template-columns: minmax(0, 1fr);
   }
