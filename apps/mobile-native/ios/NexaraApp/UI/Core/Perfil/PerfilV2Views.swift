@@ -202,7 +202,7 @@ struct PerfilSemanaView: View {
                 Image(systemName: sinConexion ? "wifi.slash" : "icloud.slash")
                     .foregroundStyle(NxColors.dangerText)
                     .accessibilityHidden(true)
-                Text(sinConexion ? "Sin conexión" : "No se pudo cargar tu semana")
+                Text("No pudimos cargar tu semana")
                     .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
             }

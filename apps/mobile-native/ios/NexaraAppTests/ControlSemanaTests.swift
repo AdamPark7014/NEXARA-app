@@ -38,6 +38,7 @@ final class ControlSemanaTests: XCTestCase {
         let soloMartes = FilaControl(userId: 2, dias: [martes], faltas: 1)
         XCTAssertEqual(Reglas.resumenEquipo([fila, soloMartes]), "2 personas · 1 falta · 2 por decidir")
         XCTAssertEqual(Reglas.resumenEquipo([soloMartes]), "1 persona · 1 por decidir")
+        XCTAssertEqual(Reglas.porDecidirPrimero([FilaControl(userId: 3, faltas: 0), soloMartes]).map { $0.userId }, [2, 3])
         let grupos = Reglas.porFaltas([FilaControl(userId: 4, faltas: 0, noRegistraEntrada: true), FilaControl(userId: 3, faltas: 0), soloMartes, fila])
         XCTAssertEqual(grupos.map(\.titulo), ["Con faltas", "Por decidir", "Sin faltas", "No checan entrada"])
         XCTAssertEqual(grupos.map { $0.filas.map(\.userId) }, [[1], [2], [3], [4]])

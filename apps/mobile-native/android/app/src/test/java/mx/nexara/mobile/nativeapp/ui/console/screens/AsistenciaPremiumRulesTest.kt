@@ -186,7 +186,7 @@ class AsistenciaPremiumRulesTest {
             )
         }
         assertEquals(4 to 4, AsistenciaPremiumRules.diasConJornada(dias))
-        assertEquals("24 h", AsistenciaPremiumRules.horasDecimal(1440))
-        assertEquals("37.2 h", AsistenciaPremiumRules.horasDecimal(2232))
+        assertEquals("24 h", AsistenciaPremiumRules.minutosTexto(1440))
+        assertEquals("37 h 12 min", AsistenciaPremiumRules.minutosTexto(2232))
     }
 }

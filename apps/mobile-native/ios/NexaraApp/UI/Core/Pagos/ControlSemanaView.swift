@@ -96,7 +96,7 @@ struct ControlSemanaView: View {
 
     @ViewBuilder
     private func equipo(_ c: ControlSemana) -> some View {
-        let filas = c.filas ?? []
+        let filas = Reglas.porDecidirPrimero(c.filas ?? [])
         if filas.isEmpty {
             nota("No hay personas con nómina en esta semana.")
         } else {
@@ -109,10 +109,11 @@ struct ControlSemanaView: View {
                     if indice > 0 { NxInsetDivider() }
                     NxFila(
                         titulo: f.nombre ?? "Sin nombre",
-                        subtitulo: Reglas.resumenPersona(f),
+                        subtitulo: Reglas.faltaDecidir(f) ? nil : Reglas.resumenPersona(f),
                         chevron: true,
                         onClick: { abrir(f) }
                     )
+                    .conAviso(Reglas.faltaDecidir(f) ? Reglas.resumenPersona(f) : nil)
                 }
             }
             .disabled(ocupado)

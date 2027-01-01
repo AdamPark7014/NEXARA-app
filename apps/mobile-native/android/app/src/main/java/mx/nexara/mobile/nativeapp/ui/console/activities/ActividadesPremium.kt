@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -306,7 +307,8 @@ private val AltoMapaProtagonista = 112.dp
 
 /** En trabajo de escritorio no hay foto de inicio y la evidencia puede ser un archivo: sin cámara en el botón. */
 internal fun iconoDeContinuar(etiqueta: String) = when (etiqueta) {
-    "Empezar" -> Icons.Filled.PlayArrow
+    "Continuar" -> Icons.Filled.PlayArrow
+    "Terminar" -> Icons.Outlined.CheckCircle
     "Adjuntar evidencia" -> Icons.Outlined.AttachFile
     else -> Icons.Outlined.PhotoCamera
 }

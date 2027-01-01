@@ -217,6 +217,9 @@ final class FacturasTests: XCTestCase {
         b.cp = "72"
         XCTAssertEqual(R.falta(b), "El código postal fiscal lleva 5 dígitos")
         XCTAssertEqual(R.faltaDespues(b), "Para timbrar falta: RFC.")
+        b.faltaDeEmpresa = ["RFC", "CP fiscal"]
+        XCTAssertEqual(R.faltaDespues(b), "Para timbrar falta: RFC.\nDe tu empresa falta: RFC y CP fiscal.")
+        b.faltaDeEmpresa = []
         b.cp = "72000"
         XCTAssertEqual(R.falta(b), "Agrega al menos un concepto")
         b.conceptos = [concepto(precio: "")]

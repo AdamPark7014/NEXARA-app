@@ -122,7 +122,7 @@ fun RepartoViaticoScreen(
             FilaReparto(
                 actividadId = id,
                 etiqueta = parte.actividad?.let { a ->
-                    listOfNotNull(a.anNumber, a.titulo).firstOrNull { it.isNotBlank() }
+                    listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { null }
                 } ?: "Actividad #$id",
                 texto = Dinero.formatear(Dinero.deApi(parte.monto)).replace(",", ""),
             )
@@ -321,7 +321,7 @@ fun RepartoViaticoScreen(
                             filas.add(
                                 FilaReparto(
                                     actividadId = item.id,
-                                    etiqueta = listOfNotNull(item.anNumber, item.titulo).firstOrNull { it.isNotBlank() } ?: "Actividad #${item.id}",
+                                    etiqueta = listOfNotNull(item.anNumber, item.titulo).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { null } ?: "Actividad #${item.id}",
                                     // Entra vacía a propósito: «repartir el resto» sabe darle lo que falta.
                                     texto = "",
                                 ),

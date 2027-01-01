@@ -79,6 +79,13 @@ enum ControlSemanaReglas {
         return min(dias, f.faltas ?? 0)
     }
 
+    static func faltaDecidir(_ f: FilaControl) -> Bool { sinDecidir(f) > 0 }
+
+    /// Para cerrar la semana: primero la gente con algo por decidir; el resto, en el orden del servidor.
+    static func porDecidirPrimero(_ filas: [FilaControl]) -> [FilaControl] {
+        filas.filter { faltaDecidir($0) } + filas.filter { !faltaDecidir($0) }
+    }
+
     /// Quien faltó va primero, luego lo que falta decidir: es lo que RH viene a revisar. Sin los vacíos.
     static func porFaltas(_ filas: [FilaControl]) -> [(titulo: String, filas: [FilaControl])] {
         let conFalta = filas.filter { ($0.faltas ?? 0) > sinDecidir($0) }

@@ -141,7 +141,8 @@ fun NuevaFacturaScreen(
             NxGrupo(titulo = "Conceptos") {
                 b.conceptos.forEach { c ->
                     NxFila(
-                        principal = c.descripcion,
+                        principal = c.descripcion.ifBlank { "Falta la descripción" },
+                        colorPrincipal = if (c.descripcion.isBlank()) NxColors.WarningText else NxColors.Slate,
                         secundario = "${c.cantidad} × ${Dinero.pesos(FacturasRules.importe(c.copy(cantidad = "1")))} · IVA ${c.iva} %",
                         fin = { NxDineroText(Dinero.pesos(FacturasRules.importe(c)), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
                         onClick = { concepto = c },

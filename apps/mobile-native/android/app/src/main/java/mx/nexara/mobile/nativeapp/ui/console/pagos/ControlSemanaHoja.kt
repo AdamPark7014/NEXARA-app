@@ -271,10 +271,12 @@ internal fun ControlSemanaHoja(lunes: LocalDate, personaInicial: Long? = null, o
                     aviso?.let { NotaDeSemana(it, NxColors.Slate) }
                     error?.let { NotaDeSemana(it, NxColors.DangerText) }
                     NxGrupo {
-                        c.filas.forEachIndexed { i, f ->
+                        ControlSemanaRules.porDecidirPrimero(c.filas).forEachIndexed { i, f ->
+                            val pendiente = ControlSemanaRules.faltaDecidir(f)
                             NxFila(
                                 principal = f.nombre.orEmpty().ifEmpty { "Sin nombre" },
-                                secundario = ControlSemanaRules.resumenPersona(f),
+                                secundario = ControlSemanaRules.resumenPersona(f).takeUnless { pendiente },
+                                extra = if (pendiente) ({ Text(ControlSemanaRules.resumenPersona(f), style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }) else null,
                                 onClick = if (ocupado) null else ({ error = null; aviso = null; persona = f.userId }),
                                 separador = i < c.filas.lastIndex,
                             )

@@ -523,9 +523,10 @@ final class AsistenciaPremiumTests: XCTestCase {
     func testFilasSemana() {
         let r = Reglas.ResumenSemana(minutos: 2232, metaMinutos: 2400, diasConJornada: 4, diasTranscurridos: 4, entradaMedia: "08:54")
         let filas = Reglas.filasSemana(r)
-        XCTAssertEqual(filas.map(\.valor), ["37.2 h", "4 de 4", "08:54"])
+        XCTAssertEqual(filas.map(\.valor), ["37 h 12 min", "4 de 4", "08:54"])
         XCTAssertEqual(filas[1].tono, .marca)
-        XCTAssertEqual(Reglas.horasDecimal(2400), "40 h")
+        XCTAssertEqual(Reglas.horasYMinutos(2400), "40 h")
+        XCTAssertEqual(Reglas.horasYMinutos(45), "45 min")
     }
 
     // MARK: Equipo en listas (maqueta v4, 24-12-2026)

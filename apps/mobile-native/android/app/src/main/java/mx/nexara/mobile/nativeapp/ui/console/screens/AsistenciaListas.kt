@@ -211,7 +211,7 @@ internal object AsistenciaEquipoListas {
         return listOfNotNull(
             Fila(
                 "asistencia", "Horas trabajadas", "De ${AsistenciaPremiumRules.META_SEMANA_MIN / 60} h de la semana",
-                AsistenciaPremiumRules.horasDecimal(AsistenciaPremiumRules.totalSemana(dias)), Tono.NORMAL,
+                AsistenciaPremiumRules.minutosTexto(AsistenciaPremiumRules.totalSemana(dias)), Tono.NORMAL,
             ),
             Fila(
                 "desempeno", "Días con jornada", if (transcurridos == 1) "De 1 día que va" else "De $transcurridos días que van",

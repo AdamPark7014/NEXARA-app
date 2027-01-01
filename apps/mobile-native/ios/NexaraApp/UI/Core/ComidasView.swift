@@ -196,7 +196,10 @@ struct ComidasView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .background(NxFondoProfundo().ignoresSafeArea())
+        // Dentro de Asistencia el fondo ya lo pone la pantalla: otro degradado encima dejaba un rectángulo a la vista.
+        .background {
+            if encabezado == nil { NxFondoProfundo().ignoresSafeArea() }
+        }
         // Dentro de Asistencia (con `encabezado`) el título es el de la pestaña raíz: antes el título grande pasaba a
         // decir «Comidas» al cambiar de pestaña interna (revisión estricta 07-12).
         .modifier(ComidasTituloSiSuelta(suelta: encabezado == nil))

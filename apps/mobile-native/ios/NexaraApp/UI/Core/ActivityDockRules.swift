@@ -32,7 +32,7 @@ enum ActivityDockRules {
         var systemImage: String? {
             switch kind {
             case .iniciar, .reanudar: return "play.fill"
-            case .evidencias: return "camera"
+            case .evidencias: return ActividadesPremiumReglas.iconoDeContinuar(label)
             case .ver: return nil
             }
         }
@@ -143,7 +143,7 @@ enum ActivityDockRules {
         let label: String
         switch step {
         case CoreEvidence.entryPhoto:
-            label = escritorio && !correccion ? "Empezar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada"
+            label = escritorio && !correccion ? "Continuar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada"
         case CoreEvidence.evidencePhotos:
             if porCampos { label = "Fotos por campo" }
             else if escritorio { label = conEvidencia ? "Continuar" : "Adjuntar evidencia" }

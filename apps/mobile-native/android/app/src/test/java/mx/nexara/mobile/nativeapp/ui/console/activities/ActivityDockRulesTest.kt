@@ -158,7 +158,8 @@ class ActivityDockRulesTest {
         fun paso(status: String, archivos: Int? = null, review: String? = null) = dock(
             flow = EvidenceFlowDto(status = status, deEscritorio = true, archivos = archivos, reviewStatus = review),
         )
-        assertEquals("Empezar", paso("ENTRY_PHOTO")?.label)
+        // Ya está iniciada: «Empezar» otra vez confundía.
+        assertEquals("Continuar", paso("ENTRY_PHOTO")?.label)
         assertEquals("Adjuntar evidencia", paso("EVIDENCE_PHOTOS")?.label)
         assertEquals("Continuar", paso("EVIDENCE_PHOTOS", archivos = 1)?.label)
         assertEquals("Terminar", paso("EXIT_PHOTO")?.label)

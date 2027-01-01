@@ -300,7 +300,7 @@ class InicioRulesTest {
         fun oficina(paso: String?) =
             act(1, estatus = "En Proceso", evidenceStatus = paso, enCurso = true, aceptacion = "ACEPTADA", inicioRealAt = "2026-12-04T15:00:00.000Z")
                 .copy(deEscritorio = true)
-        assertEquals("Empezar", InicioRules.accion(oficina(CoreActivityRules.STEP_ENTRY)).label)
+        assertEquals("Continuar", InicioRules.accion(oficina(CoreActivityRules.STEP_ENTRY)).label)
         assertEquals("Adjuntar evidencia", InicioRules.accion(oficina(CoreActivityRules.STEP_PHOTOS)).label)
         assertEquals(
             listOf("empezar", "evidencia de lo que hiciste", "formulario", "terminar"),

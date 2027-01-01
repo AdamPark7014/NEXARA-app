@@ -158,9 +158,11 @@ struct NuevaFacturaView: View {
     private func filaDeConcepto(_ c: R.Concepto) -> some View {
         var uno = c
         uno.cantidad = "1"
+        let sinTexto = c.descripcion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return NxFila(
-            titulo: c.descripcion,
+            titulo: sinTexto ? "Falta la descripción" : c.descripcion,
             subtitulo: "\(c.cantidad) × \(Dinero.pesos(R.importe(uno))) · IVA \(c.iva) %",
+            tituloColor: sinTexto ? NxColors.warningText : NxColors.fg,
             onClick: { hoja = .concepto(c) },
             trailing: { ImporteDeFactura(texto: Dinero.pesos(R.importe(c))) }
         )

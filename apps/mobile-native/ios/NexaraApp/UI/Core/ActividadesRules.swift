@@ -463,7 +463,7 @@ enum ActividadesUx {
         if paso == CoreEvidence.serviceSheetData || paso == CoreEvidence.exitPhoto { return "Terminar actividad" }
         // De escritorio la evidencia puede ser un archivo y no hay foto de inicio.
         if paso == CoreEvidence.evidencePhotos { return deEscritorio ? "Adjuntar evidencia" : "Tomar fotos" }
-        if paso == nil || paso == CoreEvidence.entryPhoto { return deEscritorio ? "Empezar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada" }
+        if paso == nil || paso == CoreEvidence.entryPhoto { return deEscritorio ? "Continuar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada" }
         return "Continuar evidencia"
     }
 

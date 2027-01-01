@@ -78,7 +78,7 @@ internal fun LazyListScope.bloquePorAprobar(
     item(key = "aprobar-cabecera") {
         MoreCabecera(
             titulo = "Por aprobar",
-            subtitulo = "${HerramientasRules.composicionPorAprobar(prestamos.size, renovaciones.size)}. Primero el que lleva más tiempo esperando.",
+            subtitulo = "${HerramientasRules.composicionPorAprobar(prestamos.size, renovaciones.size)}." + (if (prestamos.size + renovaciones.size > 1) " Primero el que lleva más tiempo esperando." else ""),
             trailing = "${prestamos.size + renovaciones.size}",
         )
     }

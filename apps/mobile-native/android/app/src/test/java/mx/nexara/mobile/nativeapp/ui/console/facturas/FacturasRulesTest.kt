@@ -205,6 +205,10 @@ class FacturasRulesTest {
             "Para timbrar falta: RFC, CP fiscal y descripción del concepto.",
             FacturasRules.faltaDespues(conNombre.copy(conceptos = listOf(concepto().copy(descripcion = "")))),
         )
+        assertEquals(
+            "Para timbrar falta: CP fiscal.\nDe tu empresa falta: RFC y CP fiscal.",
+            FacturasRules.faltaDespues(conNombre.copy(rfc = "XAXX010101000", faltaDeEmpresa = listOf("RFC", "CP fiscal"))),
+        )
         val conCp = conNombre.copy(cp = "72000")
         assertEquals("Agrega al menos un concepto", FacturasRules.falta(conCp))
         assertEquals("El precio debe ser mayor a cero.", FacturasRules.falta(conCp.copy(conceptos = listOf(concepto(precio = "")))))

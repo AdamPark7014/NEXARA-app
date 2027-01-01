@@ -361,14 +361,18 @@ fun ActivityDetailScreen(
                         icon = when (d.kind) {
                             ActivityDockRules.Kind.INICIAR -> Icons.Filled.PlayArrow
                             ActivityDockRules.Kind.REANUDAR -> Icons.Filled.PlayArrow
-                            ActivityDockRules.Kind.EVIDENCIAS -> NxGlyph.PHOTO.icon
+                            ActivityDockRules.Kind.EVIDENCIAS -> iconoDeContinuar(d.label)
                             ActivityDockRules.Kind.VER -> null
                         },
                         onPrimary = {
                             when (d.kind) {
                                 ActivityDockRules.Kind.INICIAR -> iniciar()
                                 ActivityDockRules.Kind.REANUDAR -> reanudar()
-                                ActivityDockRules.Kind.EVIDENCIAS, ActivityDockRules.Kind.VER -> selectedTab = ACTIVITY_TAB_EVIDENCIAS
+                                ActivityDockRules.Kind.EVIDENCIAS, ActivityDockRules.Kind.VER -> {
+                                    // De escritorio el primer paso no pide nada: «Continuar» lo pasa solo.
+                                    if (flow?.deEscritorio == true && flow?.status == CoreActivityRules.STEP_ENTRY) EvidenciaApertura.pedirCamara(detail.id)
+                                    selectedTab = ACTIVITY_TAB_EVIDENCIAS
+                                }
                             }
                         },
                         secondary = buildList {

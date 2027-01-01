@@ -131,7 +131,7 @@ object ActividadesUx {
         CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT -> "Terminar actividad"
         // De escritorio la evidencia puede ser un archivo y no hay foto de inicio.
         CoreActivityRules.STEP_PHOTOS -> if (deEscritorio) "Adjuntar evidencia" else "Tomar fotos"
-        CoreActivityRules.STEP_ENTRY, null -> if (deEscritorio) "Empezar" else if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
+        CoreActivityRules.STEP_ENTRY, null -> if (deEscritorio) "Continuar" else if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
         else -> "Continuar evidencia"
     }
 

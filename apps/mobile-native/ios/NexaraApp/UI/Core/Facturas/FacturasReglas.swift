@@ -401,6 +401,8 @@ enum FacturasReglas {
         var conceptos: [Concepto] = []
         /// El renglón que se armó solo con el importe: mientras siga igual no se pide ni se manda.
         var delImporte: Concepto?
+        /// Lo que falta de la empresa que emite (RFC, CP fiscal…): no se corrige aquí, pero también frena el timbrado.
+        var faltaDeEmpresa: [String] = []
     }
 
     private static func importeSinTocar(_ b: Borrador) -> Bool {
@@ -493,10 +495,9 @@ enum FacturasReglas {
         if limpio(b.cp) == nil { datos.append("CP fiscal") }
         if limpio(b.regimen) == nil { datos.append("régimen fiscal") }
         if b.conceptos.contains(where: { limpio($0.descripcion) == nil }) { datos.append("descripción del concepto") }
-        guard let ultimo = datos.last else { return nil }
-        if datos.count == 1 { return "Para timbrar falta: \(ultimo)." }
-        let anteriores: String = datos.dropLast().joined(separator: ", ")
-        return "Para timbrar falta: \(anteriores) y \(ultimo)."
+        let renglones: [String?] = [renglon("Para timbrar falta", datos), renglon("De tu empresa falta", b.faltaDeEmpresa)]
+        let texto: String = renglones.compactMap { $0 }.joined(separator: "\n")
+        return texto.isEmpty ? nil : texto
     }
 
     static func cuerpo(_ b: Borrador, nueva: Bool) -> FacturaCuerpo {
@@ -574,6 +575,9 @@ enum FacturasReglas {
         var renglones: [Concepto] = conceptos(de: f.items)
         if renglones.isEmpty, let importe = conceptoDelImporte(f) { renglones = [importe] }
         let parcialidades = f.satPaymentMethod == "PPD"
+        let emisor = " del emisor"
+        let cortos: [String] = (f.faltaParaTimbrar ?? []).map { $0.components(separatedBy: " (")[0] }
+        let deEmpresa: [String] = cortos.filter { $0.hasSuffix(emisor) }.map { String($0.dropLast(emisor.count)) }
         return Borrador(
             ingreso: esIngreso(f),
             contraparteId: nil,
@@ -589,7 +593,8 @@ enum FacturasReglas {
             moneda: limpio(f.currency)?.uppercased() ?? "MXN",
             tipoCambio: corto(f.exchangeRate, ""),
             conceptos: renglones,
-            delImporte: (f.items ?? []).isEmpty ? renglones.first : nil
+            delImporte: (f.items ?? []).isEmpty ? renglones.first : nil,
+            faltaDeEmpresa: deEmpresa
         )
     }
 

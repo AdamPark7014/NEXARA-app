@@ -700,19 +700,20 @@ enum AsistenciaPremiumReglas {
         return filas
     }
 
-    /// «37.2 h»: horas con un decimal (como la maqueta).
-    static func horasDecimal(_ minutos: Int) -> String {
-        let horas = Double(max(0, minutos)) / 60
-        if horas == horas.rounded() { return "\(Int(horas)) h" }
-        return String(format: "%.1f h", horas)
+    /// «37 h 12 min», igual que Android (`minutosTexto`): «1.3 h» se leía como una hora y tres minutos.
+    static func horasYMinutos(_ minutos: Int) -> String {
+        let m = max(0, minutos)
+        if m < 60 { return "\(m) min" }
+        if m % 60 == 0 { return "\(m / 60) h" }
+        return String(format: "%d h %02d min", m / 60, m % 60)
     }
 
     /// Horas, días con jornada y entrada media de la semana.
     static func filasSemana(_ r: ResumenSemana) -> [FilaLista] {
         var filas: [FilaLista] = [
             FilaLista(id: "horas", dibujo: "asistencia", titulo: "Horas trabajadas",
-                      subtitulo: "De \(horasDecimal(r.metaMinutos)) de la semana",
-                      valor: horasDecimal(r.minutos), tono: .normal),
+                      subtitulo: "De \(horasYMinutos(r.metaMinutos)) de la semana",
+                      valor: horasYMinutos(r.minutos), tono: .normal),
             FilaLista(id: "dias", dibujo: "desempeno", titulo: "Días con jornada",
                       subtitulo: r.diasTranscurridos == 1 ? "De 1 día que va" : "De \(r.diasTranscurridos) días que van",
                       valor: "\(r.diasConJornada) de \(r.diasTranscurridos)",

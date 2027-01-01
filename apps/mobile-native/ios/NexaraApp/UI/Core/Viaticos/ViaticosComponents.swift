@@ -208,11 +208,14 @@ enum ViaticoTextos {
         .joined(separator: " · ")
     }
 
-    /// El número AN o el título; si no hay ninguno, «Actividad #id».
-    static func etiqueta(_ item: MyActivityItem) -> String {
-        [item.anNumber, item.titulo]
+    /// «AN-0145 · Cableado»: el folio solo no dice qué se hizo; si no hay nada, «Actividad #id».
+    static func etiqueta(_ item: MyActivityItem) -> String { etiqueta(folio: item.anNumber, titulo: item.titulo, id: item.id) }
+
+    static func etiqueta(folio: String?, titulo: String?, id: Int) -> String {
+        let partes: [String] = [folio, titulo]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty } ?? "Actividad #\(item.id)"
+            .filter { !$0.isEmpty }
+        return partes.isEmpty ? "Actividad #\(id)" : partes.joined(separator: " · ")
     }
 
     /// «AN-0145 · Hotel Casa Azul» para la segunda línea de la hoja.

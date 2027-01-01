@@ -276,9 +276,10 @@ struct HerramientasView: View {
             let composicion = HerramientasReglas.composicionPorAprobar(
                 prestamos: pendientes.count, prorrogas: renovaciones.count
             )
+            let orden = pendientes.count + renovaciones.count > 1 ? " Primero el que lleva más tiempo esperando." : ""
             MoreCabecera(
                 titulo: "Por aprobar",
-                subtitulo: "\(composicion). Primero el que lleva más tiempo esperando.",
+                subtitulo: "\(composicion).\(orden)",
                 trailing: "\(pendientes.count + renovaciones.count)"
             )
             NxAgrupadaLista(pendientes, enParejas: true) { prestamo in

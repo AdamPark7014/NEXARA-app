@@ -1187,7 +1187,10 @@ struct ActivityCoreDetailView: View {
         switch dock.kind {
         case .iniciar: Task { await iniciar() }
         case .reanudar: Task { await reanudar() }
-        case .evidencias, .ver: tab = .evidencias
+        case .evidencias, .ver:
+            // De escritorio el primer paso no pide nada: «Continuar» lo pasa solo.
+            if flow?.deEscritorio == true, flow?.status == CoreEvidence.entryPhoto { EvidenciaApertura.pedirCamara(activityId) }
+            tab = .evidencias
         }
     }
 

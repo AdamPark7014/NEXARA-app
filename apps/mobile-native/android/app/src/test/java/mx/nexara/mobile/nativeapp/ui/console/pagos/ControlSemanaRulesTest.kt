@@ -54,6 +54,7 @@ class ControlSemanaRulesTest {
         val soloMartes = FilaControlDto(2, "Eva", dias = listOf(martes), faltas = 1)
         assertEquals("2 personas · 1 falta · 2 por decidir", ControlSemanaRules.resumenEquipo(listOf(fila, soloMartes)))
         assertEquals("1 persona · 1 por decidir", ControlSemanaRules.resumenEquipo(listOf(soloMartes)))
+        assertEquals(listOf(2L, 3L), ControlSemanaRules.porDecidirPrimero(listOf(FilaControlDto(3, "Luis", faltas = 0), soloMartes)).map { it.userId })
         assertEquals(
             listOf("Con faltas" to listOf(1L), "Por decidir" to listOf(2L), "Sin faltas" to listOf(3L), "No checan entrada" to listOf(4L)),
             ControlSemanaRules.porFaltas(listOf(FilaControlDto(4, "Tere", faltas = 0, noRegistraEntrada = true), FilaControlDto(3, "Luis", faltas = 0), soloMartes, fila)).map { (t, f) -> t to f.map { it.userId } },

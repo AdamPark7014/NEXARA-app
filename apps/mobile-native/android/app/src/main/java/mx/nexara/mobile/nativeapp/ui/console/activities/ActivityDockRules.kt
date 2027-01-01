@@ -99,7 +99,7 @@ object ActivityDockRules {
         val escritorio = flow?.deEscritorio == true && !porCampos
         val conEvidencia = fotos + (flow?.archivos ?: 0) > 0
         val label = when (step) {
-            CoreActivityRules.STEP_ENTRY -> if (escritorio && !correccion) "Empezar" else if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
+            CoreActivityRules.STEP_ENTRY -> if (escritorio && !correccion) "Continuar" else if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
             CoreActivityRules.STEP_PHOTOS -> when {
                 porCampos -> "Fotos por campo"
                 escritorio -> if (conEvidencia) "Continuar" else "Adjuntar evidencia"

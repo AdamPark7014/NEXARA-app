@@ -85,6 +85,11 @@ object ControlSemanaRules {
     /** Días sin registro que nadie ha decidido: todavía no son faltas. */
     private fun sinDecidir(f: FilaControlDto): Int = f.dias.orEmpty().count { it.falta == true && it.porDecidir == true }.coerceAtMost(f.faltas ?: 0)
 
+    fun faltaDecidir(f: FilaControlDto): Boolean = sinDecidir(f) > 0
+
+    /** Para cerrar la semana: primero la gente con algo por decidir; el resto, en el orden del servidor. */
+    fun porDecidirPrimero(filas: List<FilaControlDto>): List<FilaControlDto> = filas.sortedBy { if (faltaDecidir(it)) 0 else 1 }
+
     /** Quien faltó va primero, luego lo que falta decidir: es lo que RH viene a revisar. Sin los vacíos. */
     fun porFaltas(filas: List<FilaControlDto>): List<Pair<String, List<FilaControlDto>>> {
         val (conFalta, resto) = filas.partition { (it.faltas ?: 0) > sinDecidir(it) }

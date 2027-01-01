@@ -204,7 +204,7 @@ final class ActividadesRulesTests: XCTestCase {
                 "aceptacion": "ACEPTADA", "inicioRealAt": "2026-12-04T15:00:00.000Z",
             ])
         }
-        XCTAssertEqual(InicioRules.accion(try oficina("ENTRY_PHOTO")).label, "Empezar")
+        XCTAssertEqual(InicioRules.accion(try oficina("ENTRY_PHOTO")).label, "Continuar")
         XCTAssertEqual(InicioRules.accion(try oficina("EVIDENCE_PHOTOS")).label, "Adjuntar evidencia")
         XCTAssertEqual(
             ActividadesUx.pasosQueFaltan(try oficina("ENTRY_PHOTO")),

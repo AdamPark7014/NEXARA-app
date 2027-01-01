@@ -466,7 +466,7 @@ private fun Encabezado(viatico: ViaticoDto) {
             // De qué es, cada cosa a un toque de su ficha.
             val fichas = LocalAbrirFicha.current
             viatico.actividad?.let { a ->
-                val folio = a.anNumber?.trim().orEmpty()
+                val folio = listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ")
                 if (folio.isNotEmpty()) NxRenglonFicha("Actividad", folio, onClick = fichas.actividad.con(viatico.actividadId ?: a.id))
             }
             viatico.project?.name?.trim()?.takeIf { it.isNotEmpty() }?.let {
@@ -582,7 +582,7 @@ private fun BloqueReparto(
                     Column(Modifier.weight(1f)) {
                         Text(
                             parte.actividad?.let { a ->
-                                listOfNotNull(a.anNumber, a.titulo).firstOrNull { it.isNotBlank() }
+                                listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { null }
                             } ?: "Actividad #${parte.actividadId ?: 0}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = NxColors.Slate,

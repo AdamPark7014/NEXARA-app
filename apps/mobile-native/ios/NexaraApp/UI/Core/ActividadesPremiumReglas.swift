@@ -324,7 +324,8 @@ enum ActividadesPremiumReglas {
     /// En trabajo de escritorio no hay foto de inicio y la evidencia puede ser un archivo: sin cámara en el botón.
     static func iconoDeContinuar(_ etiqueta: String) -> String {
         switch etiqueta {
-        case "Empezar": return "play.fill"
+        case "Continuar": return "play.fill"
+        case "Terminar": return "checkmark.circle"
         case "Adjuntar evidencia": return "paperclip"
         default: return "camera"
         }

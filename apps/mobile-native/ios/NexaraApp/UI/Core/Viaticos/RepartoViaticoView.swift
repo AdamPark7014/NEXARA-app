@@ -246,11 +246,10 @@ struct RepartoViaticoView: View {
         // Sin reparto previo: se arranca con la actividad del viático y el total
         // encima, que es el punto de partida real de cualquier reparto.
         if let propia = v.actividadId ?? v.actividad?.id, propia > 0 {
-            let an = (v.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             filas = [
                 FilaReparto(
                     actividadId: propia,
-                    etiqueta: an.isEmpty ? "Actividad #\(propia)" : an,
+                    etiqueta: ViaticoTextos.etiqueta(folio: v.actividad?.anNumber, titulo: v.actividad?.titulo, id: propia),
                     texto: Dinero.textoApi(v.solicitadoCentavos)
                 ),
             ]

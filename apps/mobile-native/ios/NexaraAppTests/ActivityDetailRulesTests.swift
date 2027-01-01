@@ -231,7 +231,9 @@ final class ActivityDetailRulesTests: XCTestCase {
                 captura: true, flow: flow, coreKind: "tarea", fotosRequeridas: 1
             )
         }
-        XCTAssertEqual(try dock("ENTRY_PHOTO")?.label, "Empezar")
+        // Ya está iniciada: «Empezar» otra vez confundía.
+        XCTAssertEqual(try dock("ENTRY_PHOTO")?.label, "Continuar")
+        XCTAssertEqual(try dock("ENTRY_PHOTO")?.systemImage, "play.fill")
         XCTAssertEqual(try dock("EVIDENCE_PHOTOS")?.label, "Adjuntar evidencia")
         XCTAssertEqual(try dock("EVIDENCE_PHOTOS", archivos: 1)?.label, "Continuar")
         XCTAssertEqual(try dock("EXIT_PHOTO")?.label, "Terminar")

@@ -15,6 +15,15 @@
   - Capataz: no es 10. Última vuelta completa 9.0 a 9.7 según el tamaño, 0 bloqueos y 0 graves, con las dos excepciones aprobadas por Adam (`bloques-fijos-altos`, `compra-sin-boletos`). Quedan 16 menores en tablet (fotos chicas para pantalla retina, tarjetas con mucho texto, ritmo entre secciones).
   - Web: hecho en main, sin publicar. API, Android, iOS: no aplica (web pública).
   - Sigue: sí nuevo de Adam para publicar ese commit; después, los menores de tablet y la revisión a ojo con revisores aparte.
+- **2027-01-01 23:11 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 29: lo peor del iPad de la ronda 24.** SIN DESPLEGAR. Sin migraciones. Solo Android e iOS; API y web no aplican.
+  - Ronda 24 completa: Android teléfono ≈8.1, iPhone ≈8.6, tableta Android ≈8.2, iPad ≈8.1. Un GRAVE que no es de este hilo: Cotizaciones › Enviar por correo pide el cliente aunque la cotización ya lo tenga, y deja «Enviar» apagado.
+  - Facturación: el editor avisa también lo que falta de la empresa (antes solo la ficha) y un concepto vacío dice «Falta la descripción» en ámbar.
+  - Actividades de escritorio ya iniciadas: el botón dice «Continuar» (no «Empezar» otra vez, con cámara) y pasa solo el primer paso.
+  - Control de la semana: primero y en ámbar quien tiene algo por decidir. Asistencia: «37 h 12 min» en vez de «37.2 h».
+  - Viáticos: la actividad sale con folio y nombre. Herramientas: «Primero el que lleva más tiempo» solo si hay dos o más.
+  - iPhone: sin el rectángulo de fondo en Comidas; el error de la semana del Perfil no dice dos veces «sin conexión».
+  - Verificado: importaciones de Kotlin y revisión estática de Swift. **Sin compilar aquí**, lo dice la CI. **Sin ver en pantalla.**
+  - Sigue: «Mi plan» en vez de «Supervisión» para quien no supervisa (toca también la web), leyenda del mapa, «Todo al día» antes de cargar el equipo, ronda 25.
 - **2027-01-01 22:49 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 28 en verde en GitHub (corrida 53208718364) y recordatorio del plan.** SIN DESPLEGAR. Sin migraciones.
   - Desde las 12:00 de un día hábil, el Inicio dice «Manda tu plan para el lunes 4 de enero · Antes de las 18:00» a la gente directa de quien programa que aún no lo manda (`me/que-sigue`). Los avisos de Supervisión no cambian.
   - Web, Android, iOS: lo muestran sin cambio propio (sale en el bloque de lo que ya debe). API: hecho. Verificado: 43 pruebas y tipos de la API; sin ver en pantalla.

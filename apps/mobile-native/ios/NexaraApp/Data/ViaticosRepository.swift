@@ -37,10 +37,11 @@ struct ViaticoReparto: Decodable, Identifiable, Hashable {
 
     var titulo: String {
         if let actividad {
-            let etiqueta = [actividad.anNumber, actividad.titulo]
+            let etiqueta: String = [actividad.anNumber, actividad.titulo]
                 .compactMap { $0 }
-                .first { !$0.isEmpty }
-            if let etiqueta { return etiqueta }
+                .filter { !$0.isEmpty }
+                .joined(separator: " · ")
+            if !etiqueta.isEmpty { return etiqueta }
         }
         return "Actividad #\(actividadId)"
     }

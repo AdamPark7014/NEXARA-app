@@ -303,6 +303,8 @@ object FacturasRules {
         val conceptos: List<Concepto> = emptyList(),
         /** El renglón que se armó solo con el importe: mientras siga igual no se pide ni se manda. */
         val delImporte: Concepto? = null,
+        /** Lo que falta de la empresa que emite (RFC, CP fiscal…): no se corrige aquí, pero también frena el timbrado. */
+        val faltaDeEmpresa: List<String> = emptyList(),
     )
 
     private fun importeSinTocar(b: Borrador): Boolean = b.delImporte != null && b.conceptos == listOf(b.delImporte)
@@ -368,8 +370,11 @@ object FacturasRules {
             "régimen fiscal".takeIf { b.regimen.isBlank() },
             "descripción del concepto".takeIf { b.conceptos.any { it.descripcion.isBlank() } },
         )
-        if (datos.isEmpty()) return null
-        return "Para timbrar falta: " + (if (datos.size == 1) datos.first() else datos.dropLast(1).joinToString(", ") + " y " + datos.last()) + "."
+        fun lista(x: List<String>) = if (x.size == 1) x.first() else x.dropLast(1).joinToString(", ") + " y " + x.last()
+        return listOfNotNull(
+            datos.takeIf { it.isNotEmpty() }?.let { "Para timbrar falta: ${lista(it)}." },
+            b.faltaDeEmpresa.takeIf { it.isNotEmpty() }?.let { "De tu empresa falta: ${lista(it)}." },
+        ).joinToString("\n").ifEmpty { null }
     }
 
     fun cuerpo(b: Borrador, nueva: Boolean): FacturaBody = FacturaBody(
@@ -450,6 +455,7 @@ object FacturasRules {
         tipoCambio = corto(f.exchangeRate, ""),
         conceptos = conceptosDe(f.items).ifEmpty { listOfNotNull(conceptoDelImporte(f)) },
         delImporte = conceptoDelImporte(f).takeIf { f.items.isNullOrEmpty() },
+        faltaDeEmpresa = f.faltaParaTimbrar.orEmpty().map { it.substringBefore(" (") }.filter { it.endsWith(DEL_EMISOR) }.map { it.removeSuffix(DEL_EMISOR) },
     )
 }
 
