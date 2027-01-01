@@ -5,6 +5,10 @@
 
 
 
+- **2027-01-01 11:49 UTC · claude-code · hilo «Cotizaciones por sección» · La cotización ya no pregunta por un cliente que ya trae.** SIN DESPLEGAR. Sin migraciones.
+  - Android, iPhone y web: al mandarla a cliente final o de servicio, si en la lista hay uno solo con el nombre de su cliente, va elegido. Con dos iguales, o si va a proyecto, se sigue preguntando.
+  - Tableta Android: con 720 dp o más el total, «Ya la envié», «Editar» y el botón principal van en un renglón; el pie de dos renglones tapaba «¿Para qué es?».
+  - Verificado: web con tipos en 0 y 215 pruebas de cotizaciones. **Sin compilar aquí:** Android y iOS (poca memoria libre); lo dice la CI. **Sin ver en pantalla:** los tres.
 - **2027-01-01 11:33 UTC · claude-code · hilo «Cotizaciones por sección» · Segunda ronda de diseño (0.5/10 sobre d3444396e) corregida.** SIN DESPLEGAR. Sin migraciones. Solo web.
   - Cotizaciones en el teléfono: el estado se elige en Filtros; Archivo, Importar y Reportes van en «Vista y más», junto a la búsqueda; los avisos que ya dice cada fila no se repiten. Los avisos van dentro del contenido para que la lista no brinque. En la ficha, folio chico arriba y el cliente como título.
   - Proyectos: el nombre de la obra se lee entero, el conteo por cliente se lee en oscuro y las tarjetas de clientes van de dos en dos.

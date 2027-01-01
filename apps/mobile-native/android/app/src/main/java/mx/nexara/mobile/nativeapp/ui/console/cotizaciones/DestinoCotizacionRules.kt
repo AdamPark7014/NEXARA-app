@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.OpcionesDocumentoDto
 import mx.nexara.mobile.nativeapp.data.api.OpcionesServicioCotizacionDto
+import java.text.Normalizer
 
 /**
  * Punto 8.2 de la reestructura (Adam, 13-12-2026: «tienen que a fuerzas generar su flujo para cotizarlo para un
@@ -46,6 +47,19 @@ object DestinoCotizacionRules {
 
     /** Lo que dice el botón principal mientras falta: lleva a elegirlo en vez de quedarse apagado. */
     fun botonFalta(destino: DestinoCotizacion?): String = "Elegir ${destino?.etiqueta?.lowercase() ?: "destino"}"
+
+    /**
+     * El cliente de la cotización ya está puesto: si en la lista del destino hay uno, y solo uno, con su nombre, va
+     * elegido y no se vuelve a preguntar. Los proyectos sí se eligen: un cliente puede tener varios.
+     */
+    fun propio(destino: DestinoCotizacion?, opciones: OpcionesMandarA?, cliente: List<String?>): Pair<Long, String>? {
+        if (destino == null || destino == DestinoCotizacion.PROYECTO) return null
+        val nombres = cliente.map { llano(it) }.filter { it.isNotEmpty() }
+        return opciones?.de(destino).orEmpty().filter { llano(it.second) in nombres }.singleOrNull()
+    }
+
+    private fun llano(s: String?): String =
+        Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase().trim().replace(Regex("\\s+"), " ")
 
     /** La lista se abre directo solo si hay de dónde elegir; si no, se enseña la sección, con su error y «Reintentar». */
     fun abreLista(destino: DestinoCotizacion?, opciones: OpcionesMandarA?, error: String?): Boolean =

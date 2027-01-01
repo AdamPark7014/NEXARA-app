@@ -309,7 +309,8 @@ struct CotizacionesView: View {
                         habilitado: !enviando,
                         conForaneo: false,
                         titulo: "¿Para qué es?",
-                        operativoConClienteFinal: true
+                        operativoConClienteFinal: true,
+                        clientePropio: [item.cliente]
                     ) { Task { await leerOpcionesEnvio() } }
                     .task { await leerOpcionesEnvio() }
                 }

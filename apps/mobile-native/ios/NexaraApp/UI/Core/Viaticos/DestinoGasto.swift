@@ -128,6 +128,21 @@ enum DestinoGastoRules {
         }
     }
 
+    /// El cliente de la cotización ya está puesto: si en la lista del destino hay uno, y solo uno, con su nombre, va
+    /// elegido y no se vuelve a preguntar. Los proyectos sí se eligen: un cliente puede tener varios.
+    static func propio(_ destino: DestinoGasto?, opciones: OpcionesDestino?, cliente: [String]) -> OpcionDestino? {
+        guard let destino, destino != .proyecto, let opciones else { return nil }
+        let nombres = cliente.map(llano).filter { !$0.isEmpty }
+        let iguales = (destino == .servicio ? opciones.clientes : opciones.clientesFinales).filter { nombres.contains(llano($0.nombre)) }
+        return iguales.count == 1 ? iguales.first : nil
+    }
+
+    private static func llano(_ texto: String) -> String {
+        texto.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+    }
+
     static func filtrar(_ opciones: [OpcionDestino], consulta: String) -> [OpcionDestino] {
         let q = consulta.trimmingCharacters(in: .whitespaces).lowercased()
         return q.isEmpty ? opciones : opciones.filter { $0.nombre.lowercased().contains(q) }
@@ -149,6 +164,8 @@ struct SeccionDestinoGasto: View {
     var titulo: String = "¿De qué es?"
     /// Cotizaciones (8.2): «Operativo» es un cliente final y hay que elegirlo; la opción se llama «Cliente final».
     var operativoConClienteFinal: Bool = false
+    /// Cotizaciones: cómo se llama su cliente; si está en la lista, va elegido.
+    var clientePropio: [String] = []
     /// Vuelve a leer las opciones que no llegaron.
     let onReintentar: () -> Void
 
@@ -164,6 +181,11 @@ struct SeccionDestinoGasto: View {
     private var llevaLiga: Bool {
         guard let destino else { return false }
         return destino != .operativo || operativoConClienteFinal
+    }
+
+    private func proponerCliente() {
+        guard eleccion == nil, !clientePropio.isEmpty else { return }
+        eleccion = DestinoGastoRules.propio(destino, opciones: opciones, cliente: clientePropio)
     }
 
     var body: some View {
@@ -205,6 +227,9 @@ struct SeccionDestinoGasto: View {
                 }
             }
         }
+        .onAppear { proponerCliente() }
+        .onChange(of: opciones) { _, _ in proponerCliente() }
+        .onChange(of: destino) { _, _ in proponerCliente() }
         .sheet(isPresented: $eligiendo) {
             HojaElegirDestino(
                 titulo: destino == .proyecto ? "¿De qué proyecto?" : destino == .servicio ? "¿De qué cliente de servicio?" : "¿Qué cliente final?",

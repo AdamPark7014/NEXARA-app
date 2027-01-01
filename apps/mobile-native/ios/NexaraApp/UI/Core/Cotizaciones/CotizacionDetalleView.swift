@@ -237,7 +237,8 @@ struct CotizacionDetalleView: View {
                         habilitado: true,
                         conForaneo: false,
                         titulo: "¿Para qué es?",
-                        operativoConClienteFinal: true
+                        operativoConClienteFinal: true,
+                        clientePropio: [cotizacion?.clientCompany, cotizacion?.clientName].compactMap { $0 }
                     ) { Task { await leerOpcionesEnvio() } }
                     .task { await leerOpcionesEnvio() }
                 }
@@ -284,7 +285,8 @@ struct CotizacionDetalleView: View {
                         habilitado: true,
                         conForaneo: false,
                         titulo: "¿Para qué es?",
-                        operativoConClienteFinal: true
+                        operativoConClienteFinal: true,
+                        clientePropio: [cotizacion?.clientCompany, cotizacion?.clientName].compactMap { $0 }
                     ) { Task { await leerOpcionesEnvio() } }
                     .task { await leerOpcionesEnvio() }
                 }

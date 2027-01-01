@@ -120,7 +120,8 @@ fun CotizacionDetalleScreen(
     var dialogo by remember { mutableStateOf<CotizacionesRules.Accion?>(null) }
     // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
     var destino by remember(cotizacionId, state.cotizacion?.segmento, state.cotizacion?.seccion) { mutableStateOf(DestinoCotizacionRules.sugerido(state.cotizacion?.segmento, state.cotizacion?.seccion)) }
-    var eleccion by remember(cotizacionId, state.cotizacion?.segmento, state.cotizacion?.seccion) { mutableStateOf<Pair<Long, String>?>(null) }
+    var eleccionPropia by remember(cotizacionId, state.cotizacion?.segmento, state.cotizacion?.seccion) { mutableStateOf<Pair<Long, String>?>(null) }
+    val eleccion = eleccionPropia ?: DestinoCotizacionRules.propio(destino, state.opcionesDestino, listOf(state.cotizacion?.clientCompany, state.cotizacion?.clientName))
     var eligiendoDestino by remember(cotizacionId) { mutableStateOf(false) }
     val lista = androidx.compose.foundation.lazy.rememberLazyListState()
     val borradorListo = state.cotizacion?.let { CotizacionesRules.accion(it) } == CotizacionesRules.Accion.MARCAR_ENVIADA
@@ -197,7 +198,7 @@ fun CotizacionDetalleScreen(
                         SeccionMandarA(
                             destino = destino,
                             onDestino = {
-                                if (destino != it) eleccion = null
+                                if (destino != it) eleccionPropia = null
                                 destino = it
                             },
                             eleccion = eleccion,
@@ -290,7 +291,7 @@ fun CotizacionDetalleScreen(
             destino = elegidoEn,
             opciones = state.opcionesDestino,
             onEleccion = {
-                eleccion = it
+                eleccionPropia = it
                 eligiendoDestino = false
                 // Lo elegido queda a la vista antes de enviarla.
                 verDestino()
@@ -406,7 +407,7 @@ internal fun DockDeCotizacion(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val total: @Composable (Modifier) -> Unit = { m -> Row(m, verticalAlignment = Alignment.CenterVertically) {
                 Text("Total", style = MaterialTheme.typography.labelMedium, color = c.muted)
                 Spacer(Modifier.width(8.dp))
                 NxDineroText(
@@ -434,7 +435,7 @@ internal fun DockDeCotizacion(
                 } else if (cotizacion.margenReservado != true) {
                     NxTextButton(text = "PDF interno", onClick = onPdfInterno, enabled = !descargando, contentColor = c.fg2)
                 }
-            }
+            } }
             porQueAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(end = 8.dp)) }
             falta?.takeIf { onFalta == null }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
             errorAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.padding(end = 8.dp)) }
@@ -493,15 +494,25 @@ internal fun DockDeCotizacion(
                     }
                 }
             }
-            // En tableta caben en un renglón: en dos, el dock tapaba «¿Para qué es?» y las partidas.
+            // En tableta cabe todo en un renglón, con el total: en dos, el dock tapaba «¿Para qué es?» y las partidas.
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 8.dp)) {
-                if (maxWidth >= 560.dp) {
+                if (maxWidth >= 720.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        total(Modifier.weight(1f))
                         secundarios(Modifier)
-                        principal(Modifier.weight(1f))
+                        principal(Modifier.width(240.dp))
+                    }
+                } else if (maxWidth >= 560.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        total(Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            secundarios(Modifier)
+                            principal(Modifier.weight(1f))
+                        }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        total(Modifier.fillMaxWidth())
                         principal(Modifier.fillMaxWidth())
                         if (onEditar != null || onCorreo != null) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { secundarios(Modifier.weight(1f)) }

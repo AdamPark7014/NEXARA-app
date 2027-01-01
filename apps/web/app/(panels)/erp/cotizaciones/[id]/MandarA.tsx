@@ -11,14 +11,17 @@ import Dialogo from "../_editor/Dialogo";
 
 const DESTINOS: DestinoCotizacion[] = ["PROYECTO", "SERVICIO", "OPERATIVO"];
 
+const llano = (x: string) => x.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+
 /**
  * «Mandar a…»: Cotizaciones es solo para borradores. Al mandarla, la cotización sale de la lista y queda
  * dentro de su proyecto, de su cliente de servicio o de su cliente final.
  */
-export default function MandarA({ id, folio, inicial, onCerrar, onMandada }: { id: number; folio: string; /** Su sección: de ahí sale el destino ya elegido. */ inicial?: string | null; onCerrar: () => void; onMandada: (ruta: string) => void }) {
+export default function MandarA({ id, folio, inicial, cliente, onCerrar, onMandada }: { id: number; folio: string; /** Su sección: de ahí sale el destino ya elegido. */ inicial?: string | null; /** Cómo se llama su cliente: si está en la lista, va elegido. */ cliente?: Array<string | null | undefined>; onCerrar: () => void; onMandada: (ruta: string) => void }) {
   const { token } = useUser();
   const [destino, setDestino] = useState<DestinoCotizacion>(DESTINOS.find((d) => d === inicial) ?? "PROYECTO");
-  const [eleccion, setEleccion] = useState<number | null>(null);
+  /** undefined: todavía no toca la lista. */
+  const [tocada, setTocada] = useState<number | null | undefined>(undefined);
   const [opciones, setOpciones] = useState<OpcionesDocumento | null>(null);
   const [servicios, setServicios] = useState<OpcionesServicio | null | undefined>(undefined);
   const [ocupado, setOcupado] = useState(false);
@@ -38,6 +41,11 @@ export default function MandarA({ id, folio, inicial, onCerrar, onMandada }: { i
       : destino === "OPERATIVO"
         ? (opciones?.clientesFinales ?? []).map((c) => ({ id: c.id, texto: c.nombre }))
         : (servicios?.clientes ?? []).map((c) => ({ id: c.id, texto: c.nombre }));
+
+  // El cliente de la cotización ya está puesto: no se vuelve a preguntar. Los proyectos sí: puede tener varios.
+  const nombres = (cliente ?? []).map((n) => llano(n ?? "")).filter(Boolean);
+  const iguales = destino === "PROYECTO" ? [] : lista.filter((o) => nombres.includes(llano(o.texto)));
+  const eleccion = tocada !== undefined ? tocada : iguales.length === 1 ? iguales[0]!.id : null;
 
   const rotulo = destino === "PROYECTO" ? "Proyecto" : destino === "OPERATIVO" ? "Cliente final" : "Cliente de servicio";
 
@@ -95,7 +103,7 @@ export default function MandarA({ id, folio, inicial, onCerrar, onMandada }: { i
             title={d === "SERVICIO" && servicios === null ? "Servicios todavía no está disponible" : undefined}
             onClick={() => {
               setDestino(d);
-              setEleccion(null);
+              setTocada(undefined);
             }}
           >
             {NOMBRE_DESTINO_COTIZACION[d]}
@@ -103,7 +111,7 @@ export default function MandarA({ id, folio, inicial, onCerrar, onMandada }: { i
         ))}
       </div>
       <Field label={rotulo} required hint={destino === "OPERATIVO" && opciones && !lista.length ? "Da de alta al cliente en Operativo." : undefined}>
-        <Select value={eleccion ?? ""} onChange={(e) => setEleccion(e.target.value ? Number(e.target.value) : null)}>
+        <Select value={eleccion ?? ""} onChange={(e) => setTocada(e.target.value ? Number(e.target.value) : null)}>
           <option value="">{opciones ? `Elige ${rotulo.toLowerCase()}` : "Cargando…"}</option>
           {lista.map((o) => (
             <option key={o.id} value={o.id}>

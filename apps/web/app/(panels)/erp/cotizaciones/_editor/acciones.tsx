@@ -192,6 +192,7 @@ export function useAccionesDeCotizacion({
           id={id}
           folio={folioCorto(detalle.folio)}
           inicial={detalle.seccion}
+          cliente={[detalle.clientCompany, detalle.clientName]}
           onCerrar={cerrar}
           onMandada={(ruta) => {
             cerrar();

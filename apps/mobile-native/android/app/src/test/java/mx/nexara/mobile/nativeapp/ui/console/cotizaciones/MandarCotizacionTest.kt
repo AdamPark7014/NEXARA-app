@@ -53,6 +53,23 @@ class MandarCotizacionTest {
     }
 
     @Test
+    fun `el cliente que ya trae la cotizacion va elegido`() {
+        val o = OpcionesMandarA(
+            proyectos = listOf(1L to "Colegio Montebello"),
+            clientesServicio = null,
+            clientesFinales = listOf(7L to "Colegio  Montebéllo", 8L to "Hotel Sol", 9L to "Hotel Sol"),
+        )
+        assertEquals(7L, DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, listOf(null, "colegio montebello"))?.first)
+        // Dos con el mismo nombre, sin lista, sin destino o un proyecto: se pregunta.
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, listOf("Hotel Sol")))
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.SERVICIO, o, listOf("Colegio Montebello")))
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.PROYECTO, o, listOf("Colegio Montebello")))
+        assertNull(DestinoCotizacionRules.propio(null, o, listOf("Colegio Montebello")))
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, null, listOf("Colegio Montebello")))
+        assertNull(DestinoCotizacionRules.propio(DestinoCotizacion.OPERATIVO, o, listOf(null, " ")))
+    }
+
+    @Test
     fun `dice que falta con el texto del servidor`() {
         assertEquals(
             "Elige si va a un proyecto, a un cliente de servicio o a un cliente final.",

@@ -25,6 +25,19 @@ final class DestinoCotizacionHerramientaTests: XCTestCase {
         XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "OBRA", seccion: "SIN_DESTINO"), .proyecto)
     }
 
+    func testElClienteDeLaCotizacionVaElegido() {
+        let o = OpcionesDestino(
+            proyectos: [OpcionDestino(id: 1, nombre: "Colegio Montebello")],
+            clientesFinales: [OpcionDestino(id: 7, nombre: "Colegio  Montebéllo"), OpcionDestino(id: 8, nombre: "Hotel Sol"), OpcionDestino(id: 9, nombre: "Hotel Sol")]
+        )
+        XCTAssertEqual(DestinoGastoRules.propio(.operativo, opciones: o, cliente: ["colegio montebello"])?.id, 7)
+        // Dos con el mismo nombre, sin lista o un proyecto: se pregunta.
+        XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: o, cliente: ["Hotel Sol"]))
+        XCTAssertNil(DestinoGastoRules.propio(.proyecto, opciones: o, cliente: ["Colegio Montebello"]))
+        XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: nil, cliente: ["Colegio Montebello"]))
+        XCTAssertNil(DestinoGastoRules.propio(.operativo, opciones: o, cliente: [" "]))
+    }
+
     func testHerramientaOperativoNoLlevaLiga() {
         XCTAssertNil(DestinoGastoRules.falta(.operativo, proyectoId: nil, clienteId: nil))
         let elegido = DestinoGastoRules.elegido(.proyecto, proyectoId: 31, clienteId: 31, foraneo: false)
