@@ -138,9 +138,12 @@ data class CrearOrdenCompraRequest(
     val supplierName: String,
     val orderDate: String,
     val expectedDate: String? = null,
+    /** Para qué se compra: sale en el PDF de la orden. */
+    val notes: String? = null,
     val items: List<PartidaOrdenRequest>,
 )
 
-data class PartidaOrdenRequest(val description: String, val quantity: Double, val unitPrice: Double)
+/** [unitPrice] va sin IVA; [taxRate] es el porcentaje (16 o 0). */
+data class PartidaOrdenRequest(val description: String, val quantity: Double, val unitPrice: Double, val taxRate: Double)
 
 data class ProveedorRequest(val name: String, val rfc: String? = null, val description: String? = null)

@@ -333,6 +333,14 @@ enum FlotillaRules {
         return nil
     }
 
+    /// El botón que aprueba una solicitud. Con la hora de salida vencida el servidor empieza el préstamo al aprobarlo, y se dice;
+    /// `nil` si ya pasó hasta el regreso: no hay nada que prestar, solo queda rechazarla.
+    static func textoAprobar(inicio: String?, fin: String?, ahora: Date, faltaLaFinal: Bool) -> String? {
+        if let regreso = PrestamosReglas.instante(fin), regreso < ahora { return nil }
+        if faltaLaFinal { return "Dar firma final" }
+        return fechasVencidas(inicio: inicio, fin: fin, ahora: ahora) == nil ? "Aprobar" : "Aprobar desde ahora"
+    }
+
     static func quienPide(_ solicitud: SolicitudPorAprobar) -> String {
         solicitud.solicitante?.nombre.nilSiVacio ?? "Sin persona registrada"
     }

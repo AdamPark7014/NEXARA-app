@@ -222,9 +222,19 @@ private struct HojaNuevaOrden: View {
                     NxTextButton("Otro artículo") { f.agregarRenglon() }
                 }
                 NxFechaCampo(label: "¿Cuándo llega? (opcional)", value: $f.llega, fondoEtiqueta: NxColors.elevada)
-                Text("Total \(NxFormat.mxn(OrdenCompraReglas.total(f)))")
-                    .font(NxFont.texto(17, weight: .semibold, relativeTo: .headline))
-                    .foregroundStyle(NxColors.fg)
+                CampoDelineado(etiqueta: "¿Para qué obra o trabajo? (opcional)", texto: $f.paraQue, habilitado: !modelo.enviando, maxLargo: 200)
+                NxFormChips(
+                    opciones: [NxOpcion(id: true, titulo: "Con IVA 16 %"), NxOpcion(id: false, titulo: "Sin IVA")],
+                    seleccion: f.conIva,
+                    habilitado: !modelo.enviando
+                ) { f.conIva = $0 }
+                VStack(spacing: 4) {
+                    if f.conIva {
+                        renglonDeTotal("Subtotal", OrdenCompraReglas.subtotal(f))
+                        renglonDeTotal("IVA 16 %", OrdenCompraReglas.iva(f))
+                    }
+                    renglonDeTotal("Total", OrdenCompraReglas.total(f), fuerte: true)
+                }
             }
         }
         .onChange(of: f) { _, _ in modelo.error = nil }
@@ -256,6 +266,17 @@ private struct HojaNuevaOrden: View {
         }
     }
 
+    private func renglonDeTotal(_ que: String, _ monto: Double, fuerte: Bool = false) -> some View {
+        HStack {
+            Text(que)
+            Spacer()
+            Text(NxFormat.mxn(monto)).monospacedDigit()
+        }
+        .font(NxFont.texto(fuerte ? 17 : 15, weight: fuerte ? .semibold : .regular, relativeTo: fuerte ? .headline : .subheadline))
+        .foregroundStyle(fuerte ? NxColors.fg : NxColors.muted)
+        .accessibilityElement(children: .combine)
+    }
+
     private func campos(_ renglon: Binding<OrdenCompraReglas.Renglon>) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             CampoDelineado(etiqueta: "Artículo", texto: renglon.articulo, habilitado: !modelo.enviando, maxLargo: 300)
@@ -269,7 +290,7 @@ private struct HojaNuevaOrden: View {
                 )
                 .frame(width: 88)
                 CampoDelineado(
-                    etiqueta: "Precio por unidad",
+                    etiqueta: "Precio sin IVA, c/u",
                     texto: renglon.precio,
                     teclado: .decimalPad,
                     habilitado: !modelo.enviando,

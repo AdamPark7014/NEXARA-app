@@ -35,11 +35,16 @@ class OrdenCompraRulesTest {
     fun `manda lo escrito sin los renglones en blanco`() {
         val f = Formulario(proveedor = " Syscom ").cambiar(Renglon(1, " Cable ", "2.5", "1,000")).conOtroRenglon()
         assertNull(OrdenCompraRules.falta(f))
-        assertEquals(2500.0, OrdenCompraRules.total(f), 0.0)
+        assertEquals(2500.0, OrdenCompraRules.subtotal(f), 0.0)
+        assertEquals(2900.0, OrdenCompraRules.total(f), 0.0)
+        val sinIva = f.copy(conIva = false, paraQue = " Bodega Norte ")
+        assertEquals(2500.0, OrdenCompraRules.total(sinIva), 0.0)
+        assertEquals("Para: Bodega Norte", OrdenCompraRules.cuerpo(sinIva, "2026-12-24").notes)
+        assertEquals(0.0, OrdenCompraRules.cuerpo(sinIva, "2026-12-24").items.single().taxRate, 0.0)
         val c = OrdenCompraRules.cuerpo(f, "2026-12-24")
         assertEquals("Syscom", c.supplierName)
         assertNull(c.expectedDate)
-        assertEquals(listOf(PartidaOrdenRequest("Cable", 2.5, 1000.0)), c.items)
+        assertEquals(listOf(PartidaOrdenRequest("Cable", 2.5, 1000.0, 16.0)), c.items)
     }
 
     @Test

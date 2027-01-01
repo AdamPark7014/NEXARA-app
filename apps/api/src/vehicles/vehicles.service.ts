@@ -57,7 +57,7 @@ import {
 } from './kilometraje.js';
 import { capturaGuiadaPrendida } from './interruptor-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
-import { apartadoPorOtro, estaEnTaller, fechaHora, quienAsigno, quienFirma } from './prestamos-reglas.js';
+import { apartadoPorOtro, estaEnTaller, fechaHora, inicioAlAprobar, quienAsigno, quienFirma } from './prestamos-reglas.js';
 import { sitioOficina } from '../attendance/asistencia-confiable.js';
 import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { veTodoCostos, type ActorCostos } from '../costos/costos-acceso.js';
@@ -612,7 +612,10 @@ export class VehiclesService {
 
     const nextStep = step + 1;
     if (isTerminalApproved(nextStep, chain)) {
-      const fechaInicioAprobada = body?.fechaInicioAprobada ? new Date(body.fechaInicioAprobada) : record.fechaInicioSolicitada;
+      // Con la hora de salida vencida, el préstamo empieza al aprobarlo: como se pidió, nacía tarde.
+      const fechaInicioAprobada = body?.fechaInicioAprobada
+        ? new Date(body.fechaInicioAprobada)
+        : inicioAlAprobar(record.fechaInicioSolicitada, record.fechaFinSolicitada, new Date());
       const fechaFinAprobada = body?.fechaFinAprobada ? new Date(body.fechaFinAprobada) : record.fechaFinSolicitada;
       const updated = await this.resolverSiSigueIgual(id, step, companyId, {
         approvalStep: nextStep,

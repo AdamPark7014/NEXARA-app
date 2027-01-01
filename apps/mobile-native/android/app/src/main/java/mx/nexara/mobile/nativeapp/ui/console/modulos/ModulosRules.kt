@@ -96,6 +96,7 @@ object ModulosRules {
         Puesto.SOPORTE to listOf(CoreExtraModule.SERVICIOS, CoreExtraModule.HERRAMIENTAS),
         Puesto.DISENO to listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.COTIZACIONES, CoreExtraModule.HERRAMIENTAS),
         Puesto.ALMACEN to listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS),
+        Puesto.RH to listOf(CoreExtraModule.USUARIOS, CoreExtraModule.PAGOS_EMPLEADOS),
     )
 
     /**
@@ -149,8 +150,12 @@ object ModulosRules {
     fun coincide(modulo: Modulo, consulta: String, resumen: String): Boolean {
         val q = normalizar(consulta)
         if (q.isEmpty()) return true
-        return listOf(modulo.etiqueta, modulo.familia.titulo, resumen).any { normalizar(it).contains(q) }
+        if (normalizar(modulo.etiqueta).contains(q)) return true
+        // En la descripción, solo una palabra que empiece así: «de» o «los» sacaban casi todos los módulos.
+        return q.length >= LETRAS_EN_DESCRIPCION && listOf(modulo.familia.titulo, resumen).any { " ${normalizar(it)}".contains(" $q") }
     }
+
+    private const val LETRAS_EN_DESCRIPCION = 4
 
     /** Primero el que empieza así, luego el que lo lleva en el nombre y al final el que solo lo menciona. */
     fun cercania(modulo: Modulo, consulta: String): Int {
@@ -258,6 +263,7 @@ object ModulosRules {
         InicioV2Rules.Puesto.SOPORTE -> listOf(CoreExtraModule.SERVICIOS.key)
         InicioV2Rules.Puesto.DISENO -> listOf(CoreExtraModule.PROYECTOS.key)
         InicioV2Rules.Puesto.ALMACEN -> listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS).map { it.key }
+        InicioV2Rules.Puesto.RH -> listOf(CoreExtraModule.USUARIOS, CoreExtraModule.PAGOS_EMPLEADOS).map { it.key }
         else -> emptyList()
     }
 

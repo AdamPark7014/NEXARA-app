@@ -575,6 +575,8 @@ private struct InicioAccesoMosaico: View {
         switch acceso {
         case .depositarViaticos: return "aprobaciones"
         case .verVehiculos: return "operativo"
+        case .verIncidencias: return "incidencias"
+        case .verAsistencia: return "asistencia"
         default: return acceso.modulo.rawValue
         }
     }

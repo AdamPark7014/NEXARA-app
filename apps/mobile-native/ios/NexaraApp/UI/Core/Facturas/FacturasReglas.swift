@@ -179,12 +179,24 @@ enum FacturasReglas {
     }
 
     /// «Falta: RFC del receptor y uso de CFDI.»; nada si ya se puede timbrar.
+    /// Un renglón por dueño del dato: lo del cliente, lo de la factura y lo de la empresa se corrigen en lugares distintos.
     static func faltaParaTimbrar(_ f: Factura) -> String? {
         let falta = (f.faltaParaTimbrar ?? []).map { $0.components(separatedBy: " (")[0] }
-        guard puedeTimbrar(f), let ultimo = falta.last else { return nil }
-        if falta.count == 1 { return "Falta: \(ultimo)." }
-        let anteriores: String = falta.dropLast().joined(separator: ", ")
-        return "Falta: \(anteriores) y \(ultimo)."
+        guard puedeTimbrar(f), !falta.isEmpty else { return nil }
+        let receptor = " del receptor"
+        let emisor = " del emisor"
+        let cliente: [String] = falta.filter { $0.hasSuffix(receptor) }.map { String($0.dropLast(receptor.count)) }
+        let empresa: [String] = falta.filter { $0.hasSuffix(emisor) }.map { String($0.dropLast(emisor.count)) }
+        let factura: [String] = falta.filter { !$0.hasSuffix(receptor) && !$0.hasSuffix(emisor) }
+        let renglones: [String?] = [renglon("Del cliente", cliente), renglon("De la factura", factura), renglon("De tu empresa", empresa)]
+        return renglones.compactMap { $0 }.joined(separator: "\n")
+    }
+
+    private static func renglon(_ de: String, _ datos: [String]) -> String? {
+        guard let ultimo = datos.last else { return nil }
+        if datos.count == 1 { return "\(de): \(ultimo)." }
+        let anteriores: String = datos.dropLast().joined(separator: ", ")
+        return "\(de): \(anteriores) y \(ultimo)."
     }
 
     static func puedeEditar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) && !esNota(f) }

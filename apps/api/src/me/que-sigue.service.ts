@@ -22,6 +22,7 @@ import {
   sugerenciaDeDeposito,
   sugerenciaDeTickets,
   sugerenciaDeTimbrar,
+  sugerenciasDeAlmacen,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
   type AreaDeTrabajo,
@@ -32,6 +33,7 @@ import {
 import { faltaPorComprobar, pagadosSinCubrir } from '../viaticos/destino-gasto.js';
 import { pagadoPorNomina, porDepositar, sumaPorNomina } from '../viaticos/pagado-por-nomina.js';
 import { ROLES } from '../common/rbac/roles.v2.js';
+import { puedeAsignar } from '../asignaciones/acceso-asignar.js';
 
 type Viewer = TeamEvidenceViewer;
 
@@ -286,6 +288,32 @@ export class QueSigueService {
         const cobrar = sugerenciaDeCobrar(vencidas.map((f) => ({ cliente: f.client?.name ?? null, falta: Number(f.totalAmount) - Number(f.paidAmount), moneda: f.currency })));
         const porFacturar = sugerenciaDeTickets(tickets.map((t) => ({ monto: Number(t.monto), limite: t.fechaLimiteFacturacion })), workDateKey(ahora));
         return [cobrar, porFacturar, sugerenciaDeTimbrar(porTimbrar.map((f) => faltaParaTimbrar(f, 'de la empresa').length))].filter((s): s is Sugerencia => s !== null);
+      });
+    }
+    // Quien opera el almacén (entrega herramienta). Dirección también puede (`area` nula), pero no lo atiende.
+    const entrega = area ? puedeAsignar(viewer as never) : null;
+    if (entrega?.herramienta) {
+      return this.seguro([] as Sugerencia[], async () => {
+        const [herramientas, material] = await Promise.all([
+          this.prisma.toolRequest.findMany({
+            where: { companyId, status: 'APPROVED', startDate: { lte: new Date(ahora.getTime() + 12 * 3_600_000) } },
+            orderBy: { startDate: 'asc' },
+            take: 100,
+            select: { toolName: true, usuario: { select: { nombre: true } } },
+          }),
+          entrega.material
+            ? this.prisma.materialSolicitud.findMany({
+                where: { companyId, estatus: 'APARTADO' },
+                orderBy: { createdAt: 'asc' },
+                take: 100,
+                select: { usuario: { select: { nombre: true } } },
+              })
+            : [],
+        ]);
+        return sugerenciasDeAlmacen({
+          herramientas: herramientas.map((t) => ({ nombre: t.toolName, persona: t.usuario?.nombre ?? null })),
+          material: material.map((s) => ({ persona: s.usuario?.nombre ?? null })),
+        });
       });
     }
     return [];

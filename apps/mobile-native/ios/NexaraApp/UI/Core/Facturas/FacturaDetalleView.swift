@@ -212,6 +212,15 @@ struct FacturaDetalleView: View {
     @ViewBuilder
     private func conceptos(_ f: Factura) -> some View {
         let lista = f.items ?? []
+        if f.items != nil && lista.isEmpty {
+            // Un total sin renglones parecía un error de la pantalla: se dice que así se capturó.
+            NxFormGroup(header: "Conceptos") {
+                NxFila(
+                    titulo: "Importe capturado, sin conceptos",
+                    subtitulo: R.puedeEditar(f) && R.puedeTimbrar(f) ? "Agrégalos en «Completar datos» para poder timbrarla." : nil
+                )
+            }
+        }
         if !lista.isEmpty {
             NxFormGroup(header: "Conceptos") {
                 ForEach(Array(lista.enumerated()), id: \.offset) { i, c in

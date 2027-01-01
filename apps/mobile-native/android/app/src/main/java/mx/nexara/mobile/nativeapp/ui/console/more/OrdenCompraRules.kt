@@ -17,8 +17,10 @@ object OrdenCompraRules {
         val renglones: List<Renglon> = listOf(Renglon(1)),
         /** `AAAA-MM-DD`, o vacío. */
         val llega: String = "",
+        val paraQue: String = "",
+        val conIva: Boolean = true,
     ) {
-        val sucio: Boolean get() = proveedor.isNotBlank() || llega.isNotBlank() || renglones.any { !it.enBlanco }
+        val sucio: Boolean get() = proveedor.isNotBlank() || llega.isNotBlank() || paraQue.isNotBlank() || renglones.any { !it.enBlanco }
 
         fun conOtroRenglon() = copy(renglones = renglones + Renglon((renglones.maxOfOrNull { it.clave } ?: 0) + 1))
         fun sinRenglon(clave: Int) = copy(renglones = renglones.filter { it.clave != clave })
@@ -28,6 +30,7 @@ object OrdenCompraRules {
     enum class Tono { ESPERA, CURSO, BIEN, NEUTRO }
 
     const val MAX_RENGLONES = 50
+    const val IVA = 16.0
     private const val MAX_SUGERENCIAS = 4
     private val CON_MILES = Regex("""\d{1,3}(,\d{3})+(\.\d*)?""")
     private val RFC = Regex("""[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}""")
@@ -56,15 +59,21 @@ object OrdenCompraRules {
         return null
     }
 
-    fun total(f: Formulario): Double =
+    fun iva(f: Formulario): Double = if (f.conIva) Math.round(subtotal(f) * IVA) / 100.0 else 0.0
+
+    fun total(f: Formulario): Double = subtotal(f) + iva(f)
+
+    /** Lo escrito: el precio de cada artículo va sin IVA. */
+    fun subtotal(f: Formulario): Double =
         f.renglones.filter { !it.enBlanco }.sumOf { (numeroDe(it.cantidad) ?: 0.0) * (numeroDe(it.precio) ?: 0.0) }
 
     fun cuerpo(f: Formulario, hoy: String) = CrearOrdenCompraRequest(
         supplierName = f.proveedor.trim(),
         orderDate = hoy,
         expectedDate = f.llega.trim().ifEmpty { null },
+        notes = f.paraQue.trim().ifEmpty { null }?.let { "Para: $it" },
         items = f.renglones.filter { !it.enBlanco }.map {
-            PartidaOrdenRequest(it.articulo.trim(), numeroDe(it.cantidad) ?: 0.0, numeroDe(it.precio) ?: 0.0)
+            PartidaOrdenRequest(it.articulo.trim(), numeroDe(it.cantidad) ?: 0.0, numeroDe(it.precio) ?: 0.0, if (f.conIva) IVA else 0.0)
         },
     )
 

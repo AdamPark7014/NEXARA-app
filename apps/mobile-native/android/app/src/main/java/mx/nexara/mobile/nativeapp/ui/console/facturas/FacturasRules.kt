@@ -142,10 +142,21 @@ object FacturasRules {
         esIngreso(f) && !timbrada(f) && !cancelada(f) && (f.status == "DRAFT" || f.timbradoAtorado == true)
 
     /** «Falta: RFC del receptor y uso de CFDI.»; vacío si ya se puede timbrar. */
-    fun faltaParaTimbrar(f: FacturaDto): String? = f.faltaParaTimbrar.orEmpty()
-        .map { it.substringBefore(" (") }
-        .takeIf { it.isNotEmpty() && puedeTimbrar(f) }
-        ?.let { "Falta: " + (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + " y " + it.last()) + "." }
+    /** Un renglón por dueño del dato: lo del cliente, lo de la factura y lo de la empresa se corrigen en lugares distintos. */
+    fun faltaParaTimbrar(f: FacturaDto): String? {
+        val falta = f.faltaParaTimbrar.orEmpty().map { it.substringBefore(" (") }
+        if (falta.isEmpty() || !puedeTimbrar(f)) return null
+        fun renglon(de: String, datos: List<String>) =
+            datos.takeIf { it.isNotEmpty() }?.let { "$de: " + (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + " y " + it.last()) + "." }
+        return listOfNotNull(
+            renglon("Del cliente", falta.filter { it.endsWith(DEL_RECEPTOR) }.map { it.removeSuffix(DEL_RECEPTOR) }),
+            renglon("De la factura", falta.filter { !it.endsWith(DEL_RECEPTOR) && !it.endsWith(DEL_EMISOR) }),
+            renglon("De tu empresa", falta.filter { it.endsWith(DEL_EMISOR) }.map { it.removeSuffix(DEL_EMISOR) }),
+        ).joinToString("\n")
+    }
+
+    private const val DEL_RECEPTOR = " del receptor"
+    private const val DEL_EMISOR = " del emisor"
 
     fun puedeEditar(f: FacturaDto): Boolean = f.status == "DRAFT" && !timbrada(f) && !esNota(f)
 

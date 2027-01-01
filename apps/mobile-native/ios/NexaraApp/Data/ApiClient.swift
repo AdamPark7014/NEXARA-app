@@ -651,6 +651,22 @@ final class ApiClient {
         return Data("{}".utf8)
     }
 
+    /// Una lectura cuya conexión se cortó a medio camino se pide otra vez, una sola: un parpadeo de la red dejaba la pantalla en
+    /// «No se pudo cargar». Lo que escribe no se repite (pudo haber llegado). En Android lo hace OkHttp.
+    private func leerConReintento(_ req: URLRequest, metodo: String) async throws -> (Data, URLResponse) {
+        do {
+            return try await session.data(for: req)
+        } catch let error as URLError where metodo == "GET" && Self.seReintenta(error.code) && !Task.isCancelled {
+            try await Task.sleep(nanoseconds: 400_000_000)
+            return try await session.data(for: req)
+        }
+    }
+
+    /// La conexión se cayó en el camino; sin señal o sin tiempo, repetir solo alargaría la espera.
+    nonisolated static func seReintenta(_ codigo: URLError.Code) -> Bool {
+        codigo == .networkConnectionLost || codigo == .cannotConnectToHost
+    }
+
     private func performOnce(_ req: URLRequest) async throws -> Data {
         var req = req
         // Un dictado largo tarda más de 30 s en transcribirse e interpretarse (Android usa 60 s).
@@ -682,7 +698,7 @@ final class ApiClient {
 
         let pedidaEn = ProcessInfo.processInfo.systemUptime
         do {
-            let (data, response) = try await session.data(for: req)
+            let (data, response) = try await leerConReintento(req, metodo: method)
             guard let http = response as? HTTPURLResponse else {
                 throw ApiError.http(-1, "Respuesta inválida")
             }

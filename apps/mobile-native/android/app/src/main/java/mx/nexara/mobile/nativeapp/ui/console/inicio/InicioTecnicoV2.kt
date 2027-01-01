@@ -571,6 +571,8 @@ private fun DibujoDeAcceso(acceso: InicioV2Rules.Acceso, lado: androidx.compose.
         val clave = when (acceso) {
             InicioV2Rules.Acceso.DEPOSITAR_VIATICOS -> "aprobaciones"
             InicioV2Rules.Acceso.VER_VEHICULOS -> "operativo"
+            InicioV2Rules.Acceso.VER_INCIDENCIAS -> "incidencias"
+            InicioV2Rules.Acceso.VER_ASISTENCIA -> "asistencia"
             else -> acceso.modulo.name
         }
         mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(clave, lado = lado)

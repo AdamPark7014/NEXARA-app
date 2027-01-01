@@ -21,7 +21,7 @@ struct SupervisionView: View {
         .nxScreenBackground()
         .nxEncabezadoFijo {
             if veCierre {
-                NxSegmented(options: ["Plan de mañana", "Cierre del día"], selection: $pestana)
+                NxSegmented(options: ["Plan del día", "Cierre del día"], selection: $pestana)
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 4)
                     .padding(.bottom, NxSpacing.xs)

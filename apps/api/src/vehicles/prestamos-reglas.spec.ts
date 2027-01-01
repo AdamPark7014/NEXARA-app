@@ -1,5 +1,5 @@
 import { buildApprovalChain } from '../common/rbac/hierarchical-approval';
-import { apartadoPorOtro, errorDeExtension, estaEnTaller, firmaDe, lecturaDeSolicitud, seEnciman } from './prestamos-reglas';
+import { apartadoPorOtro, errorDeExtension, estaEnTaller, firmaDe, inicioAlAprobar, lecturaDeSolicitud, seEnciman } from './prestamos-reglas';
 
 const h = (hora: number) => new Date(Date.UTC(2026, 11, 24, hora));
 
@@ -88,4 +88,15 @@ describe('extender', () => {
 it('reconoce una unidad en el taller por su estatus', () => {
   expect(['En taller', 'Mantenimiento', 'En revisión', 'En reparación'].every(estaEnTaller)).toBe(true);
   expect(['Disponible', 'Asignado', null].some(estaEnTaller)).toBe(false);
+});
+
+describe('inicioAlAprobar', () => {
+  const [a, b, c] = ['2026-12-27T15:00:00Z', '2026-12-27T16:00:00Z', '2026-12-28T00:30:00Z'].map((x) => new Date(x));
+  it('a su hora si falta; desde ahora si ya pasó; igual si ya pasó hasta el regreso', () => {
+    expect(inicioAlAprobar(b, c, a)).toBe(b);
+    expect(inicioAlAprobar(a, c, b)).toBe(b);
+    expect(inicioAlAprobar(a, null, b)).toBe(b);
+    expect(inicioAlAprobar(a, b, c)).toBe(a);
+    expect(inicioAlAprobar(null, c, b)).toBeNull();
+  });
 });

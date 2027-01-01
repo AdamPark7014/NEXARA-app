@@ -95,10 +95,10 @@ class FacturasRulesTest {
     @Test
     fun `dice que falta para timbrar`() {
         assertNull(FacturasRules.faltaParaTimbrar(borrador))
-        assertEquals("Falta: RFC del receptor.", FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
+        assertEquals("Del cliente: RFC.", FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
         assertEquals(
-            "Falta: RFC del receptor, CP fiscal del receptor y uso de CFDI.",
-            FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI"))),
+            "Del cliente: RFC y CP fiscal.\nDe la factura: uso de CFDI.\nDe tu empresa: RFC.",
+            FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI", "RFC del emisor"))),
         )
         assertNull(FacturasRules.faltaParaTimbrar(timbrada.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
     }

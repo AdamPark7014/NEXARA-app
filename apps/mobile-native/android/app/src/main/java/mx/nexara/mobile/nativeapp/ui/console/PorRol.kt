@@ -112,6 +112,7 @@ object PorRol {
         rol(user) in setOf(RoleKeys.LIDER_DISENO, RoleKeys.DISENADOR) -> InicioV2Rules.Puesto.DISENO
         // Iván: técnico instalador que además lleva el almacén.
         rol(user) == RoleKeys.ING_CAMPO && tiene(user, STOCK_MANAGE) -> InicioV2Rules.Puesto.ALMACEN
+        rol(user) == RoleKeys.RH -> InicioV2Rules.Puesto.RH
         else -> InicioV2Rules.Puesto.POR_MODULOS
     }
 

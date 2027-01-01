@@ -298,11 +298,20 @@ export function resumenRh(tipo: string, payload: any): string {
 /** Lo que hay que ver antes de decidir unos días: las apps y la web lo pintan aparte, en ámbar. */
 export const SIN_TURNO_EN_FIN_DE_SEMANA = 'Cae en fin de semana y no tiene turno puesto';
 
+const SALIDA_YA_PASO = 'La hora de salida que pide ya pasó';
+
 /** La hora de salida que pide ya pasó: aprobarlo así deja un préstamo que nadie puede recoger a tiempo. */
 export function salidaVencida(sale: unknown, regresa: unknown, ahora: Date): string | null {
   const ya = (x: unknown) => x != null && new Date(x as string | Date).getTime() < ahora.getTime();
   if (ya(regresa)) return 'Las fechas que pide ya pasaron';
-  return ya(sale) ? 'La hora de salida que pide ya pasó' : null;
+  return ya(sale) ? SALIDA_YA_PASO : null;
+}
+
+/** Lo que pasa al aprobar un préstamo con la hora vencida (`inicioAlAprobar`): las apps lo preguntan antes. */
+export function alAprobarVencida(regresa: unknown, vencida: string): string {
+  if (vencida !== SALIDA_YA_PASO) return 'Las fechas que pide ya pasaron. Si todavía la necesita, recházala y que la pida con fechas nuevas.';
+  const hasta = regresa == null ? '' : ` y termina como lo pidió: ${enMexico(regresa, DIA)} ${enMexico(regresa, HORA)}`;
+  return `La hora de salida que pide ya pasó. Al aprobar, el préstamo empieza desde ese momento${hasta}.`;
 }
 
 /**

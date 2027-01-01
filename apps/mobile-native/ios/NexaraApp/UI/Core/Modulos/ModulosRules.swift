@@ -166,6 +166,7 @@ enum ModulosRules {
         case .soporte: return [.servicios, .herramientas]
         case .diseno: return [.proyectos, .cotizaciones, .herramientas]
         case .almacen: return [.almacen, .herramientas]
+        case .rh: return [.usuarios, .pagosEmpleados]
         case .porModulos: return []
         }
     }
@@ -246,8 +247,11 @@ enum ModulosRules {
     static func coincide(_ modulo: Modulo, consulta: String, resumen: String) -> Bool {
         let q = normalizar(consulta)
         if q.isEmpty { return true }
-        let campos = [modulo.etiqueta, modulo.familia.titulo, resumen]
-        return campos.contains { normalizar($0).contains(q) }
+        if normalizar(modulo.etiqueta).contains(q) { return true }
+        // En la descripción, solo una palabra que empiece así: «de» o «los» sacaban casi todos los módulos.
+        guard q.count >= 4 else { return false }
+        let campos = [modulo.familia.titulo, resumen]
+        return campos.contains { (" " + normalizar($0)).contains(" " + q) }
     }
 
     /// Primero el que empieza así, luego el que lo lleva en el nombre y al final el que solo lo menciona.
@@ -441,7 +445,7 @@ enum ModulosRules {
         case .ventas:
             return "Tus prospectos y tu embudo"
         case .supervision:
-            return "Plan de mañana y cierre del día"
+            return "Plan del día y cierre"
         case .kpisEquipo:
             return "Cumplimiento y horas del equipo"
         case .almacen:
@@ -573,6 +577,7 @@ enum ModulosRules {
         case .soporte: modulos = [.servicios]
         case .diseno: modulos = [.proyectos]
         case .almacen: modulos = [.almacen, .herramientas]
+        case .rh: modulos = [.usuarios, .pagosEmpleados]
         case .porModulos, .obra: modulos = []
         }
         return modulos.map(\.rawValue)

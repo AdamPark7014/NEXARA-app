@@ -405,6 +405,25 @@ export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tar
   return lista;
 }
 
+/** A quien opera el almacén: lo ya aprobado que nadie ha entregado. Su Inicio decía «Sin actividades» con gente esperando. */
+export function sugerenciasDeAlmacen(d: { herramientas: Array<{ nombre: string | null; persona: string | null }>; material: Array<{ persona: string | null }> }): Sugerencia[] {
+  const quienes = (filas: Array<{ persona: string | null }>) => {
+    const nombres = [...new Set(filas.map((f) => f.persona?.trim()).filter(Boolean))] as string[];
+    return nombres.length > 2 ? `${nombres.slice(0, 2).join(', ')} y ${nombres.length - 2} más` : nombres.join(' y ');
+  };
+  const lista: Sugerencia[] = [];
+  const agrega = (clave: string, titulo: string, detalle: string, href: string) =>
+    lista.push({ clave, tipo: 'puesto', titulo, detalle: detalle || null, accion: 'abrir', href, aviso: { title: titulo, message: detalle || 'Ya está aprobado: falta entregarlo.' } });
+  const h = d.herramientas;
+  if (h.length) {
+    agrega('puesto:herramienta', h.length === 1 ? '1 herramienta por entregar' : `${h.length} herramientas por entregar`,
+      [h.length === 1 ? h[0]!.nombre?.trim() : null, quienes(h)].filter(Boolean).join(' · '), '/erp/almacen/herramientas');
+  }
+  const m = d.material;
+  if (m.length) agrega('puesto:material', m.length === 1 ? '1 pedido de material por entregar' : `${m.length} pedidos de material por entregar`, [quienes(m), 'ya está apartado'].filter(Boolean).join(' · '), '/erp/almacen');
+  return lista;
+}
+
 /** A la contadora: las facturas hechas que nadie ha timbrado. `faltantes`: cuántos datos le faltan a cada una para poder timbrarse. */
 export function sugerenciaDeTimbrar(faltantes: number[]): Sugerencia | null {
   const cuantas = faltantes.length;

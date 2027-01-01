@@ -94,7 +94,10 @@ object SupervisionRules {
         val tarde = yaVencio(dia, horaPlan, ahora)
         return when {
             tarde && hora != null -> "Era para antes de las ${enHoras(horaPlan)}. Agrega lo que se va a hacer y mándalo ya."
-            hora != null -> "Agrega lo que se va a hacer ese día y mándalo antes de las ${enHoras(horaPlan)}."
+            // Del lunes se avisa el viernes: se dice qué día vence, no solo la hora.
+            hora != null && dia == siguienteHabil(ahora.toLocalDate()) ->
+                "Agrega lo que se va a hacer ese día y mándalo hoy antes de las ${enHoras(horaPlan)}."
+            hora != null -> "Agrega lo que se va a hacer ese día y mándalo un día hábil antes, a más tardar a las ${enHoras(horaPlan)}."
             else -> "Agrega lo que se va a hacer ese día y mándalo."
         }
     }

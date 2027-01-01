@@ -142,6 +142,10 @@ final class InicioTecnicoV2Tests: XCTestCase {
             Reglas.accesosEfectivos(guardados: nil, extras: [.herramientas, .pagosEmpleados, .usuarios]),
             [.revisarNomina, .verPersonal, .pedirHerramienta]
         )
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: [.herramientas, .pagosEmpleados, .usuarios], puesto: .rh),
+            [.verAsistencia, .verIncidencias, .revisarNomina, .verPersonal]
+        )
     }
 
     func testLoGuardadoRespetaElOrdenYSeCaeLoQueElRolYaNoAbre() {

@@ -26,14 +26,20 @@ final class OrdenCompraTests: XCTestCase {
         var f = R.Formulario(proveedor: " Syscom ", renglones: [.init(clave: 1, articulo: " Cable ", cantidad: "2.5", precio: "1,000")])
         f.agregarRenglon()
         XCTAssertNil(R.falta(f))
-        XCTAssertEqual(R.total(f), 2500)
+        XCTAssertEqual(R.subtotal(f), 2500)
+        XCTAssertEqual(R.total(f), 2900)
         XCTAssertEqual(
             R.cuerpo(f, hoy: "2026-12-24"),
             CrearOrdenCompraCuerpo(
-                supplierName: "Syscom", orderDate: "2026-12-24", expectedDate: nil,
-                items: [.init(description: "Cable", quantity: 2.5, unitPrice: 1000)]
+                supplierName: "Syscom", orderDate: "2026-12-24", expectedDate: nil, notes: nil,
+                items: [.init(description: "Cable", quantity: 2.5, unitPrice: 1000, taxRate: 16)]
             )
         )
+        f.conIva = false
+        f.paraQue = " Bodega Norte "
+        XCTAssertEqual(R.total(f), 2500)
+        XCTAssertEqual(R.cuerpo(f, hoy: "2026-12-24").notes, "Para: Bodega Norte")
+        XCTAssertEqual(R.cuerpo(f, hoy: "2026-12-24").items.first?.taxRate, 0)
     }
 
     func testSugiereProveedoresYAvisaCuandoEsNuevo() {

@@ -265,8 +265,21 @@ private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: 
 }
 
 private fun LazyListScope.conceptosDeFactura(f: FacturaDto) {
-    val conceptos = f.items.orEmpty()
-    if (conceptos.isEmpty()) return
+    val conceptos = f.items ?: return
+    // Un total sin renglones parecía un error de la pantalla: se dice que así se capturó.
+    if (conceptos.isEmpty()) {
+        item(key = "conceptos") {
+            NxGrupo(titulo = "Conceptos") {
+                NxFila(
+                    principal = "Importe capturado, sin conceptos",
+                    secundario = if (FacturasRules.puedeEditar(f) && FacturasRules.puedeTimbrar(f)) "Agrégalos en «Completar datos» para poder timbrarla." else null,
+                    negrita = false,
+                    separador = false,
+                )
+            }
+        }
+        return
+    }
     item(key = "conceptos") {
         NxGrupo(titulo = "Conceptos") {
             conceptos.forEachIndexed { i, c ->

@@ -19,6 +19,12 @@ export function seEnciman(a: Rango, b: Rango): boolean {
   return ms(a.desde, -Infinity) < ms(b.hasta, Infinity) && ms(b.desde, -Infinity) < ms(a.hasta, Infinity);
 }
 
+/** Desde cuándo corre un préstamo al aprobarlo: a la hora que lo pidió o, si esa hora ya pasó y el regreso no, desde `ahora`. */
+export function inicioAlAprobar(sale: Date | null, regresa: Date | null, ahora: Date): Date | null {
+  if (!sale || sale.getTime() >= ahora.getTime()) return sale;
+  return regresa && regresa.getTime() <= ahora.getTime() ? sale : ahora;
+}
+
 /** Con un préstamo aprobado que sale en menos de esto, la unidad ya no se toma sin pedirla. */
 export const HORAS_APARTADO = 12;
 

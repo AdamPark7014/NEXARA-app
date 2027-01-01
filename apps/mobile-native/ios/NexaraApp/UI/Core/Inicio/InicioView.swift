@@ -420,6 +420,12 @@ struct InicioView: View {
 
     /// Un acceso rápido abre su módulo: por la cubierta del shell si la dio, o en la pila de Inicio.
     private func abrirAcceso(_ acceso: InicioTecnicoV2Rules.Acceso) {
+        // Asistencia es una pestaña de la barra, no un módulo que se abre encima.
+        if acceso == .verAsistencia { onOpenAsistencia(); return }
+        if acceso == .verIncidencias, let liga = DeepLinkParser.parseWebPath("/erp/hr/incidencias") {
+            DeepLinkCoordinator.shared.ingest(destination: liga)
+            return
+        }
         HerramientasReglas.materialAlAbrir = acceso == .pedirMaterial
         HerramientasReglas.pedirAlAbrir = acceso == .pedirHerramienta
         NuevaCotizacionRules.nuevaAlAbrir = acceso == .cotizar

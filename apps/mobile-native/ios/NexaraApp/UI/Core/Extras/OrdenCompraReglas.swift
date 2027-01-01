@@ -16,8 +16,10 @@ enum OrdenCompraReglas {
         var renglones = [Renglon(clave: 1)]
         /// `AAAA-MM-DD`, o vacío.
         var llega = ""
+        var paraQue = ""
+        var conIva = true
 
-        var sucio: Bool { !limpio(proveedor).isEmpty || !llega.isEmpty || renglones.contains { !$0.enBlanco } }
+        var sucio: Bool { !limpio(proveedor).isEmpty || !llega.isEmpty || !limpio(paraQue).isEmpty || renglones.contains { !$0.enBlanco } }
 
         mutating func agregarRenglon() {
             renglones.append(Renglon(clave: (renglones.map(\.clave).max() ?? 0) + 1))
@@ -31,6 +33,7 @@ enum OrdenCompraReglas {
     enum Tono { case espera, curso, bien, neutro }
 
     static let maxRenglones = 50
+    static let porcentajeIva: Double = 16
     private static let maxSugerencias = 4
 
     static func limpio(_ texto: String) -> String { texto.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -66,20 +69,31 @@ enum OrdenCompraReglas {
         return nil
     }
 
-    static func total(_ f: Formulario) -> Double {
+    static func iva(_ f: Formulario) -> Double {
+        f.conIva ? (subtotal(f) * porcentajeIva).rounded() / 100 : 0
+    }
+
+    static func total(_ f: Formulario) -> Double { subtotal(f) + iva(f) }
+
+    /// Lo escrito: el precio de cada artículo va sin IVA.
+    static func subtotal(_ f: Formulario) -> Double {
         f.renglones.filter { !$0.enBlanco }.reduce(0) { $0 + (numeroDe($1.cantidad) ?? 0) * (numeroDe($1.precio) ?? 0) }
     }
 
     static func cuerpo(_ f: Formulario, hoy: String) -> CrearOrdenCompraCuerpo {
-        CrearOrdenCompraCuerpo(
+        let paraQue = limpio(f.paraQue)
+        let tasa: Double = f.conIva ? porcentajeIva : 0
+        return CrearOrdenCompraCuerpo(
             supplierName: limpio(f.proveedor),
             orderDate: hoy,
             expectedDate: f.llega.isEmpty ? nil : f.llega,
+            notes: paraQue.isEmpty ? nil : "Para: \(paraQue)",
             items: f.renglones.filter { !$0.enBlanco }.map {
                 CrearOrdenCompraCuerpo.Partida(
                     description: limpio($0.articulo),
                     quantity: numeroDe($0.cantidad) ?? 0,
-                    unitPrice: numeroDe($0.precio) ?? 0
+                    unitPrice: numeroDe($0.precio) ?? 0,
+                    taxRate: tasa
                 )
             }
         )

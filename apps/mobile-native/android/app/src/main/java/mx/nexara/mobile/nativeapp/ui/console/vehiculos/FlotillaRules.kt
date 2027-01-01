@@ -53,6 +53,17 @@ object FlotillaRules {
         else -> null
     }
 
+    /**
+     * El botón que aprueba una solicitud. Con la hora de salida vencida el servidor empieza el préstamo al aprobarlo, y se dice;
+     * `null` si ya pasó hasta el regreso: no hay nada que prestar, solo queda rechazarla.
+     */
+    fun textoAprobar(inicio: String?, fin: String?, ahora: Instant, faltaLaFinal: Boolean): String? = when {
+        PrestamosRules.instante(fin)?.let { it < ahora } == true -> null
+        faltaLaFinal -> "Dar firma final"
+        fechasVencidas(inicio, fin, ahora) != null -> "Aprobar desde ahora"
+        else -> "Aprobar"
+    }
+
     fun quienPide(s: SolicitudVehiculoDto): String =
         s.solicitante?.nombre?.trim()?.ifEmpty { null } ?: "Sin persona registrada"
 

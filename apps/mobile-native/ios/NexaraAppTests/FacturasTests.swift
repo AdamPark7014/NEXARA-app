@@ -104,10 +104,10 @@ final class FacturasTests: XCTestCase {
 
     func testDiceQueFaltaParaTimbrar() {
         XCTAssertNil(R.faltaParaTimbrar(borrador))
-        XCTAssertEqual(R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor"] }), "Falta: RFC del receptor.")
+        XCTAssertEqual(R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor"] }), "Del cliente: RFC.")
         XCTAssertEqual(
-            R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI"] }),
-            "Falta: RFC del receptor, CP fiscal del receptor y uso de CFDI."
+            R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI", "RFC del emisor"] }),
+            "Del cliente: RFC y CP fiscal.\nDe la factura: uso de CFDI.\nDe tu empresa: RFC."
         )
         XCTAssertNil(R.faltaParaTimbrar(con(timbrada) { $0.faltaParaTimbrar = ["RFC del receptor"] }))
     }

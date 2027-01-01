@@ -131,6 +131,10 @@ class InicioV2RulesTest {
             listOf(InicioV2Rules.Acceso.REVISAR_NOMINA, InicioV2Rules.Acceso.VER_PERSONAL, InicioV2Rules.Acceso.PEDIR_HERRAMIENTA),
             InicioV2Rules.accesosEfectivos(null, listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.USUARIOS)),
         )
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.VER_ASISTENCIA, InicioV2Rules.Acceso.VER_INCIDENCIAS, InicioV2Rules.Acceso.REVISAR_NOMINA, InicioV2Rules.Acceso.VER_PERSONAL),
+            InicioV2Rules.accesosEfectivos(null, listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.USUARIOS), puesto = InicioV2Rules.Puesto.RH),
+        )
     }
 
     @Test

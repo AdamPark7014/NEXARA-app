@@ -108,7 +108,7 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
         Column(Modifier.fillMaxSize()) {
             if (datos != null && SupervisionRules.veCierre(datos)) {
                 NxTabs(
-                    options = listOf("Plan de mañana", "Cierre del día"),
+                    options = listOf("Plan del día", "Cierre del día"),
                     selectedIndex = if (verCierre) 1 else 0,
                     onSelect = { enCierre = it == 1 },
                 )

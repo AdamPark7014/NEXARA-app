@@ -532,7 +532,9 @@ private fun FilaSolicitud(
             TextButton(onClick = onRechazar, enabled = !decidiendo) {
                 Text("Rechazar", color = if (decidiendo) NxColors.Muted else NxColors.DangerText)
             }
-            NxBotonDeFila(if (decidiendo) "Enviando…" else if (faltaLaFinal) "Dar firma final" else "Aprobar", onClick = onAprobar, habilitado = !decidiendo)
+            FlotillaRules.textoAprobar(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora(), faltaLaFinal)?.let {
+                NxBotonDeFila(if (decidiendo) "Enviando…" else it, onClick = onAprobar, habilitado = !decidiendo)
+            }
         }
         if (separador) HorizontalDivider(modifier = Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
     }

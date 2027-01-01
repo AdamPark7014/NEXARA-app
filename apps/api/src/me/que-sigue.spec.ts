@@ -13,6 +13,7 @@ import {
   sugerenciaDeCobrar,
   sugerenciaDeTickets,
   sugerenciaDeTimbrar,
+  sugerenciasDeAlmacen,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
   type DatosQueSigue,
@@ -230,6 +231,15 @@ describe('lo que espera a cada puesto', () => {
     expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 1, tarde: 0, sinComprobar: [] })).toMatchObject([{ titulo: '1 vehículo anda fuera', detalle: null }]);
     expect(sugerenciasDeCoordinacion({ salen: 1, fuera: 0, tarde: 0, cual: 'Tornado · Pablo Nieto', sinComprobar: [] })).toMatchObject([{ titulo: '1 vehículo por entregar hoy', detalle: 'Tornado · Pablo Nieto' }]);
     expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: [{ persona: 'Ana Solís', falta: 260 }] })).toMatchObject([{ titulo: 'Ana Solís debe tickets', detalle: 'Ya se depositó · faltan $260' }]);
+  });
+
+  it('al almacén, lo aprobado que falta entregar', () => {
+    expect(sugerenciasDeAlmacen({ herramientas: [], material: [] })).toEqual([]);
+    expect(sugerenciasDeAlmacen({ herramientas: [{ nombre: 'Ponchadora', persona: 'Marco Ruiz' }], material: [{ persona: 'Ana' }, { persona: 'Ana' }] })).toMatchObject([
+      { tipo: 'puesto', titulo: '1 herramienta por entregar', detalle: 'Ponchadora · Marco Ruiz', href: '/erp/almacen/herramientas' },
+      { titulo: '2 pedidos de material por entregar', detalle: 'Ana · ya está apartado', href: '/erp/almacen' },
+    ]);
+    expect(sugerenciasDeAlmacen({ herramientas: [{ nombre: 'A', persona: 'Uno' }, { nombre: 'B', persona: 'Dos' }, { nombre: 'C', persona: 'Tres' }], material: [] })).toMatchObject([{ titulo: '3 herramientas por entregar', detalle: 'Uno, Dos y 1 más' }]);
   });
 
   it('a la contadora, lo vencido sin cobrar, sin sumar monedas distintas', () => {

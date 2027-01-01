@@ -426,8 +426,12 @@ private struct FilaSolicitudVehiculo: View {
                 .buttonStyle(.plain)
                 .disabled(decidiendo)
                 .accessibilityIdentifier("flotilla-rechazar-\(solicitud.id)")
-                NxBotonDeFila(titulo: decidiendo ? "Enviando…" : faltaLaFinal ? "Dar firma final" : "Aprobar", habilitado: !decidiendo, accion: onAprobar)
-                    .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
+                if let texto = FlotillaRules.textoAprobar(
+                    inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada, ahora: NxClock.now, faltaLaFinal: faltaLaFinal
+                ) {
+                    NxBotonDeFila(titulo: decidiendo ? "Enviando…" : texto, habilitado: !decidiendo, accion: onAprobar)
+                        .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
+                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, 6)

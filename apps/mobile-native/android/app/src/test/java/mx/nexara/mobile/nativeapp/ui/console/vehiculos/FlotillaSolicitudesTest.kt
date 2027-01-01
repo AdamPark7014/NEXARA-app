@@ -92,4 +92,14 @@ class FlotillaSolicitudesTest {
         assertEquals("Ana", FlotillaRules.quienPide(s))
         assertEquals("Instalar cámaras", s.actividad?.titulo)
     }
+
+    @Test
+    fun `con la hora de salida vencida se aprueba desde ahora`() {
+        fun boton(ahora: String, final: Boolean = false) =
+            FlotillaRules.textoAprobar("2026-12-27T15:00:00Z", "2026-12-28T00:30:00Z", java.time.Instant.parse(ahora), final)
+        assertEquals("Aprobar", boton("2026-12-27T14:00:00Z"))
+        assertEquals("Aprobar desde ahora", boton("2026-12-27T16:00:00Z"))
+        assertEquals("Dar firma final", boton("2026-12-27T16:00:00Z", final = true))
+        assertEquals(null, boton("2026-12-28T01:00:00Z"))
+    }
 }

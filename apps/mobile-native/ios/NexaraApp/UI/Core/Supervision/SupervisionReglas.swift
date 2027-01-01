@@ -100,7 +100,11 @@ enum SupervisionReglas {
         if yaVencio(dia, horaPlan: horaPlan, hoy: hoy, ahora: ahora) {
             return "Era para antes de las \(enHoras(horaPlan)). Agrega lo que se va a hacer y mándalo ya."
         }
-        return "Agrega lo que se va a hacer ese día y mándalo antes de las \(enHoras(horaPlan))."
+        // Del lunes se avisa el viernes: se dice qué día vence, no solo la hora.
+        if dia == siguienteHabil(hoy) {
+            return "Agrega lo que se va a hacer ese día y mándalo hoy antes de las \(enHoras(horaPlan))."
+        }
+        return "Agrega lo que se va a hacer ese día y mándalo un día hábil antes, a más tardar a las \(enHoras(horaPlan))."
     }
 
     /// El plan de `dia` se manda el día hábil anterior antes de `horaPlan`: ¿ya pasó esa hora?

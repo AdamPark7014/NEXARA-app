@@ -49,7 +49,7 @@ object MoreHubRules {
         CoreExtraModule.PROYECTOS -> "Fechas, equipo y presupuesto"
         CoreExtraModule.KPIS_EQUIPO -> "Cumplimiento y horas del equipo"
         CoreExtraModule.APROBACIONES -> "Lo que espera tu aprobación"
-        CoreExtraModule.SUPERVISION -> "Plan de mañana y cierre del día"
+        CoreExtraModule.SUPERVISION -> "Plan del día y cierre"
         CoreExtraModule.REUNIONES -> "Agenda, minutas y llamadas"
         CoreExtraModule.ALMACEN -> when {
             rol.direccion -> "Existencias y movimientos"

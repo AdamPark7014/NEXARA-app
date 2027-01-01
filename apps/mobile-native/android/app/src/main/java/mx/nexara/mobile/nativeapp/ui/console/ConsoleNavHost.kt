@@ -930,7 +930,13 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_HERRAMIENTA
                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.GasolinaRules.cargarAlAbrir = acceso == InicioV2Rules.Acceso.CARGAR_GASOLINA
                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.PrestamosRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.SACAR_VEHICULO
+                    // Es una pestaña de la barra, no un módulo que se abre encima.
+                    if (acceso == InicioV2Rules.Acceso.VER_ASISTENCIA && tieneAsistencia) {
+                        selectTab(ConsoleRoutes.Attendance)
+                        return@InicioScreen
+                    }
                     val ruta = when (acceso) {
+                        InicioV2Rules.Acceso.VER_INCIDENCIAS -> ConsoleRoutes.incidencias("todas")
                         InicioV2Rules.Acceso.REGISTRAR_VIATICO -> ConsoleRoutes.NuevoViatico
                         InicioV2Rules.Acceso.COTIZAR -> ConsoleRoutes.NuevaCotizacion
                         InicioV2Rules.Acceso.FACTURAR -> ConsoleRoutes.NuevaFactura

@@ -1,5 +1,5 @@
 import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, salidaVencida, deMateriales, resumenRh, paraQueTrabajo } from './decisiones-extra';
+import { alAprobarVencida, anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, salidaVencida, deMateriales, resumenRh, paraQueTrabajo } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -109,6 +109,8 @@ describe('«Lo que me toca decidir»', () => {
     expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-27T14:00:00Z'))).toBeNull();
     expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-29T14:00:00Z'))).toBe('Las fechas que pide ya pasaron');
     expect(salidaVencida(null, null, new Date())).toBeNull();
+    expect(tarde.grupos[0]!.elementos[0]!.confirmar).toBe('La hora de salida que pide ya pasó. Al aprobar, el préstamo empieza desde ese momento y termina como lo pidió: 27 dic 18:30.');
+    expect(alAprobarVencida(null, 'Las fechas que pide ya pasaron')).toContain('recházala');
   });
 
   it('material: dice si el almacén alcanza, contando solo lo libre', () => {

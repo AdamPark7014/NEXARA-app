@@ -61,7 +61,7 @@ enum FestivoRules {
     }
 
     static func textoLabora(_ f: Festivo) -> String? {
-        f.como?.pagoDoble == true ? "Se paga doble, como festivo trabajado." : nil
+        f.como?.pagoDoble == true ? "Se paga como festivo trabajado." : nil
     }
 
     /// Entrada, salida y jornada; vacío si le toca la jornada completa (no hay horario propio).

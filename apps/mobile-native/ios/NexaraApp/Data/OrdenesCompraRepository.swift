@@ -37,12 +37,17 @@ struct CrearOrdenCompraCuerpo: Encodable, Equatable {
     struct Partida: Encodable, Equatable {
         let description: String
         let quantity: Double
+        /// Sin IVA.
         let unitPrice: Double
+        /// El porcentaje: 16 o 0.
+        let taxRate: Double
     }
 
     let supplierName: String
     let orderDate: String
     let expectedDate: String?
+    /// Para qué se compra: sale en el PDF de la orden.
+    let notes: String?
     let items: [Partida]
 }
 

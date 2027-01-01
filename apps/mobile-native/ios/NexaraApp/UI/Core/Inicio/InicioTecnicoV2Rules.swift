@@ -32,6 +32,9 @@ enum InicioTecnicoV2Rules {
         case verTickets = "ver-tickets"
         case verProyectos = "ver-proyectos"
         case verAlmacen = "ver-almacen"
+        case verDocumentos = "ver-documentos"
+        case verIncidencias = "ver-incidencias"
+        case verAsistencia = "ver-asistencia"
 
         var id: String { rawValue }
 
@@ -55,6 +58,9 @@ enum InicioTecnicoV2Rules {
             case .verTickets: return "Ver tickets"
             case .verProyectos: return "Ver proyectos"
             case .verAlmacen: return "Ver almacén"
+            case .verDocumentos: return "Ver documentos"
+            case .verIncidencias: return "Ver incidencias"
+            case .verAsistencia: return "Ver asistencia"
             }
         }
 
@@ -76,6 +82,8 @@ enum InicioTecnicoV2Rules {
             case .verTickets: return .servicios
             case .verProyectos: return .proyectos
             case .verAlmacen: return .almacen
+            case .verDocumentos: return .documentos
+            case .verIncidencias, .verAsistencia: return .usuarios
             }
         }
 
@@ -97,6 +105,9 @@ enum InicioTecnicoV2Rules {
             case .verTickets: return "lifepreserver"
             case .verProyectos: return "folder"
             case .verAlmacen: return "shippingbox"
+            case .verDocumentos: return "folder.badge.person.crop"
+            case .verIncidencias: return "exclamationmark.shield"
+            case .verAsistencia: return "clock"
             }
         }
 
@@ -108,6 +119,8 @@ enum InicioTecnicoV2Rules {
             case .verTickets: return [.soporte]
             case .verProyectos: return [.diseno]
             case .verAlmacen: return [.almacen]
+            case .verDocumentos: return [.diseno]
+            case .verIncidencias, .verAsistencia: return [.rh]
             default: return nil
             }
         }
@@ -123,7 +136,7 @@ enum InicioTecnicoV2Rules {
     ]
 
     /// Según a qué viene cada quien: con los módulos solos, la contadora y ventas traían los mismos cuatro.
-    enum Puesto { case porModulos, gestora, contadora, obra, soporte, diseno, almacen }
+    enum Puesto { case porModulos, gestora, contadora, obra, soporte, diseno, almacen, rh }
 
     /// La contadora factura, deposita y registra; cotizar es de ventas.
     private static let ordenContadora: [Acceso] = [
@@ -147,6 +160,7 @@ enum InicioTecnicoV2Rules {
         if rol == RolePanelMatrix.arquitecto { return .obra }
         if rol == RolePanelMatrix.ingSoporte || rol == "enc_soporte" { return .soporte }
         if rol == RolePanelMatrix.liderDiseno || rol == "disenador" { return .diseno }
+        if rol == RolePanelMatrix.rh { return .rh }
         // Iván: técnico instalador que además lleva el almacén.
         return rol == RolePanelMatrix.ingCampo && user.permissions.contains("stock.manage") ? .almacen : .porModulos
     }
@@ -156,11 +170,14 @@ enum InicioTecnicoV2Rules {
         .verTickets, .pedirHerramienta, .sacarVehiculo, .registrarViatico, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
     ]
     private static let ordenDiseno: [Acceso] = [
-        .verProyectos, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
+        .verProyectos, .verDocumentos, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
     ]
     private static let ordenAlmacen: [Acceso] = [
         .verAlmacen, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
     ]
+
+    /// Recursos Humanos: lo que revisa cada mañana, y luego la nómina y su gente.
+    private static let ordenRh: [Acceso] = [.verAsistencia, .verIncidencias, .revisarNomina, .verPersonal] + ordenOficina.filter { $0 != .revisarNomina && $0 != .verPersonal }
 
     /// Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí.
     private static let ordenGestora: [Acceso] = [.depositarViaticos, .verVehiculos, .pedirMaterial] + ordenOficina.filter { $0 != .pedirMaterial }
@@ -184,6 +201,7 @@ enum InicioTecnicoV2Rules {
         case .soporte: orden = ordenSoporte
         case .diseno: orden = ordenDiseno
         case .almacen: orden = ordenAlmacen
+        case .rh: orden = ordenRh
         case .porModulos: orden = oficina ? ordenOficina : Acceso.allCases
         }
         return orden.filter { acceso in

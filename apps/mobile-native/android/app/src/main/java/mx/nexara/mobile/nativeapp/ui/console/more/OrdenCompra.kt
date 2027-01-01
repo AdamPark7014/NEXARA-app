@@ -287,6 +287,16 @@ internal fun PreguntaSalir(onSalir: () -> Unit, onSeguir: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun RenglonDeTotal(que: String, monto: Double, fuerte: Boolean = false) {
+    val estilo = if (fuerte) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+    val color = if (fuerte) NxColors.Slate else NxColors.Muted
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(que, style = estilo, color = color)
+        Text(NxFormat.money(monto), style = estilo, color = color)
+    }
+}
+
+@Composable
 private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
     var f by remember { mutableStateOf(OrdenCompraRules.Formulario()) }
     var preguntaSalir by remember { mutableStateOf(false) }
@@ -345,7 +355,7 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
                         NxFormTextField(
                             value = r.precio,
                             onValueChange = { poner(f.cambiar(r.copy(precio = it.take(14)))) },
-                            label = "Precio por unidad",
+                            label = "Precio sin IVA, c/u",
                             modifier = Modifier.weight(1f),
                             keyboardType = KeyboardType.Decimal,
                         )
@@ -365,11 +375,19 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
                 value = f.llega,
                 onValueChange = { poner(f.copy(llega = it)) },
             )
-            Text(
-                "Total ${NxFormat.money(OrdenCompraRules.total(f))}",
-                style = MaterialTheme.typography.titleMedium,
-                color = NxColors.Slate,
-            )
+            NxFormTextField(value = f.paraQue, onValueChange = { poner(f.copy(paraQue = it.take(200))) }, label = "¿Para qué obra o trabajo? (opcional)")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(true to "Con IVA 16 %", false to "Sin IVA").forEach { (conIva, texto) ->
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip(selected = f.conIva == conIva, onClick = { poner(f.copy(conIva = conIva)) }, label = { Text(texto) })
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (f.conIva) {
+                    RenglonDeTotal("Subtotal", OrdenCompraRules.subtotal(f))
+                    RenglonDeTotal("IVA 16 %", OrdenCompraRules.iva(f))
+                }
+                RenglonDeTotal("Total", OrdenCompraRules.total(f), fuerte = true)
+            }
         }
     }
 }
