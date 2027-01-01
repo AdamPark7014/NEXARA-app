@@ -217,6 +217,7 @@ final class AuthRepository {
                 .filter { !$0.isEmpty && !$0.hasPrefix("/api") }
             if !paths.isEmpty { next.navPaths = paths }
             if let quitados = map["modulosQuitados"] as? [String] { next.navQuitados = quitados.isEmpty ? nil : quitados }
+            if let solo = map["soloMiPlan"] as? Bool { next.navSoloMiPlan = solo }
             // Valores de la empresa (radio de la zona, foto, jornada…): sin el objeto (API vieja) se queda lo que había.
             if let parametros = ParametrosEmpresa.valores(desdeRespuesta: map) { next.parametros = parametros }
         }
@@ -354,6 +355,7 @@ final class AuthRepository {
         if enriched.navModules != user.navModules { merged.navModules = enriched.navModules }
         if enriched.navPaths != user.navPaths { merged.navPaths = enriched.navPaths }
         if enriched.navQuitados != user.navQuitados { merged.navQuitados = enriched.navQuitados }
+        if enriched.navSoloMiPlan != user.navSoloMiPlan { merged.navSoloMiPlan = enriched.navSoloMiPlan }
         if enriched.parametros != user.parametros { merged.parametros = enriched.parametros }
         guard merged != now else { return }
         SessionStore.shared.save(merged)

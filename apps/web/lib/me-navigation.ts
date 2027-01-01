@@ -20,6 +20,8 @@ export type MeNavigation = {
   hiddenModuleIds?: string[];
   /** Módulos sin un solo registro en la empresa: el menú los manda plegados a «Por estrenar». */
   porEstrenar?: string[];
+  /** No supervisa a nadie: el módulo de Supervisión se llama «Mi plan». */
+  soloMiPlan?: boolean;
 };
 
 export async function fetchMeNavigation(
@@ -44,6 +46,7 @@ export async function fetchMeNavigation(
       webModuleIds,
       hiddenModuleIds: Array.isArray(data.hiddenModuleIds) ? data.hiddenModuleIds : [],
       porEstrenar: Array.isArray(data.porEstrenar) ? data.porEstrenar : [],
+      soloMiPlan: data.soloMiPlan === true,
     };
   } catch {
     return null;
@@ -58,6 +61,15 @@ export async function fetchMeNavigationAuthed(token: string): Promise<MeNavigati
       cache: "no-store",
     }),
   );
+}
+
+/** El nombre del módulo para esta persona: a quien no supervisa a nadie, Supervisión solo le enseña su plan. */
+export function conNombrePropio<T extends { id: string; label: string; description?: string }>(
+  modules: T[],
+  navigation: MeNavigation | null | undefined,
+): T[] {
+  if (!navigation?.soloMiPlan) return modules;
+  return modules.map((m) => (m.id === "supervision" ? { ...m, label: "Mi plan", description: "Tu plan del día" } : m));
 }
 
 /**

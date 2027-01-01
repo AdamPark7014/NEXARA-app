@@ -108,12 +108,23 @@ enum ModulosRules {
     }
 
     /// Lo que el rol puede abrir: sus extras (los de `CoreNavigation.extraModules`) y, si lo ve, Clientes.
-    static func visibles(extras: [CoreExtraModule], tieneClientes: Bool) -> [Modulo] {
-        catalogo.filter { modulo in
+    static func visibles(extras: [CoreExtraModule], tieneClientes: Bool, soloMiPlan: Bool = false) -> [Modulo] {
+        let abiertos = catalogo.filter { modulo in
             if let extra = modulo.extra { return extras.contains(extra) }
             return tieneClientes
         }
+        guard soloMiPlan else { return abiertos }
+        return abiertos.map { modulo in
+            guard modulo.extra == CoreExtraModule.supervision else { return modulo }
+            return Modulo(
+                clave: modulo.clave, etiqueta: miPlan, etiquetaCorta: miPlan, familia: modulo.familia,
+                variacion: modulo.variacion, extra: modulo.extra, icono: modulo.icono
+            )
+        }
     }
+
+    /// Supervisión, para quien no supervisa a nadie: ahí solo ve su propio plan. Mismo nombre en web y Android.
+    static let miPlan = "Mi plan"
 
     struct Grupo: Identifiable, Equatable {
         let familia: NxFamiliaModulo
@@ -431,6 +442,7 @@ enum ModulosRules {
     /// dirección, Herramientas no le dice «Pide herramienta». Glosario: «aprobar», no «autorizar».
     static func resumen(_ modulo: Modulo, rol: RolDelMenu, gestora: Bool = false) -> String {
         guard let extra = modulo.extra else { return resumenClientes }
+        if modulo.etiqueta == miPlan { return "Tu plan del día" }
         // La gestora entrega, da de alta y deposita: su tarjeta le hablaba como a quien solo pide.
         if gestora && extra == .vehiculos { return "Salidas, regresos y altas" }
         if gestora && extra == .viaticos { return "Deposita y revisa tickets" }

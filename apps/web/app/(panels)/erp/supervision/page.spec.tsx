@@ -191,6 +191,8 @@ describe("Supervisión, para quien manda su plan", () => {
     api.fetchPlanes.mockResolvedValue(planes({ rol: "autor", puedeCerrar: false, seEspera: false, planes: [], coordinadores: [] }));
     const vista = render(<SupervisionPage />);
     expect(await screen.findByText(/No es obligatorio/)).toBeInTheDocument();
+    expect(screen.getByText(/^Mi plan · /)).toBeInTheDocument();
+    expect(screen.queryByText(/^Supervisión · /)).not.toBeInTheDocument();
     expect(screen.queryByText(/Mándalo antes de/)).not.toBeInTheDocument();
     vista.unmount();
     api.fetchPlanes.mockResolvedValue(planes({ rol: "autor", puedeCerrar: false, planes: [], coordinadores: [] }));

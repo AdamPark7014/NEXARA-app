@@ -82,8 +82,12 @@ object ModulosRules {
     }
 
     /** Lo que el rol puede abrir: sus extras de `CoreMenu` y, si lo ve, Clientes. */
-    fun visibles(extras: List<CoreExtraModule>, tieneClientes: Boolean): List<Modulo> =
+    fun visibles(extras: List<CoreExtraModule>, tieneClientes: Boolean, soloMiPlan: Boolean = false): List<Modulo> =
         CATALOGO.filter { m -> if (m.extra == null) tieneClientes else m.extra in extras }
+            .map { m -> if (soloMiPlan && m.extra == CoreExtraModule.SUPERVISION) m.copy(etiqueta = MI_PLAN, etiquetaCorta = MI_PLAN) else m }
+
+    /** Supervisión, para quien no supervisa a nadie: ahí solo ve su propio plan. Mismo nombre en web e iOS. */
+    const val MI_PLAN = "Mi plan"
 
     /** Agrupados por familia en el orden del enum; las familias sin módulos no salen. */
     fun porFamilia(modulos: List<Modulo>): List<Pair<NxFamiliaModulo, List<Modulo>>> =
@@ -207,7 +211,7 @@ object ModulosRules {
 
     /** Lo que dice el favorito sin dato vivo: lo que la persona hace ahí. */
     fun resumen(modulo: Modulo, rol: MoreHubRules.Rol): String =
-        modulo.extra?.let { MoreHubRules.resumen(it, rol) } ?: MoreHubRules.RESUMEN_CLIENTES
+        if (modulo.etiqueta == MI_PLAN) "Tu plan del día" else modulo.extra?.let { MoreHubRules.resumen(it, rol) } ?: MoreHubRules.RESUMEN_CLIENTES
 
     // ── Vertientes (reestructura por vertientes, 12-12-2026) ─────────────────
 

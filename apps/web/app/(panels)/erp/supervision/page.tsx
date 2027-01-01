@@ -297,7 +297,7 @@ export default function SupervisionPage() {
   return (
     <ModulePage
       card={false}
-      area={`Supervisión · ${diaDe(esPlan ? fecha || hoy : fechaCierre, true)}`}
+      area={`${planes?.rol === "autor" ? "Mi plan" : "Supervisión"} · ${diaDe(esPlan ? fecha || hoy : fechaCierre, true)}`}
       title={esPlan ? "Plan del día" : "Cierre del día"}
       description={
         esPlan

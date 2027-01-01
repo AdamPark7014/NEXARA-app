@@ -661,7 +661,10 @@ internal fun InicioDeEscritorio(
     val oscuro = NxTheme.colors.isDark
     val zona = java.time.ZoneId.of("America/Mexico_City")
     val ahora = remember { java.time.ZonedDateTime.now(zona) }
-    val visibles = remember(extras) { ModulosRules.visibles(extras, false) }
+    val contexto = LocalContext.current
+    val visibles = remember(extras) {
+        ModulosRules.visibles(extras, false, soloMiPlan = AuthRepository(contexto).loadSession()?.navSoloMiPlan == true)
+    }
     val vertientes = remember(visibles) { ModulosRules.vertientes(visibles) }
     val abajo = remember(visibles, vertientes) { ModulosRules.sinVertientes(visibles, vertientes) }
     val actividadesArriba = vertientes.any { it.modulo == null }

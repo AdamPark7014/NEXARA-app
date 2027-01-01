@@ -11,7 +11,7 @@ import {
 import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
 import { ALL_ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
-import { abreSupervision } from '../supervision/supervision-helpers.js';
+import { abreSupervision, supervisa } from '../supervision/supervision-helpers.js';
 import { sinActividades } from '../common/platform-accounts.js';
 import { recortarExternas } from './navegacion-externas.js';
 import { deriveModuleKeysFromPaths } from './navigation-module-map.js';
@@ -110,6 +110,7 @@ export class MeService {
     }
     // Desempeño (`kpis-equipo`): desde el 14-12-2026 lo ve todo el personal (ranking de su rango); ya no se
     // recorta a quien solo se ve a sí mismo.
+    let soloMiPlan = false;
     // Supervisión y Reportes dependen de la persona y no del rol: quien tiene gente, quien lleva un proyecto…
     if (companyId && (recortada.webModuleIds.includes('supervision') || recortada.webModuleIds.includes('exports'))) {
       const suyo = { isActive: true, companyMemberships: { some: { companyId } } };
@@ -123,6 +124,7 @@ export class MeService {
       const viewer = { id: userId, email: profile?.email ?? null, roleKey: roleKeyRaw ?? null, isSuperAdmin: roleKey === 'super_admin' };
       const fuera = new Set<string>();
       if (!abreSupervision(viewer, { tieneGente: Boolean(gente), llevaProyecto: Boolean(proyecto) })) fuera.add('supervision');
+      soloMiPlan = !supervisa(viewer, Boolean(gente));
       const reporta = alcanceDeReportes(
         { ...viewer, puesto: null, accesos: lista((profile as any)?.accesos), permissions: lista((profile as any)?.permissions) },
         { tieneEquipo: Boolean(gente) || esDeTodaLaEmpresa(viewer), llevaProyectos: Boolean(proyecto) },
@@ -196,6 +198,8 @@ export class MeService {
       hiddenModuleIds: recortada.hiddenModuleIds,
       /** Lo que se le quitó a esta persona, con las claves de las apps: hay módulos que ellas enseñan por puesto. */
       modulosQuitados: quitadas.app,
+      /** No supervisa a nadie: el módulo de Supervisión se llama «Mi plan». Solo cambia el nombre, no el permiso. */
+      soloMiPlan,
       porEstrenar,
       /**
        * Parámetros de la empresa que web y apps usan sin red (radio de la zona, tamaño de foto,

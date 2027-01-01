@@ -32,6 +32,14 @@ class ModulosRulesTest {
     }
 
     @Test
+    fun quienNoSupervisaANadieVeMiPlan() {
+        val suyos = ModulosRules.visibles(listOf(CoreExtraModule.SUPERVISION, CoreExtraModule.PROYECTOS), tieneClientes = false, soloMiPlan = true)
+        assertEquals(listOf("Proyectos", "Mi plan"), suyos.map { it.etiqueta })
+        assertEquals("Tu plan del día", ModulosRules.resumen(suyos.last(), MoreHubRules.Rol()))
+        assertEquals("Supervisión", ModulosRules.visibles(listOf(CoreExtraModule.SUPERVISION), tieneClientes = false).single().etiqueta)
+    }
+
+    @Test
     fun soloSalenLosModulosQueElRolAbre() {
         val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS), tieneClientes = false)
         assertEquals(listOf("herramientas", "vehiculos", "viaticos").size, tecnico.size)

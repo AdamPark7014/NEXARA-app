@@ -27,6 +27,7 @@ import {
   mandaPlan,
   mananaIso,
   parseFechaIso,
+  supervisa,
   tocaAvisoALas,
 } from './supervision-helpers.js';
 import {
@@ -431,7 +432,7 @@ export class SupervisionService {
     const users = await this.usuariosEmpresa(tenantId);
     const direccion = this.veTodo(actor);
     const puedeEnviar = !direccion && this.puedeMandarPlan(actor, users);
-    const esSupervisor = direccion || actor.roleKey === ROLES.DIR_OPERACIONES || users.some((u) => u.managerId === actor.id);
+    const esSupervisor = direccion || supervisa(actor, esJefe(actor.id, users));
     const [delDia, horaPlan, horaCierre] = await Promise.all([
       this.prisma.planDiario.findMany({
         where: { companyId: tenantId, fecha: fechaCol },

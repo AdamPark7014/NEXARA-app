@@ -38,6 +38,7 @@ import {
   searchResultUrl,
 } from "@/lib/search-routes";
 import {
+  conNombrePropio,
   filterModulesByNavigation,
   type MeNavigation,
 } from "@/lib/me-navigation";
@@ -312,7 +313,7 @@ export default function CommandPalette({
     const userJson = user ? JSON.stringify(user) : null;
     const current = detectCurrentPanelId();
     const allowed = getUserAllowedModules(user).filter((m) => m.visible !== false);
-    const list = filterModulesByNavigation(allowed, navigation).map<Action>((m) => {
+    const list = conNombrePropio(filterModulesByNavigation(allowed, navigation), navigation).map<Action>((m) => {
       const internal = getModuleEntryUrl(m);
       return {
         id: `mod:${m.id}`,

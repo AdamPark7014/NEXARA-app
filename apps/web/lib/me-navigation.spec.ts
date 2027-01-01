@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterModulesByNavigation, type MeNavigation } from "@/lib/me-navigation";
+import { conNombrePropio, filterModulesByNavigation, type MeNavigation } from "@/lib/me-navigation";
 
 const modulos = [
   { id: "dashboard", panel: "erp", path: "/dashboard" },
@@ -12,6 +12,13 @@ it('WorkProject retirado no se muestra ni sin navegación ni con acceso total', 
   const legacy = [{ id: 'work-projects', panel: 'ops', path: '/work-projects' }, { id: 'ops-legacy', panel: 'ops', path: '/work-projects' }, { id: 'proyectos', panel: 'erp', path: '/proyectos' }];
   expect(filterModulesByNavigation(legacy, null).map(m => m.id)).toEqual(['proyectos']);
   expect(filterModulesByNavigation(legacy, nav({ paths: ['/**'] })).map(m => m.id)).toEqual(['proyectos']);
+});
+
+it("a quien no supervisa a nadie, Supervisión le sale como «Mi plan»", () => {
+  const lista = [{ id: "supervision", label: "Supervisión" }, { id: "proyectos", label: "Proyectos" }];
+  expect(conNombrePropio(lista, nav({ soloMiPlan: true })).map((m) => m.label)).toEqual(["Mi plan", "Proyectos"]);
+  expect(conNombrePropio(lista, nav({})).map((m) => m.label)).toEqual(["Supervisión", "Proyectos"]);
+  expect(conNombrePropio(lista, null)).toBe(lista);
 });
 
 function nav(parcial: Partial<MeNavigation>): MeNavigation {

@@ -24,6 +24,13 @@ final class ModulosRulesTests: XCTestCase {
         ModulosRules.visibles(extras: [.herramientas, .vehiculos, .viaticos], tieneClientes: false)
     }
 
+    func testQuienNoSupervisaANadieVeMiPlan() {
+        let suyos = ModulosRules.visibles(extras: [.supervision, .proyectos], tieneClientes: false, soloMiPlan: true)
+        XCTAssertEqual(suyos.map { $0.etiqueta }, ["Proyectos", "Mi plan"])
+        XCTAssertEqual(suyos.last.map { ModulosRules.resumen($0, rol: RolDelMenu.de(nil)) }, "Tu plan del día")
+        XCTAssertEqual(ModulosRules.visibles(extras: [.supervision], tieneClientes: false).map { $0.etiqueta }, ["Supervisión"])
+    }
+
     private func claves(_ modulos: [ModulosRules.Modulo]) -> [String] {
         modulos.map { $0.clave }
     }

@@ -64,7 +64,7 @@ struct ModulosView: View {
     /// Solo lo que el rol abre y que ya tiene pantalla nativa (nada de fichas «en la web»).
     private var visibles: [ModulosRules.Modulo] {
         let nativos = modules.filter { CoreExtraDestination.tienePantallaNativa($0) }
-        return ModulosRules.visibles(extras: nativos, tieneClientes: showClientes)
+        return ModulosRules.visibles(extras: nativos, tieneClientes: showClientes, soloMiPlan: session.currentUser?.navSoloMiPlan == true)
     }
 
     /// Los cuadros grandes (Proyectos, Servicios, Operativo) de quien lleva Proyectos o Clientes.

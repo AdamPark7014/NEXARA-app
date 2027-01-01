@@ -12,6 +12,11 @@ export function mandaPlan(roleKey: string | null | undefined, tieneGente: boolea
   return tieneGente || MANDAN_PLAN.includes(String(roleKey ?? ''));
 }
 
+/** ¿Recibe planes de alguien? Quien no supervisa a nadie solo ve el suyo: su menú dice «Mi plan», no «Supervisión». */
+export function supervisa(viewer: Parameters<typeof esDeTodaLaEmpresa>[0], tieneGente: boolean): boolean {
+  return tieneGente || viewer.roleKey === ROLES.DIR_OPERACIONES || esDeTodaLaEmpresa(viewer);
+}
+
 /** A quién le sale Supervisión en el menú: quien manda plan, quien los programa o lee, y quien lleva un proyecto (decide los choques). */
 export function abreSupervision(
   viewer: Parameters<typeof esDeTodaLaEmpresa>[0],

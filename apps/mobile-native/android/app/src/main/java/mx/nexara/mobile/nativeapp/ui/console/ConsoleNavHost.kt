@@ -835,7 +835,7 @@ fun ConsoleNavHost(
         }
     }
 
-    val currentTitle = tituloDeRuta(currentRoute)
+    val currentTitle = if (currentRoute == ConsoleRoutes.Supervision && userAlDia?.navSoloMiPlan == true) ModulosRules.MI_PLAN else tituloDeRuta(currentRoute)
 
     val tabRoutes = remember(tabs) { tabs.map { it.route }.toSet() }
     val showBack = currentRoute != null && currentRoute !in tabRoutes

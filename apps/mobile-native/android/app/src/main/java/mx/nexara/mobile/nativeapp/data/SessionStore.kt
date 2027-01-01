@@ -36,6 +36,8 @@ data class SessionUser(
     val navPaths: List<String>? = null,
     /** Lo que dirección o RH le quitó a esta persona: gana sobre lo que su puesto enseña. */
     val navQuitados: List<String>? = null,
+    /** No supervisa a nadie: el módulo de Supervisión se llama «Mi plan». */
+    val navSoloMiPlan: Boolean = false,
 )
 
 data class QuickProfile(
@@ -122,6 +124,7 @@ class SessionStore(context: Context) {
             navPanels = navPanels,
             navPaths = navPaths,
             navQuitados = navQuitados,
+            navSoloMiPlan = prefs.getBoolean("nav_solo_mi_plan", false),
         )
     }
 
@@ -148,6 +151,7 @@ class SessionStore(context: Context) {
             .putString("nav_panels_csv", user.navPanels?.joinToString(","))
             .putString("nav_paths_csv", user.navPaths?.joinToString("\n"))
             .putString("nav_quitados_csv", user.navQuitados?.joinToString(","))
+            .putBoolean("nav_solo_mi_plan", user.navSoloMiPlan)
             .apply()
 
         SessionRevision.subir()

@@ -17,6 +17,8 @@ struct SupervisionView: View {
             }
             .padding(NxSpacing.screenH)
         }
+        // Quien no supervisa a nadie solo ve su plan: la barra lo dice así.
+        .preference(key: NxTituloDeAreaKey.self, value: SessionStore.shared.currentUser?.navSoloMiPlan == true ? ModulosRules.miPlan : nil)
         .nxRecargable { await cargar() }
         .nxScreenBackground()
         .nxEncabezadoFijo {

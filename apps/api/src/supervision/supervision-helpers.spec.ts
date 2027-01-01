@@ -5,6 +5,7 @@ import {
   esCuentaRealParaAviso,
   mananaIso,
   parseFechaIso,
+  supervisa,
   tocaAvisoALas,
 } from './supervision-helpers.js';
 
@@ -100,6 +101,12 @@ describe('a quién le sale Supervisión', () => {
     expect(abre('ing_campo', { tieneGente: true })).toBe(true);
     expect(abre('ing_soporte', { llevaProyecto: true })).toBe(true);
     expect(abre('lider_diseno')).toBe(false);
+  });
+
+  it('supervisa dirección, RH, el supervisor general y quien tiene gente; los demás solo ven su plan', () => {
+    for (const rol of ['ceo', 'rh', 'dir_operaciones']) expect([rol, supervisa({ id: 1, roleKey: rol }, false)]).toEqual([rol, true]);
+    for (const rol of ['coord_operaciones', 'arquitecto', 'administrativo', 'ing_campo']) expect([rol, supervisa({ id: 1, roleKey: rol }, false)]).toEqual([rol, false]);
+    expect(supervisa({ id: 1, roleKey: 'arquitecto' }, true)).toBe(true);
   });
 
   it('Liz no lleva plan: solo le sale si tiene gente', () => {

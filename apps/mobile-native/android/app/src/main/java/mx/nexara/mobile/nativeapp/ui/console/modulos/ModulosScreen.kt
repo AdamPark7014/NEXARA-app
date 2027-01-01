@@ -115,7 +115,9 @@ fun ModulosScreen(
     val escala = LocalDensity.current.fontScale
     val lista = ModulosRules.usaLista(escala)
 
-    val visibles = remember(extras, tieneClientes) { ModulosRules.visibles(extras, tieneClientes) }
+    val visibles = remember(extras, tieneClientes) {
+        ModulosRules.visibles(extras, tieneClientes, soloMiPlan = AuthRepository(context).loadSession()?.navSoloMiPlan == true)
+    }
     val favoritos = remember(guardados, visibles, puesto) { ModulosRules.favoritos(guardados, visibles, puesto) }
     val vertientes = remember(visibles) { ModulosRules.vertientes(visibles) }
     var editando by rememberSaveable { mutableStateOf(false) }

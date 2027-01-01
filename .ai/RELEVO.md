@@ -13,6 +13,11 @@
   - Verificado: tipos de la web y 371 pruebas de cotizaciones. Android e iOS: pruebas escritas, **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla** y sin correr el capataz. No se mandó ningún correo.
   - Notado, no tocado: «La ganamos» en la web, sin destino, también contesta con el mensaje de la API en vez de preguntarlo.
   - Web, Android, iOS: hecho en main, sin publicar. API: no aplica.
+- **2027-01-01 23:17 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · «Mi plan» en vez de «Supervisión» para quien no supervisa a nadie.** SIN DESPLEGAR. Sin migraciones. API, web, Android e iOS.
+  - Solo cambia el nombre, no el permiso. Supervisa: dirección, RH, el supervisor general y quien tiene gente a cargo (`supervisa` en `supervision-helpers.ts`, la misma regla con la que el servidor decide qué enseñar). `me/navigation` manda `soloMiPlan`; sin ese dato (API vieja) sigue diciendo «Supervisión».
+  - API: hecho. Web: buscador de módulos y encabezado de la página. Android e iOS: Módulos, Inicio de tableta, buscador y título de la pantalla.
+  - Verificado: tipos de API y web, 74 pruebas del servidor, 16 de la web, revisión estática de Swift. Android e iOS: **sin compilar aquí**, lo dice la CI. **Sin ver en pantalla.**
+  - Sigue: ronda 25 (Android, tableta Android, iPhone) y capturas del iPad.
 - **2027-01-01 22:50 UTC · claude-code · hilo «Web pública hiper profesional» · Web pública nueva lista para publicar como commit aparte.** SIN DESPLEGAR. Sin migraciones. Solo la web pública.
   - En internet sigue la portada vieja (película sin la fachada SUCURSAL): producción está en 60adb1317 y nunca tuvo `apps/web/public/portada/2`. Todo lo de este hilo estaba solo en main o en la laptop.
   - Candidato: `953b76184fdc378c9dda7caac8e32bd14ef926d0` = 60adb1317 más solo `apps/web/app/(sitio)`, `apps/web/components/sitio` y `apps/web/public/portada` como están en main. Queda unido a main con un merge que no cambia ningún archivo.

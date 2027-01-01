@@ -31,6 +31,8 @@ struct SessionUser: Codable, Equatable {
     var navPaths: [String]? = nil
     /// Lo que dirección o RH le quitó a esta persona (`modulosQuitados`): gana sobre lo que su puesto enseña.
     var navQuitados: [String]? = nil
+    /// No supervisa a nadie (`soloMiPlan`): el módulo de Supervisión se llama «Mi plan».
+    var navSoloMiPlan: Bool? = nil
     /// Tenant activo — se manda como `X-Company-Id` (paridad Android).
     var companyId: Int64? = nil
     /// `parametros` de `GET /me/navigation`: los valores de la empresa que la app usa sin red (radio de la zona,

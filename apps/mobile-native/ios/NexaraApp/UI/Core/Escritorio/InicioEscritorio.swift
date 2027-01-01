@@ -327,7 +327,7 @@ struct InicioEscritorioView<Resumen: View>: View {
     @State private var anchoCuadricula: CGFloat = 900
 
     private var visibles: [ModulosRules.Modulo] {
-        ModulosRules.visibles(extras: extras, tieneClientes: showClientes)
+        ModulosRules.visibles(extras: extras, tieneClientes: showClientes, soloMiPlan: session.currentUser?.navSoloMiPlan == true)
     }
 
     private var vertientes: [ModulosRules.CuadroVertiente] {

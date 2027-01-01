@@ -230,6 +230,9 @@ private struct NxBrandNavBarModifier: ViewModifier {
     /// «Comercial»: título propio del área; su dibujo es el del mismo nombre.
     @State private var area: String?
 
+    /// «Mi plan» cambia el título, no el dibujo: sigue siendo el de su módulo.
+    private var dibujoDelArea: String? { area == ModulosRules.miPlan ? nil : area?.lowercased() }
+
     private var tintaModulo: NxTinta? {
         guard let modulo, let datos = ModulosRules.porClave(modulo) else { return nil }
         return ModulosRules.tinta(de: datos)
@@ -268,7 +271,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
                 .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
                 .onPreferenceChange(NxTituloDeAreaKey.self) { area = $0 }
                 .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
-                .environment(\.nxDibujoModulo, area?.lowercased() ?? modulo ?? dibujoHeredado)
+                .environment(\.nxDibujoModulo, dibujoDelArea ?? modulo ?? dibujoHeredado)
         )
         // Homologación con Android (Adam, 24-12-2026: «que sean igualitos»): el título va en la misma fila que la flecha y las
         // acciones, a la izquierda y con el cuadro de su módulo; ya no baja a un segundo renglón (`NxLargeTopBar` de Android).
@@ -284,7 +287,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         .toolbar {
             if muestraTitulo {
                 ToolbarItem(placement: .principal) {
-                    NxBrandNavTitle(text: area ?? title ?? "", estilo: estilo, modulo: area?.lowercased() ?? modulo, grande: tituloGrande)
+                    NxBrandNavTitle(text: area ?? title ?? "", estilo: estilo, modulo: dibujoDelArea ?? modulo, grande: tituloGrande)
                 }
             }
             if muestraCampana {
