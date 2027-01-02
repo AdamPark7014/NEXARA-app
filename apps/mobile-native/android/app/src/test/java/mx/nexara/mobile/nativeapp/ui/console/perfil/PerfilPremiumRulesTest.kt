@@ -172,10 +172,63 @@ class PerfilPremiumRulesTest {
         assertEquals("98.5", PerfilPremiumRules.formatoHoras(98.5))
         assertEquals("98.5", PerfilPremiumRules.formatoHoras(98.46))
         assertEquals("0", PerfilPremiumRules.formatoHoras(0.0))
-        assertEquals("28 min", PerfilPremiumRules.horasTrabajadas(28 / 60.0))
+        // La cifra del mes va en horas: en la primera hora dice «<1» y no compite con los minutos de «Tu semana».
+        assertEquals("<1", PerfilPremiumRules.horasTrabajadas(28 / 60.0))
         assertEquals("1", PerfilPremiumRules.horasTrabajadas(1.0))
-        assertEquals("22 min", PerfilPremiumRules.horasTrabajadas(0.4, 22))
+        assertEquals("<1", PerfilPremiumRules.horasTrabajadas(0.4, 22))
+        assertEquals("<1", PerfilPremiumRules.horasTrabajadas(1.0, 59))
         assertEquals("1", PerfilPremiumRules.horasTrabajadas(1.0, 61))
+        assertEquals("0", PerfilPremiumRules.horasTrabajadas(0.0, 0))
+    }
+
+    @Test
+    fun `el primer dia del mes se lee de corrido`() {
+        // Checó tarde hace un cuarto de hora: ni «15 min horas» ni «0 de 1 puntualidad a tiempo».
+        val r = resumen().copy(
+            horas = resumen().horas!!.copy(trabajadas = 0.3, trabajadasMin = 15, plan = 168.0, pctDelMes = 0),
+            puntualidad = resumen().puntualidad!!.copy(pct = 0, puntuales = 0, esperados = 1, retardos = 1),
+            actividades = resumen().actividades!!.copy(medidas = 0, terminadas = 0),
+        )
+        val n = PerfilPremiumRules.numeros(r)
+        assertEquals("<1", n[0].valor)
+        assertEquals("Horas", n[0].titulo)
+        assertEquals("de 168 h del mes", n[0].pie)
+        assertEquals("0 de 1", n[1].valor)
+        assertEquals("Día a tiempo", n[1].titulo)
+        assertEquals("", n[1].pie)
+        assertEquals(
+            "Horas: menos de 1, de 168 h del mes. Día a tiempo: 0 de 1. Actividades: —, aún sin entregas que medir",
+            PerfilPremiumRules.descripcionNumeros(n),
+        )
+        // Con dos checados y días sin checar, lo que falta va en el renglón de abajo.
+        val dos = PerfilPremiumRules.numeros(r.copy(puntualidad = r.puntualidad!!.copy(puntuales = 2, esperados = 5, retardos = 0)))
+        assertEquals("2 de 2", dos[1].valor)
+        assertEquals("Días a tiempo", dos[1].titulo)
+        assertEquals("3 días sin checar", dos[1].pie)
+    }
+
+    @Test
+    fun `con el aviso del perfil las secciones no repiten el suyo`() {
+        assertTrue(PerfilPremiumRules.unSoloAviso(cargando = false, errorDelPerfil = "Sin conexión. Revisa tu red e inténtalo de nuevo."))
+        // Mientras el perfil carga tampoco: su aviso saldría un instante y se quitaría al llegar el del perfil.
+        assertTrue(PerfilPremiumRules.unSoloAviso(cargando = true, errorDelPerfil = null))
+        // Con el perfil ya en pantalla, cada sección que falle lo dice en su lugar.
+        assertFalse(PerfilPremiumRules.unSoloAviso(cargando = false, errorDelPerfil = null))
+        assertFalse(PerfilPremiumRules.unSoloAviso(cargando = false, errorDelPerfil = "  "))
+    }
+
+    @Test
+    fun `sin haber leido el perfil no se guarda`() {
+        // «Guardar perfil» manda todos los campos: vacíos, borraban teléfono, CURP y domicilio.
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = false, cargando = true, guardando = false, errorDeCarga = null))
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = false, cargando = false, guardando = false, errorDeCarga = "Sin conexión"))
+        // El caso que borraba datos: falló la lectura y el error ya se había quitado de la pantalla.
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = false, cargando = false, guardando = false, errorDeCarga = null))
+        assertTrue(PerfilPremiumRules.puedeGuardarDatos(leido = true, cargando = false, guardando = false, errorDeCarga = null))
+        // Ni dos veces a la vez, ni encima de una relectura que sigue o que falló.
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = true, cargando = false, guardando = true, errorDeCarga = null))
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = true, cargando = true, guardando = false, errorDeCarga = null))
+        assertFalse(PerfilPremiumRules.puedeGuardarDatos(leido = true, cargando = false, guardando = false, errorDeCarga = "Sin conexión"))
     }
 
     @Test

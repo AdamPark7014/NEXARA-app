@@ -226,7 +226,8 @@ struct TuFirmaView: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button(action: onReintentar) {
+                // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                Button(action: NxReintento.pedir) {
                     Text("Reintentar")
                         .font(NxV2Type.secundarioFuerte)
                         .foregroundStyle(NxColors.brandText)
@@ -238,6 +239,7 @@ struct TuFirmaView: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .accessibilityIdentifier("perfil-tu-firma")
+            .nxReintentaSolo(onReintentar)
         }
     }
 }

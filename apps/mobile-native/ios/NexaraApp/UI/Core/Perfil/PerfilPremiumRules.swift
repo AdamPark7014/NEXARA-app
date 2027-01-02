@@ -92,10 +92,11 @@ enum PerfilPremiumRules {
         return resto == 0 ? "\(entero)" : "\(entero).\(resto)"
     }
 
-    /// El primer día del mes, «28 min» y no «0.5»: la semana de al lado ya lo dice en minutos.
+    /// La cifra del mes va en horas. En la primera hora dice «<1»: en minutos competía con «Tu semana», que redondea
+    /// distinto («15 min» arriba y «14 min» abajo, el mismo rato).
     static func horasTrabajadas(_ horas: Double, minutos: Int? = nil) -> String {
-        if let minutos { return (1..<60).contains(minutos) ? "\(minutos) min" : formatoHoras(horas) }
-        return horas > 0 && horas < 1 ? "\(Int((horas * 60).rounded())) min" : formatoHoras(horas)
+        if let minutos { return (1..<60).contains(minutos) ? "<1" : formatoHoras(horas) }
+        return horas > 0 && horas < 1 ? "<1" : formatoHoras(horas)
     }
 
     /// Con menos días checados que estos no se califica a nadie: un «100 %» o un «0 %» de un día no dice nada.
@@ -173,14 +174,16 @@ enum PerfilPremiumRules {
                 let checados = p.puntuales + p.retardos
                 let hayDias = !sinChecadas && checados > 0 && p.esperados > 0
                 let sinChecar = max(p.esperados - checados, 0)
-                // Sin porcentaje, el hecho: «10 de 10» a tiempo. Una raya junto a «10 de 10 días» se leía como que no había dato.
-                let pie = sinChecar > 0 ? "a tiempo · \(diasSinChecar(sinChecar))" : "a tiempo"
+                // Sin porcentaje, el hecho: «10 de 10 días a tiempo». Una raya junto a «10 de 10 días» se leía como que no había
+                // dato, y «0 de 1 · puntualidad · a tiempo» se leía a saltos: la cifra y su renglón dicen la frase entera.
+                let aTiempo = checados == 1 ? "Día a tiempo" : "Días a tiempo"
+                let faltan = sinChecar > 0 ? diasSinChecar(sinChecar) : ""
                 salida.append(
                     NumeroMes(
                         clave: "puntualidad",
                         valor: hayDias ? "\(p.puntuales) de \(checados)" : "—",
-                        titulo: "Puntualidad",
-                        pie: hayDias ? pie : "aún sin días que medir",
+                        titulo: hayDias ? aTiempo : "Puntualidad",
+                        pie: hayDias ? faltan : "aún sin días que medir",
                         fraccion: 0
                     )
                 )
@@ -226,7 +229,31 @@ enum PerfilPremiumRules {
 
     /// Lo que lee VoiceOver de los tres anillos en una sola frase.
     static func descripcionNumeros(_ numeros: [NumeroMes]) -> String {
-        numeros.map { "\($0.titulo): \($0.valor), \($0.pie)" }.joined(separator: ". ")
+        var frases: [String] = []
+        for n in numeros {
+            // «<1» se lee «menos de 1»; sin renglón de abajo no queda una coma colgando.
+            let valor = n.valor.replacingOccurrences(of: "<", with: "menos de ")
+            frases.append(n.pie.isEmpty ? "\(n.titulo): \(valor)" : "\(n.titulo): \(valor), \(n.pie)")
+        }
+        return frases.joined(separator: ". ")
+    }
+
+    // MARK: Un solo aviso
+
+    /// Sin señal fallan todas las lecturas a la vez. Cuando el perfil ya dice que no cargó, las secciones que tampoco
+    /// llegaron no repiten su aviso ni su «Reintentar»: el del perfil las vuelve a pedir todas. Mientras el perfil sigue
+    /// cargando tampoco lo pintan: saldría un instante y se quitaría al llegar el aviso del perfil.
+    static func unSoloAviso(cargando: Bool, errorDelPerfil: String?) -> Bool {
+        if cargando { return true }
+        guard let errorDelPerfil else { return false }
+        return !errorDelPerfil.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// «Guardar cambios» manda TODOS los campos y el servidor guarda vacío lo que llega vacío. Sin haber leído el perfil
+    /// (no cargó, o sigue cargando) no se guarda: borraría teléfono, CURP, RFC y domicilio.
+    static func puedeGuardarDatos(leido: Bool, cargando: Bool, guardando: Bool, errorDeCarga: String?) -> Bool {
+        let sinError = (errorDeCarga ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return leido && !cargando && !guardando && sinError
     }
 
     // MARK: Cabecera

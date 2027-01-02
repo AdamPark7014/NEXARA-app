@@ -61,8 +61,10 @@ fun PerfilCuandoNoEsta(vm: DelegacionesViewModel, modifier: Modifier = Modifier)
             }
             s.error != null && recibidas.isEmpty() && dadas.isEmpty() -> {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                    val reintentar = mx.nexara.mobile.nativeapp.ui.enterprise.nxReintentar({ vm.cargar() })
                     Text(s.error!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
-                    TextButton(onClick = vm::cargar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                    TextButton(onClick = { reintentar?.invoke() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
                 }
             }
         }

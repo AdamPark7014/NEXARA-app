@@ -89,10 +89,13 @@ object PerfilPremiumRules {
         else String.format(Locale.forLanguageTag("es-MX"), "%.1f", redondeado)
     }
 
-    /** El primer día del mes, «28 min» y no «0.5»: la semana de al lado ya lo dice en minutos. */
+    /**
+     * La cifra del mes va en horas. En la primera hora dice «<1»: en minutos competía con «Tu semana», que redondea
+     * distinto («15 min» arriba y «14 min» abajo, el mismo rato).
+     */
     fun horasTrabajadas(horas: Double, minutos: Int? = null): String = when {
-        minutos != null && minutos in 1..59 -> "$minutos min"
-        minutos == null && horas > 0.0 && horas < 1.0 -> "${Math.round(horas * 60)} min"
+        minutos != null && minutos in 1..59 -> "<1"
+        minutos == null && horas > 0.0 && horas < 1.0 -> "<1"
         else -> formatoHoras(horas)
     }
 
@@ -151,7 +154,11 @@ object PerfilPremiumRules {
                     NumeroMes("puntualidad", "—", "Puntualidad", "aún sin días que medir", 0f)
                 } else {
                     val sinChecar = ((p.esperados ?: 0) - checados).coerceAtLeast(0)
-                    NumeroMes("puntualidad", "${p.puntuales ?: 0} de $checados", "Puntualidad", "a tiempo" + if (sinChecar > 0) " · ${diasSinChecar(sinChecar)}" else "", 0f)
+                    // «0 de 1 · puntualidad · a tiempo» se leía a saltos: la cifra y su renglón dicen la frase entera.
+                    NumeroMes(
+                        "puntualidad", "${p.puntuales ?: 0} de $checados", if (checados == 1) "Día a tiempo" else "Días a tiempo",
+                        if (sinChecar > 0) diasSinChecar(sinChecar) else "", 0f,
+                    )
                 }
             } else {
                 NumeroMes(
@@ -197,7 +204,26 @@ object PerfilPremiumRules {
 
     /** Lo que lee TalkBack de los tres anillos en una sola frase. */
     fun descripcionNumeros(numeros: List<NumeroMes>): String =
-        numeros.joinToString(". ") { "${it.titulo}: ${it.valor}, ${it.pie}" }
+        numeros.joinToString(". ") { n ->
+            // «<1» se lee «menos de 1»; sin renglón de abajo no queda una coma colgando.
+            "${n.titulo}: ${n.valor.replace("<", "menos de ")}" + if (n.pie.isEmpty()) "" else ", ${n.pie}"
+        }
+
+    // ── Un solo aviso ───────────────────────────────────────────────────────
+
+    /**
+     * Sin señal fallan todas las lecturas a la vez. Cuando el perfil ya dice que no cargó, las secciones que tampoco
+     * llegaron no repiten su aviso ni su «Reintentar»: el del perfil las vuelve a pedir todas. Mientras el perfil sigue
+     * cargando tampoco lo pintan: saldría un instante y se quitaría al llegar el aviso del perfil.
+     */
+    fun unSoloAviso(cargando: Boolean, errorDelPerfil: String?): Boolean = cargando || !errorDelPerfil.isNullOrBlank()
+
+    /**
+     * «Guardar perfil» manda TODOS los campos y el servidor guarda vacío lo que llega vacío. Sin haber leído el perfil
+     * (no cargó, o sigue cargando) no se guarda: borraba teléfono, CURP, RFC y domicilio.
+     */
+    fun puedeGuardarDatos(leido: Boolean, cargando: Boolean, guardando: Boolean, errorDeCarga: String?): Boolean =
+        leido && !cargando && !guardando && errorDeCarga.isNullOrBlank()
 
     // ── Perfil completo (anillo de la foto) ─────────────────────────────────
 

@@ -150,16 +150,21 @@ struct MyProfileView: View {
     private func contenido(_ user: SessionUser) -> some View {
         let direccion = Self.cuentaDireccion(user)
         let personal = !user.isClient && !user.isBranchUser
+        // Sin señal fallan todas las lecturas a la vez: el aviso del perfil es el único. Lo que tampoco cargó no pinta el
+        // suyo (tampoco mientras el perfil carga), y el «Reintentar» del perfil lo vuelve a pedir.
+        let calla = PerfilPremiumRules.unSoloAviso(cargando: loading, errorDelPerfil: error)
         hero(user, direccion: direccion)
-        PerfilUnicoView(estado: loTuyo, abrir: { modulo in
-            CoreNavigation.canOpenExtra(user, modulo) ? { moduloAbierto = modulo } : nil
-        }, onReintentar: {
-            loTuyo = .cargando
-            Task { await cargarLoTuyo() }
-        })
+        if !(calla && fallaLoTuyo) {
+            PerfilUnicoView(estado: loTuyo, abrir: { modulo in
+                CoreNavigation.canOpenExtra(user, modulo) ? { moduloAbierto = modulo } : nil
+            }, onReintentar: {
+                loTuyo = .cargando
+                Task { await cargarLoTuyo() }
+            })
+        }
         // «Mis números» del mes (`GET me/resumen-mes`): la tarjeta se esconde sola si la cuenta no se mide.
         if personal {
-            PerfilPremiumNumeros(recarga: recargaNumeros)
+            PerfilPremiumNumeros(recarga: recargaNumeros, callarError: calla)
         }
         PerfilPremiumAccesos(accesos: accesos(user, direccion: direccion))
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
@@ -170,7 +175,7 @@ struct MyProfileView: View {
             cuentaDireccion: !Self.checa(user),
             esCliente: user.isClient,
             esSucursal: user.isBranchUser
-        ) {
+        ), !(calla && fallaSemana) {
             PerfilSemanaView(
                 estado: semana,
                 onReintentar: {
@@ -180,7 +185,7 @@ struct MyProfileView: View {
             )
             .id(Self.anclaSemana)
         }
-        bloquesDeAprobacion(user)
+        bloquesDeAprobacion(user, calla: calla)
         if !user.permissions.isEmpty {
             MyProfilePermisosSection(
                 permisos: user.permissions,
@@ -314,14 +319,14 @@ struct MyProfileView: View {
     /// «Tus aprobaciones» y «Cuando no esté». Cada uno decide solo si se dibuja con el estado de su carga; las cuentas
     /// de portal (cliente y sucursal) no aprueban y no los ven.
     @ViewBuilder
-    private func bloquesDeAprobacion(_ user: SessionUser) -> some View {
+    private func bloquesDeAprobacion(_ user: SessionUser, calla: Bool) -> some View {
         let direccion = CoreOrg.esDireccion(email: user.email, roleKey: user.roleKey)
         if TuFirmaRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser),
-           TuFirmaRules.seDibuja(firma, esDireccion: direccion) {
+           TuFirmaRules.seDibuja(firma, esDireccion: direccion), !(calla && fallaFirma) {
             TuFirmaView(estado: firma, onReintentar: { reintentarFirma() })
         }
         if CuandoNoEsteRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser),
-           CuandoNoEsteRules.seDibuja(delegaciones, esDireccion: direccion) {
+           CuandoNoEsteRules.seDibuja(delegaciones, esDireccion: direccion), !(calla && fallaDelegaciones) {
             CuandoNoEsteView(
                 estado: delegaciones,
                 onRecargar: { recargarDelegaciones() },
@@ -476,7 +481,8 @@ struct MyProfileView: View {
         }
     }
 
-    /// El perfil no llegó: error con «Reintentar» o, si es por falta de señal, «Sin conexión».
+    /// El perfil no llegó: error con «Reintentar» o, si es por falta de señal, «Sin conexión». Es el único aviso de la
+    /// pantalla: su «Reintentar» (y la vuelta de la señal) vuelve a pedir todo, no solo los datos.
     private func errorDelPerfil(_ mensaje: String) -> some View {
         Group {
             if NxEstadoDeRed.esSinConexion(mensaje) {
@@ -484,10 +490,10 @@ struct MyProfileView: View {
                     title: "Sin conexión",
                     message: mensaje,
                     systemImage: "wifi.slash",
-                    retry: { Task { await load() } }
+                    retry: { volverAPedir() }
                 )
             } else {
-                NxErrorState(message: mensaje, retry: { Task { await load() } })
+                NxErrorState(message: mensaje, retry: { volverAPedir() })
             }
         }
     }
@@ -879,7 +885,8 @@ struct MyProfileView: View {
     }
 
     private func load(refresco: Bool = false) async {
-        if !refresco { loading = true }
+        // Jalar para actualizar sin nada que conservar es una primera carga: esqueleto, no «Completa tu perfil» en 0 %.
+        if !refresco || profile == nil { loading = true }
         error = nil
         saveMessage = nil
         let identityTask = Task { await MyProfileRepository.shared.identity() }
@@ -965,6 +972,55 @@ struct MyProfileView: View {
         if let nuevo = await CuandoNoEsteView.cargar() { delegaciones = nuevo }
     }
 
+    // MARK: Un solo aviso
+
+    private var fallaLoTuyo: Bool {
+        if case .error = loTuyo { return true }
+        return false
+    }
+
+    private var fallaSemana: Bool {
+        if case .error = semana { return true }
+        return false
+    }
+
+    private var fallaFirma: Bool {
+        if case .error = firma { return true }
+        return false
+    }
+
+    private var fallaDelegaciones: Bool {
+        if case .error = delegaciones { return true }
+        return false
+    }
+
+    /// «Reintentar» del aviso del perfil: vuelve a pedir el perfil y lo que tampoco llegó, que regresa a su esqueleto.
+    /// Lo que sí cargó se queda como está.
+    private func volverAPedir() {
+        if fallaSemana {
+            semana = .cargando
+            Task { await cargarSemana() }
+        }
+        if fallaLoTuyo {
+            loTuyo = .cargando
+            Task { await cargarLoTuyo() }
+        }
+        if fallaFirma {
+            firma = .cargando
+            Task { await cargarFirma() }
+        }
+        if fallaDelegaciones {
+            delegaciones = .cargando
+            Task { await cargarDelegaciones() }
+        }
+        // «Mis números» decide sola: con sus cifras en pantalla las conserva mientras llegan las nuevas.
+        recargaNumeros += 1
+        Task { await load() }
+        // Lo que falla en silencio: el contador de recibos y «Mi gente».
+        Task { await cargarRecibos() }
+        Task { await cargarMiGente() }
+    }
+
     /// «Reintentar» de «Tus aprobaciones»: vuelve al esqueleto y pide otra vez.
     private func reintentarFirma() {
         firma = .cargando
@@ -978,6 +1034,13 @@ struct MyProfileView: View {
     }
 
     private func save() async {
+        // Manda todos los campos: con el perfil sin leer irían vacíos y el servidor borraría lo que ya había.
+        guard PerfilPremiumRules.puedeGuardarDatos(
+            leido: profile != nil,
+            cargando: loading,
+            guardando: saving,
+            errorDeCarga: error
+        ) else { return }
         saving = true
         saveMessage = nil
         error = nil

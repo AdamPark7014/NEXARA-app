@@ -99,8 +99,13 @@ final class PerfilPremiumRulesTests: XCTestCase {
         XCTAssertEqual(R.formatoHoras(98.5), "98.5")
         XCTAssertEqual(R.formatoHoras(112.0), "112")
         XCTAssertEqual(R.formatoHoras(0), "0")
-        XCTAssertEqual(R.horasTrabajadas(28.0 / 60.0), "28 min")
+        // La cifra del mes va en horas: en la primera hora dice «<1» y no compite con los minutos de «Tu semana».
+        XCTAssertEqual(R.horasTrabajadas(28.0 / 60.0), "<1")
         XCTAssertEqual(R.horasTrabajadas(1), "1")
+        XCTAssertEqual(R.horasTrabajadas(0.4, minutos: 22), "<1")
+        XCTAssertEqual(R.horasTrabajadas(1, minutos: 59), "<1")
+        XCTAssertEqual(R.horasTrabajadas(1, minutos: 61), "1")
+        XCTAssertEqual(R.horasTrabajadas(0, minutos: 0), "0")
         let direccion = MiPerfilParser.resumenMes(datos(#"{"seMide":true,"horas":{"trabajadas":40.5,"plan":0,"planAlDia":0,"pctDelMes":null,"pctAlDia":null}}"#))
         let numeros = R.numeros(direccion)
         XCTAssertEqual(numeros.count, 1)
@@ -109,6 +114,58 @@ final class PerfilPremiumRulesTests: XCTestCase {
         // Sin horario fijo no hay puntualidad: junto a las horas trabajadas, «aún sin días que medir» se contradecía.
         let sinDias = MiPerfilParser.resumenMes(datos(#"{"seMide":true,"horas":{"trabajadas":40.5,"plan":0},"puntualidad":{"pct":null,"puntuales":0,"esperados":0,"retardos":0}}"#))
         XCTAssertEqual(R.numeros(sinDias).map { $0.clave }, ["horas"])
+    }
+
+    func testElPrimerDiaDelMesSeLeeDeCorrido() {
+        // Checó tarde hace un cuarto de hora: ni «15 min horas» ni «0 de 1 puntualidad a tiempo».
+        let json = """
+        {"mes":"2027-01","enCurso":true,"seMide":true,
+         "horas":{"trabajadas":0.3,"trabajadasMin":15,"plan":168,"planAlDia":8,"pctDelMes":0,"pctAlDia":3},
+         "puntualidad":{"pct":0,"puntuales":0,"esperados":1,"retardos":1},
+         "actividades":{"medidas":0,"terminadas":0,"aTiempo":0,"tarde":0,"sinEntregar":0,"pctATiempo":null}}
+        """
+        let numeros = R.numeros(MiPerfilParser.resumenMes(datos(json)))
+        XCTAssertEqual(numeros.map { $0.clave }, ["horas", "puntualidad", "actividades"])
+        XCTAssertEqual(numeros[0].valor, "<1")
+        XCTAssertEqual(numeros[0].titulo, "Horas")
+        XCTAssertEqual(numeros[0].pie, "de 168 h del mes")
+        XCTAssertEqual(numeros[1].valor, "0 de 1")
+        XCTAssertEqual(numeros[1].titulo, "Día a tiempo")
+        XCTAssertEqual(numeros[1].pie, "")
+        XCTAssertEqual(
+            R.descripcionNumeros(numeros),
+            "Horas: menos de 1, de 168 h del mes. Día a tiempo: 0 de 1. Actividades: —, aún sin entregas que medir"
+        )
+        // Con dos checados y días sin checar, lo que falta va en el renglón de abajo.
+        let dosJson = """
+        {"seMide":true,"horas":{"trabajadas":16,"trabajadasMin":960,"plan":168,"pctDelMes":10},
+         "puntualidad":{"pct":100,"puntuales":2,"esperados":5,"retardos":0}}
+        """
+        let dos = R.numeros(MiPerfilParser.resumenMes(datos(dosJson)))
+        XCTAssertEqual(dos[1].valor, "2 de 2")
+        XCTAssertEqual(dos[1].titulo, "Días a tiempo")
+        XCTAssertEqual(dos[1].pie, "3 días sin checar")
+    }
+
+    func testConElAvisoDelPerfilLasSeccionesNoRepitenElSuyo() {
+        XCTAssertTrue(R.unSoloAviso(cargando: false, errorDelPerfil: "Sin conexión. Revisa tu red e inténtalo de nuevo."))
+        // Mientras el perfil carga tampoco: su aviso saldría un instante y se quitaría al llegar el del perfil.
+        XCTAssertTrue(R.unSoloAviso(cargando: true, errorDelPerfil: nil))
+        // Con el perfil ya en pantalla, cada sección que falle lo dice en su lugar.
+        XCTAssertFalse(R.unSoloAviso(cargando: false, errorDelPerfil: nil))
+        XCTAssertFalse(R.unSoloAviso(cargando: false, errorDelPerfil: "  "))
+    }
+
+    func testSinHaberLeidoElPerfilNoSeGuarda() {
+        // «Guardar cambios» manda todos los campos: vacíos, borrarían teléfono, CURP y domicilio.
+        XCTAssertFalse(R.puedeGuardarDatos(leido: false, cargando: true, guardando: false, errorDeCarga: nil))
+        XCTAssertFalse(R.puedeGuardarDatos(leido: false, cargando: false, guardando: false, errorDeCarga: "Sin conexión"))
+        XCTAssertFalse(R.puedeGuardarDatos(leido: false, cargando: false, guardando: false, errorDeCarga: nil))
+        XCTAssertTrue(R.puedeGuardarDatos(leido: true, cargando: false, guardando: false, errorDeCarga: nil))
+        // Ni dos veces a la vez, ni encima de una relectura que sigue o que falló.
+        XCTAssertFalse(R.puedeGuardarDatos(leido: true, cargando: false, guardando: true, errorDeCarga: nil))
+        XCTAssertFalse(R.puedeGuardarDatos(leido: true, cargando: true, guardando: false, errorDeCarga: nil))
+        XCTAssertFalse(R.puedeGuardarDatos(leido: true, cargando: false, guardando: false, errorDeCarga: "Sin conexión"))
     }
 
     func testPuntualidadSinDiasYActividadesSinPlazos() {

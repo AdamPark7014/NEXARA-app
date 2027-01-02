@@ -210,11 +210,13 @@ struct PerfilSemanaView: View {
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise", action: onReintentar)
+            // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+            NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise", action: NxReintento.pedir)
         }
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+        .nxReintentaSolo(onReintentar)
     }
 }
 

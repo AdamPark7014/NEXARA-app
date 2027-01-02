@@ -341,8 +341,10 @@ fun PerfilNumerosPremium(
                 ) { repeat(3) { NxSkeletonBlock(Modifier.weight(1f), height = 128.dp, cornerRadius = 16.dp) } }
 
                 is CargaPerfil.Error -> Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                    val reintentar = mx.nexara.mobile.nativeapp.ui.enterprise.nxReintentar(onReintentar) ?: onReintentar
                     Text(carga.mensaje, fontSize = 15.sp, color = c.fg2)
-                    TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Reintentar") }
+                    TextButton(onClick = reintentar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Reintentar") }
                 }
 
                 is CargaPerfil.Listo -> {
@@ -394,7 +396,7 @@ private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = 
     val c = NxTheme.colors
     Column(modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            if (n.clave == "horas" && "min" !in n.valor) "${n.valor} h" else n.valor,
+            if (n.clave == "horas") "${n.valor} h" else n.valor,
             fontFamily = LetraNexara,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
@@ -404,7 +406,9 @@ private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = 
             softWrap = false,
         )
         Text(n.titulo.lowercase(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(n.pie, fontSize = 12.sp, lineHeight = 16.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (n.pie.isNotEmpty()) {
+            Text(n.pie, fontSize = 12.sp, lineHeight = 16.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

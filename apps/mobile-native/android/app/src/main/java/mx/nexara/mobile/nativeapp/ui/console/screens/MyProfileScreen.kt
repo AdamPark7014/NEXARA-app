@@ -126,6 +126,8 @@ import mx.nexara.mobile.nativeapp.ui.theme.NxPreferencias
  */
 data class MyProfileUiState(
     val loading: Boolean = true,
+    /** Los datos ya llegaron del servidor al menos una vez. Sin eso no se guarda (ver `PerfilPremiumRules.puedeGuardarDatos`). */
+    val cargado: Boolean = false,
     val saving: Boolean = false,
     val error: String? = null,
     val saveMessage: String? = null,
@@ -252,6 +254,7 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(
                         loading = false,
+                        cargado = true,
                         telefono = p?.telefono.orEmpty(),
                         fechaNacimiento = p?.fechaNacimiento.orEmpty().take(10),
                         direccion = p?.direccion.orEmpty(),
@@ -283,6 +286,8 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun save() {
         val s = _state.value
+        // Manda todos los campos: con el perfil sin leer irían vacíos y el servidor borraría lo que ya había.
+        if (!PerfilPremiumRules.puedeGuardarDatos(s.cargado, s.loading, s.saving, s.error)) return
         _state.update { it.copy(saving = true, saveMessage = null, error = null) }
         viewModelScope.launch {
             try {
@@ -345,14 +350,17 @@ fun MyProfileScreen(
     onAbrirLoTuyo: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // Sube con el «Reintentar» del perfil: vuelve a pedir también lo que falla en silencio (lo tuyo de hoy y la semana).
+    var intento by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // Solo quien es de campo; si falla o la API aún no lo tiene, el bloque no sale.
-    val loTuyo by androidx.compose.runtime.produceState<mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto?>(null, context) {
+    val loTuyo by androidx.compose.runtime.produceState<mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto?>(null, context, intento) {
         value = try {
             mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(context.applicationContext).miPerfilUnico()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Throwable) {
-            null
+            // Al reintentar, lo que ya se había leído se queda si la red vuelve a fallar.
+            value
         }
     }
     var lecturaIaPermitida by remember(context) { mutableStateOf(PermisoLecturaIa.estaConcedido(context)) }
@@ -389,13 +397,14 @@ fun MyProfileScreen(
     var pagina by rememberSaveable { mutableStateOf<String?>(null) }
     var subpagina by rememberSaveable { mutableStateOf<String?>(null) }
     var mensajeSoporte by remember { mutableStateOf<String?>(null) }
-    val puedeDarDeAlta by androidx.compose.runtime.produceState(false, context, onOpenMiGente != null) {
+    val puedeDarDeAlta by androidx.compose.runtime.produceState(false, context, onOpenMiGente != null, intento) {
         value = onOpenMiGente != null && try {
             mx.nexara.mobile.nativeapp.data.console.PersonalRepository(context).api.contexto().puede == true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            false
+            // Al reintentar, lo que ya se había leído se queda si la red vuelve a fallar.
+            value
         }
     }
     val lockAvailable = remember(context) { AppLock.canAuthenticate(context) }
@@ -419,6 +428,40 @@ fun MyProfileScreen(
     val recibosVm: mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaListaViewModel? =
         if (onOpenRecibos != null) viewModel(key = "recibos-perfil") else null
     val recibosEstado = recibosVm?.state?.collectAsState()?.value ?: mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosListaUi()
+    // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
+    val cuentaDireccion = user != null &&
+        (PlatformAccounts.isCeoEquivalentEmail(user.email) || PlatformAccounts.isNonEmployeeEmail(user.email))
+    // El rol de dirección (CEO) tampoco checa; ve «Tus aprobaciones». Quien puede decidir aprobaciones las ve y puede ofrecer «Cuando no esté».
+    val sinChecador = cuentaDireccion || (user != null && PlatformAccounts.esDireccion(user.email, user.roleKey))
+    // Dirección lo ve siempre; el resto, cuando el servidor ya contestó que su rol sí decide aprobaciones (mientras carga, no se pinta para que no parpadee).
+    val puedeDelegar = delegacionesVm != null && delegacionesEstado != null && !delegacionesEstado.noAplica &&
+        (sinChecador || !delegacionesEstado.cargando)
+    val conFirma = sinChecador || puedeDelegar
+    // «Tus aprobaciones»: lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`; también entra lo aprobado en la
+    // computadora). Su modelo vive en la pantalla y no dentro de su bloque: así el «Reintentar» del perfil también lo vuelve a pedir.
+    val firmaVm: MiFirmaViewModel? = if (user != null && conFirma) {
+        viewModel(
+            key = "mi-firma-${user.id}",
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    MiFirmaViewModel(context.applicationContext as android.app.Application) as T
+            },
+        )
+    } else null
+    val firma = firmaVm?.state?.collectAsState()?.value
+    // Sin señal fallan todas las lecturas a la vez: el perfil lo dice una vez y su «Reintentar» vuelve a pedir el perfil
+    // y lo que tampoco llegó. Lo que sí cargó se queda como está (sin parpadeos).
+    val volverAPedir: () -> Unit = {
+        vm.load()
+        if (perfil.numeros is CargaPerfil.Error) perfilVm.cargarNumeros()
+        if (perfil.avisos is CargaPerfil.Error) perfilVm.cargarAvisos()
+        if (perfil.dispositivos is CargaPerfil.Error) perfilVm.cargarDispositivos()
+        if (delegacionesEstado?.error != null) delegacionesVm?.cargar()
+        if (firma != null && !firma.cargando && (firma.vista == null || firma.error != null)) firmaVm?.cargar()
+        recibosVm?.cargar()
+        intento++
+    }
     val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(ciclo, recibosVm) {
         val observador = androidx.lifecycle.LifecycleEventObserver { _, evento ->
@@ -446,17 +489,22 @@ fun MyProfileScreen(
     val oscuro = NxTheme.colors.isDark
     val hoyMx = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
     // Lo checado de lunes a domingo: lo dicen «Asistencia y horas» y «Tu semana». Quien no checa no lo pide.
-    val diasDeLaSemana by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user?.id) {
+    val diasDeLaSemana by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user?.id, intento) {
         val quien = user ?: return@produceState
         val checaSemana = !PlatformAccounts.isCeoEquivalentEmail(quien.email) && !PlatformAccounts.isNonEmployeeEmail(quien.email) &&
             !PlatformAccounts.esDireccion(quien.email, quien.roleKey) && !PlatformAccounts.esExterna(quien.email, quien.roleKey) &&
             !quien.isClient && !quien.isBranchUser
         if (!checaSemana) return@produceState
-        value = runCatching {
+        value = try {
             val lunes = PerfilV2Rules.lunesDe(hoyMx)
             val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(6).toString(), tryHierarchyFirst = false)
             (rango.users?.firstOrNull { it.userId == quien.id } ?: rango.users?.firstOrNull())?.days
-        }.getOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Al reintentar, la semana que ya se había leído se queda si la red vuelve a fallar.
+            value
+        }
     }
 
     LazyColumn(
@@ -474,15 +522,8 @@ fun MyProfileScreen(
             item(key = clave, content = contenido)
         }
 
-        // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
-        val cuentaDireccion = PlatformAccounts.isCeoEquivalentEmail(user.email) ||
-            PlatformAccounts.isNonEmployeeEmail(user.email)
-        // El rol de dirección (CEO) tampoco checa; ve «Tus aprobaciones». Quien puede decidir aprobaciones las ve y puede ofrecer «Cuando no esté».
-        val sinChecador = cuentaDireccion || PlatformAccounts.esDireccion(user.email, user.roleKey)
-        // Dirección lo ve siempre; el resto, cuando el servidor ya contestó que su rol sí decide aprobaciones (mientras carga, no se pinta para que no parpadee).
-        val puedeDelegar = delegacionesVm != null && delegacionesEstado != null && !delegacionesEstado.noAplica &&
-            (sinChecador || !delegacionesEstado.cargando)
-        val conFirma = sinChecador || puedeDelegar
+        // Con el aviso del perfil en pantalla (va en «Mis datos»), o mientras el perfil carga, lo que tampoco cargó no pinta el suyo.
+        val unSoloAviso = PerfilPremiumRules.unSoloAviso(profileState.loading, profileState.error)
         // Las externas (Tere, Liz) tampoco checan (Adam, 17-12-2026): sin su semana de checadas.
         val conSemana = !sinChecador && !PlatformAccounts.esExterna(user.email, user.roleKey) && !user.isClient && !user.isBranchUser
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
@@ -540,7 +581,7 @@ fun MyProfileScreen(
         }
 
         // ── Mis números del mes (quien no se mide, no ve la tarjeta) ──
-        if (perfil.numeros !is CargaPerfil.NoAplica) {
+        if (perfil.numeros !is CargaPerfil.NoAplica && !(unSoloAviso && perfil.numeros is CargaPerfil.Error)) {
             bloque("numeros") {
                 PerfilNumerosPremium(
                     etiquetaMes = PerfilPremiumRules.etiquetaMes(perfil.mes, perfil.hoy),
@@ -608,88 +649,91 @@ fun MyProfileScreen(
 
         // ── Mis datos: una fila que despliega Contacto · Domicilio · Documentos (ya no un muro de campos) ──
         bloque("datos") {
-            val abiertos = datosAbiertos || profileState.error != null
-            val faltan = profileState.camposQueFaltan
-            Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                NxGrupo(vidrio = true) {
-                    NxFila(
-                        principal = "Mis datos",
-                        secundario = when {
-                            profileState.loading -> "Cargando…"
-                            cuentaDireccion -> "Teléfono y contacto de emergencia"
-                            faltan.isEmpty() -> "Perfil completo"
-                            // Lo que falta ya lo dice la tarjeta de arriba, con sus nombres.
-                            else -> "Contacto, domicilio y documentos"
-                        },
-                        fin = {
-                            Icon(
-                                if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                contentDescription = if (abiertos) "Ocultar" else "Mostrar",
-                                tint = NxColors.Muted,
-                            )
-                        },
-                        flecha = false,
-                        separador = false,
-                        onClick = { datosAbiertos = !datosAbiertos },
-                    )
-                }
-                AnimatedVisibility(visible = abiertos) {
-                    NxCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NxSectionTitle(
-                                title = if (cuentaDireccion) "Contacto" else "Datos personales",
-                                subtitle = if (cuentaDireccion) null else "Tus datos de contacto, domicilio y documentos.",
-                            )
-                            if (profileState.loading) {
-                                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = NxColors.Brand)
-                            } else {
-                                profileState.error?.let { err ->
-                                    Text(err, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall)
-                                    TextButton(onClick = { vm.load() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
-                                }
-                                ProfileField("Teléfono", profileState.telefono) { vm.setField("telefono", it) }
-                                ProfileField("Contacto de emergencia", profileState.contactoEmergenciaNombre) {
-                                    vm.setField("contactoEmergenciaNombre", it)
-                                }
-                                ProfileField("Teléfono de emergencia", profileState.contactoEmergenciaTelefono) {
-                                    vm.setField("contactoEmergenciaTelefono", it)
-                                }
-                                if (!cuentaDireccion) {
-                                    NxSectionTitle(title = "Domicilio", modifier = Modifier.padding(top = 8.dp))
-                                    ProfileField("Dirección", profileState.direccion) { vm.setField("direccion", it) }
-                                    ProfileField("Colonia", profileState.colonia) { vm.setField("colonia", it) }
-                                    ProfileField("Ciudad", profileState.ciudad) { vm.setField("ciudad", it) }
-                                    ProfileField("Estado", profileState.estado) { vm.setField("estado", it) }
-                                    ProfileField("Código postal", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
-                                    ProfileField("País", profileState.pais) { vm.setField("pais", it) }
-
-                                    NxSectionTitle(title = "Documentos", modifier = Modifier.padding(top = 8.dp))
-                                    DatePickerField(
-                                        label = "Fecha de nacimiento",
-                                        value = profileState.fechaNacimiento,
-                                        onValueChange = { vm.setField("fechaNacimiento", it) },
-                                    )
-                                    ProfileField("CURP", profileState.curp) { vm.setField("curp", it) }
-                                    ProfileField("RFC", profileState.rfc) { vm.setField("rfc", it) }
-                                    ProfileField("Número de INE", profileState.ineNumero) { vm.setField("ineNumero", it) }
-                                    ProfileField("NSS", profileState.nss) { vm.setField("nss", it) }
-                                }
-                                profileState.profileStatus?.takeIf { it.isNotBlank() }?.let { st ->
-                                    ProfileInfoRow("Estatus del perfil", NxStatusLabels.label(st), Brand, Sub)
-                                }
-                                if (!profileState.saveMessage.isNullOrBlank()) {
-                                    Text(
-                                        profileState.saveMessage!!,
-                                        color = if (profileState.saveSuccess) NxColors.SuccessText else NxColors.DangerText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                                NxPrimaryButton(
-                                    text = "Guardar perfil",
-                                    onClick = { vm.save() },
-                                    enabled = !profileState.loading,
-                                    loading = profileState.saving,
+            // El perfil no llegó: un aviso y su «Reintentar», que vuelve a pedir todo. Sin los datos en pantalla no se
+            // ofrece «Guardar perfil»: con los campos vacíos borraba teléfono, CURP y domicilio.
+            val errorDeCarga = profileState.error
+            val abiertos = datosAbiertos
+            if (errorDeCarga != null) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock(message = errorDeCarga, onRetry = volverAPedir)
+            } else {
+                val faltan = profileState.camposQueFaltan
+                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                    NxGrupo(vidrio = true) {
+                        NxFila(
+                            principal = "Mis datos",
+                            secundario = when {
+                                profileState.loading -> "Cargando…"
+                                cuentaDireccion -> "Teléfono y contacto de emergencia"
+                                faltan.isEmpty() -> "Perfil completo"
+                                // Lo que falta ya lo dice la tarjeta de arriba, con sus nombres.
+                                else -> "Contacto, domicilio y documentos"
+                            },
+                            fin = {
+                                Icon(
+                                    if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    contentDescription = if (abiertos) "Ocultar" else "Mostrar",
+                                    tint = NxColors.Muted,
                                 )
+                            },
+                            flecha = false,
+                            separador = false,
+                            onClick = { datosAbiertos = !datosAbiertos },
+                        )
+                    }
+                    AnimatedVisibility(visible = abiertos) {
+                        NxCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                NxSectionTitle(
+                                    title = if (cuentaDireccion) "Contacto" else "Datos personales",
+                                    subtitle = if (cuentaDireccion) null else "Tus datos de contacto, domicilio y documentos.",
+                                )
+                                if (profileState.loading) {
+                                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = NxColors.Brand)
+                                } else {
+                                    ProfileField("Teléfono", profileState.telefono) { vm.setField("telefono", it) }
+                                    ProfileField("Contacto de emergencia", profileState.contactoEmergenciaNombre) {
+                                        vm.setField("contactoEmergenciaNombre", it)
+                                    }
+                                    ProfileField("Teléfono de emergencia", profileState.contactoEmergenciaTelefono) {
+                                        vm.setField("contactoEmergenciaTelefono", it)
+                                    }
+                                    if (!cuentaDireccion) {
+                                        NxSectionTitle(title = "Domicilio", modifier = Modifier.padding(top = 8.dp))
+                                        ProfileField("Dirección", profileState.direccion) { vm.setField("direccion", it) }
+                                        ProfileField("Colonia", profileState.colonia) { vm.setField("colonia", it) }
+                                        ProfileField("Ciudad", profileState.ciudad) { vm.setField("ciudad", it) }
+                                        ProfileField("Estado", profileState.estado) { vm.setField("estado", it) }
+                                        ProfileField("Código postal", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
+                                        ProfileField("País", profileState.pais) { vm.setField("pais", it) }
+
+                                        NxSectionTitle(title = "Documentos", modifier = Modifier.padding(top = 8.dp))
+                                        DatePickerField(
+                                            label = "Fecha de nacimiento",
+                                            value = profileState.fechaNacimiento,
+                                            onValueChange = { vm.setField("fechaNacimiento", it) },
+                                        )
+                                        ProfileField("CURP", profileState.curp) { vm.setField("curp", it) }
+                                        ProfileField("RFC", profileState.rfc) { vm.setField("rfc", it) }
+                                        ProfileField("Número de INE", profileState.ineNumero) { vm.setField("ineNumero", it) }
+                                        ProfileField("NSS", profileState.nss) { vm.setField("nss", it) }
+                                    }
+                                    profileState.profileStatus?.takeIf { it.isNotBlank() }?.let { st ->
+                                        ProfileInfoRow("Estatus del perfil", NxStatusLabels.label(st), Brand, Sub)
+                                    }
+                                    if (!profileState.saveMessage.isNullOrBlank()) {
+                                        Text(
+                                            profileState.saveMessage!!,
+                                            color = if (profileState.saveSuccess) NxColors.SuccessText else NxColors.DangerText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                    NxPrimaryButton(
+                                        text = "Guardar perfil",
+                                        onClick = { vm.save() },
+                                        enabled = !profileState.loading,
+                                        loading = profileState.saving,
+                                    )
+                                }
                             }
                         }
                     }
@@ -709,42 +753,35 @@ fun MyProfileScreen(
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (accesos, datos y ajustes); después la semana,
         // cómo apruebas y quién te cubre.
         // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
-        if (conSemana) {
+        // Sin la semana (aún no llega, o no se pudo leer) el bloque no entra a la lista: vacío dejaba doble espacio.
+        val diasLeidos = diasDeLaSemana
+        if (conSemana && diasLeidos != null) {
             bloque("semana") {
-                if (diasDeLaSemana != null) {
-                    val semana = PerfilV2Rules.semana(diasDeLaSemana, hoyMx)
-                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                        PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
-                        PerfilSemana(semana)
-                    }
+                val semana = PerfilV2Rules.semana(diasLeidos, hoyMx)
+                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                    PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
+                    PerfilSemana(semana)
                 }
             }
         }
-        if (conFirma) {
+        val firmaFallo = firma != null && firma.vista == null && !firma.cargando
+        if (conFirma && firmaVm != null && firma != null && !(unSoloAviso && firmaFallo)) {
             bloque("firma") {
-                // Lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`): también entra lo aprobado en la computadora.
-                val firmaVm: MiFirmaViewModel = viewModel(
-                    key = "mi-firma-${user.id}",
-                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                            MiFirmaViewModel(context.applicationContext as android.app.Application) as T
-                    },
-                )
-                val firma by firmaVm.state.collectAsState()
                 Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                     PerfilCifras(firma.vista?.cifras.orEmpty(), titulo = "Esta semana")
                     PerfilFirma(
                         vista = firma.vista,
                         cargando = firma.cargando,
                         error = firma.error,
-                        onReintentar = firmaVm::cargar,
+                        onReintentar = { firmaVm.cargar() },
                         onVerPendientes = onOpenAprobaciones,
                     )
                 }
             }
         }
-        if (puedeDelegar && delegacionesVm != null) {
+        val delegacionesFallo = delegacionesEstado != null && delegacionesEstado.error != null &&
+            delegacionesEstado.dadas.isEmpty() && delegacionesEstado.recibidas.isEmpty()
+        if (puedeDelegar && delegacionesVm != null && !(unSoloAviso && delegacionesFallo)) {
             bloque("cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
         }
 

@@ -14,6 +14,8 @@ import SwiftUI
 struct PerfilPremiumNumeros: View {
     /// Súmale uno para que la tarjeta vuelva a pedir sus datos (jalar para actualizar).
     var recarga: Int = 0
+    /// El perfil ya avisó que no cargó: si esta tarjeta tampoco llegó, no repite el aviso (el del perfil la vuelve a pedir).
+    var callarError = false
 
     private enum Estado: Equatable {
         case cargando
@@ -34,11 +36,16 @@ struct PerfilPremiumNumeros: View {
 
     private var mesActual: String { PerfilPremiumRules.mesDe(NxClock.now, calendario: NxFormat.calendar) }
 
+    private var callada: Bool {
+        if case .error = estado { return callarError }
+        return false
+    }
+
     var body: some View {
         // Contenedor que siempre existe (no `Group`): así el `.task(id:)` sigue vivo aunque la tarjeta esté oculta y la
         // recarga por cambio de mes o por «recarga» no se pierda.
         VStack(spacing: 0) {
-            if estado != .oculto {
+            if estado != .oculto, !callada {
                 VStack(alignment: .leading, spacing: 8) {
                     encabezado
                     tarjeta
@@ -150,14 +157,13 @@ struct PerfilPremiumNumeros: View {
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
-                NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise") {
-                    estado = .cargando
-                    Task { await cargar() }
-                }
+                // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise", action: NxReintento.pedir)
             }
             .padding(NxSpacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nxVidrio()
+            .nxReintentaSolo({ Task { await cargar() } })
         case .oculto:
             EmptyView()
         }
@@ -210,7 +216,7 @@ struct PerfilPremiumNumeros: View {
 
     private func cifraPlana(_ numero: PerfilPremiumRules.NumeroMes) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(numero.clave == "horas" && !numero.valor.hasSuffix("min") ? "\(numero.valor) h" : numero.valor)
+            Text(numero.clave == "horas" ? "\(numero.valor) h" : numero.valor)
                 .font(NxFont.titulo(26, relativeTo: .title2))
                 .monospacedDigit()
                 .foregroundStyle(numero.clave == "puntualidad" && numero.fraccion >= 0.8 ? NxColors.brandText : NxColors.fg)
@@ -220,11 +226,13 @@ struct PerfilPremiumNumeros: View {
                 .font(NxV2Type.notaFuerte)
                 .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
-            Text(numero.pie)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            if !numero.pie.isEmpty {
+                Text(numero.pie)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -233,11 +241,13 @@ struct PerfilPremiumNumeros: View {
             Text(numero.titulo)
                 .font(NxV2Type.notaFuerte)
                 .foregroundStyle(NxColors.fg)
-            Text(numero.pie)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.muted)
-                .multilineTextAlignment(centrado ? .center : .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            if !numero.pie.isEmpty {
+                Text(numero.pie)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .multilineTextAlignment(centrado ? .center : .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -246,6 +256,8 @@ struct PerfilPremiumNumeros: View {
     @MainActor
     private func cargar() async {
         let pedido = mes
+        // Lo que no se pudo leer vuelve a su esqueleto mientras se pide otra vez; con cifras en pantalla, se conservan.
+        if case .error = estado { estado = .cargando }
         do {
             let resumen = try await MiPerfilRepository.shared.resumenMes(pedido)
             if Task.isCancelled || pedido != mes { return }

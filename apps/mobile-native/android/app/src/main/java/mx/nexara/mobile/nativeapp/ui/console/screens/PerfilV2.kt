@@ -305,9 +305,11 @@ fun PerfilFirma(
             when {
                 vista == null && cargando -> Text("Contando tus aprobaciones…", style = MaterialTheme.typography.titleSmall, color = NxColors.Muted)
                 vista == null -> {
+                    // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                    val reintentar = mx.nexara.mobile.nativeapp.ui.enterprise.nxReintentar(onReintentar)
                     Text(error ?: "No se pudieron contar tus aprobaciones.", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
-                    if (onReintentar != null) {
-                        mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                    if (reintentar != null) {
+                        mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = reintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
                     }
                 }
                 else -> {

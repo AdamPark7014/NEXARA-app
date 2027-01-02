@@ -265,10 +265,12 @@ struct PerfilUnicoView: View {
             EmptyView()
         case .error(let mensaje):
             NxAgrupada(titulo: "Lo tuyo hoy") {
-                NxFila(titulo: "No se pudo leer", subtitulo: mensaje, tituloColor: NxColors.fg, chevron: true, onClick: onReintentar) {
+                // Un toque vuelve a leer todo lo que falló en la pantalla, y al volver la señal se lee solo.
+                NxFila(titulo: "No se pudo leer", subtitulo: mensaje, tituloColor: NxColors.fg, chevron: true, onClick: NxReintento.pedir) {
                     Text("Reintentar").font(NxType.bodySmall).foregroundStyle(NxColors.brand)
                 }
             }
+            .nxReintentaSolo(onReintentar)
         case .listo(let renglones):
             NxAgrupada(titulo: "Lo tuyo hoy") {
                 ForEach(PerfilUnicoRules.visibles(renglones)) { r in
