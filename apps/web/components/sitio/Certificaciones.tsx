@@ -30,19 +30,22 @@ export default function Certificaciones({ gris = false }: { gris?: boolean }) {
             Certificaciones <span className={s.tenue}>y alianzas.</span>
           </h2>
         </header>
-        <div className={v.panalFoto} data-aparecer>
-          <FranjaFoto nombre="descarga-equipo-camioneta-nexara" alt="Técnico de NEXARA descargando equipo nuevo en el sitio del cliente" pie="Entrega de equipo en sitio" posicion="center 45%" />
+        {/* En el teléfono van primero los logos (lo que nombra el título) y la foto cierra la sección. */}
+        <div className={v.panalGrupo}>
+          <div className={v.panalFoto} data-aparecer>
+            <FranjaFoto nombre="descarga-equipo-camioneta-nexara" alt="Técnico de NEXARA descargando equipo nuevo en el sitio del cliente" pie="Entrega de equipo en sitio" posicion="center 45%" telefono />
+          </div>
+          <ul className={`${v.panal} ${v.panalDiez}`} data-aparecer>
+            {CERTIFICACIONES.map((c, i) => (
+              <li key={c.clave} style={{ "--i": i } as CSSProperties}>
+                <span className={`${v.celda} ${v.celdaMono}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" data-blanco-negro="" data-alto={c.alto ? "" : undefined} />
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className={`${v.panal} ${v.panalDiez}`} data-aparecer>
-          {CERTIFICACIONES.map((c, i) => (
-            <li key={c.clave} style={{ "--i": i } as CSSProperties}>
-              <span className={`${v.celda} ${v.celdaMono}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" data-blanco-negro="" data-alto={c.alto ? "" : undefined} />
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

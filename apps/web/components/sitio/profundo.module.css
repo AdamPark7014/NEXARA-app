@@ -109,9 +109,17 @@
   opacity: 1;
 }
 
-.ficha > img {
+/* La foto se acerca dentro de su propio marco. Escalada directo en la ficha desbordaba la pantalla (que recorta): el
+   ancho desplazable salía mayor que el visible y quien mide la página (el capataz) daba la ficha entera, con su texto,
+   por contenido que se desliza. */
+.fichaFoto {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+
+.fichaFoto > img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -119,7 +127,7 @@
   transition: scale 1.4s var(--ease-out);
 }
 
-.ficha[data-activa] > img {
+.ficha[data-activa] .fichaFoto > img {
   scale: 1.02;
 }
 
@@ -203,12 +211,21 @@
 
 /* ── Índice de la guía ──────────────────────────────────────────────────── */
 
+/* Índice a la izquierda y lectura de 720 px. Desde 1440 queda una tercera columna de aire, adonde se salen las figuras
+   anchas; de 1181 a 1439 van solo el índice y la lectura (con tres columnas la lectura se encogía a 430 px junto a una
+   columna vacía); más abajo, la lectura sola. */
 .lectura {
   display: grid;
-  grid-template-columns: minmax(0, 250px) minmax(0, 720px) minmax(0, 250px);
+  grid-template-columns: minmax(0, 250px) minmax(0, 720px);
   justify-content: center;
   gap: clamp(24px, 4vw, 64px);
   padding-inline: var(--gutter);
+}
+
+@media (min-width: 1440px) {
+  .lectura {
+    grid-template-columns: minmax(0, 250px) minmax(0, 720px) minmax(0, 250px);
+  }
 }
 
 .lectura > div {
@@ -293,8 +310,7 @@
 
 @media (max-width: 1180px) {
   .lectura {
-    display: block;
-    padding-inline: 0;
+    grid-template-columns: minmax(0, 720px);
   }
   .indice {
     display: none;
@@ -356,11 +372,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(0deg, rgb(7 11 18 / 0.97) 0%, rgb(7 11 18 / 0.92) 38%, rgb(7 11 18 / 0.25) 66%, transparent 82%);
+  background: linear-gradient(0deg, rgb(7 11 18 / 0.9) 0%, rgb(7 11 18 / 0.3) 44%, transparent 68%);
 }
 
+/* El velo va con el texto, no con la tarjeta: por alto que quede el bloque (título de tres renglones, resumen abierto),
+   la etiqueta y el título caen siempre sobre la noche y la foto de arriba se ve limpia. Antes el velo era de la tarjeta
+   y, con el resumen abierto, la etiqueta subía hasta la foto clara y no se leía. */
 .notaTexto {
-  padding: clamp(22px, 2.4vw, 34px);
+  flex: 1 1 auto;
+  padding: 72px clamp(22px, 2.4vw, 34px) clamp(22px, 2.4vw, 34px);
+  background: linear-gradient(0deg, rgb(7 11 18 / 0.96) 0%, rgb(7 11 18 / 0.93) calc(100% - 92px), rgb(7 11 18 / 0.62) calc(100% - 44px), transparent 100%);
 }
 
 .notaEtiqueta {
@@ -423,9 +444,9 @@
   opacity: 1;
 }
 
-/* En el teléfono (sin cursor) el resumen va abierto desde el inicio: abrirlo al entrar en pantalla movía la página
+/* En el teléfono (una columna) el resumen va abierto desde el inicio: abrirlo al entrar en pantalla movía la página
    (capataz «salto-de-diseno», CLS 0.33 en /blog). */
-@media (hover: none), (max-width: 734px) {
+@media (max-width: 734px) {
   .notaTexto p:last-child {
     grid-template-rows: 1fr;
     margin-top: 12px;
@@ -434,7 +455,15 @@
   }
 }
 
-@media (max-width: 900px) {
+/* Tablet táctil: la tarjeta es tema y título. Sin cursor el resumen no se puede abrir, y abierto siempre hacía de cada
+   tarjeta un párrafo de cuatro renglones; se lee al entrar a la nota. */
+@media (hover: none) and (min-width: 735px) {
+  .notaTexto p:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 734px) {
   .notas {
     grid-template-columns: 1fr;
   }
@@ -504,6 +533,20 @@
 .estelarTexto > p:not(.notaEtiqueta) {
   margin-top: 16px;
   color: #cbd4df;
+}
+
+/* Tablet: el texto ocupa casi todo el ancho de la tarjeta y el velo de lado ya no lo alcanzaba: la mitad derecha del
+   título quedaba sobre la foto clara. Aquí, como en el teléfono, la foto va arriba y el texto abajo sobre el velo. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .estelar::before {
+    background: linear-gradient(0deg, rgb(7 11 18 / 0.97) 0%, rgb(7 11 18 / 0.93) 56%, rgb(7 11 18 / 0.2) 82%);
+  }
+  .estelar {
+    min-height: 540px;
+  }
+  .estelarTexto {
+    max-width: 680px;
+  }
 }
 
 @media (max-width: 734px) {
@@ -719,36 +762,83 @@
   min-height: 420px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 734px) {
   .notas .notaTercio:nth-child(n) {
     grid-column: auto;
+  }
+
+  /* En fila deslizable (las «Más guías» de un artículo) la tarjeta es tema y título: el resumen se lee al entrar a la
+     guía. A 304 px el título cabe en tres renglones y asoma la tarjeta siguiente; la fila no pasa de media pantalla. */
+  .notas[data-scroll-x] .nota:nth-child(n) {
+    flex-basis: max(304px, 82%);
+    min-height: 340px;
+  }
+
+  .notas[data-scroll-x] .notaTexto p:last-child {
+    display: none;
   }
 }
 
 /* Una nota sola en el último renglón ocupa el ancho. */
-.nota:nth-child(5n + 3):last-child {
+.nota:nth-child(5n + 3):last-child:not(.notaTercio) {
   grid-column: 1 / -1;
+}
+
+/* Tablet vertical: las notas van de dos en dos (una sola columna daba tarjetas de 750 px con la foto suave) y la que
+   queda sola al final ocupa el renglón. */
+@media (min-width: 735px) and (max-width: 900px) {
+  .notas .nota:nth-child(n) {
+    grid-column: span 3;
+    min-height: 380px;
+  }
+  /* Más baja que las de arriba: a todo lo ancho y con la misma altura, su mitad de texto quedaba casi vacía. */
+  .notas .nota:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+    min-height: 300px;
+  }
+  /* Igual que en escritorio: tan ancha, la foto va a la derecha y el texto sobre la noche. */
+  .notas .nota:nth-child(odd):last-child img {
+    left: auto;
+    right: 0;
+    width: 62%;
+  }
+  .notas .nota:nth-child(odd):last-child::before {
+    background: linear-gradient(90deg, #0b1220 38%, rgb(11 18 32 / 0.55) 56%, transparent 78%);
+  }
+  .notas .nota:nth-child(odd):last-child .notaTexto {
+    max-width: 48%;
+    padding-top: clamp(22px, 2.4vw, 34px);
+    background: none;
+  }
 }
 
 /* Tan ancha, la foto va a la derecha y a su tamaño; el texto, a la izquierda sobre la noche. */
 @media (min-width: 901px) {
-  .nota:nth-child(5n + 3):last-child img {
+  .nota:nth-child(5n + 3):last-child:not(.notaTercio) img {
     left: auto;
     right: 0;
     width: 62%;
   }
 
-  .nota:nth-child(5n + 3):last-child::before {
+  .nota:nth-child(5n + 3):last-child:not(.notaTercio)::before {
     background: linear-gradient(90deg, #0b1220 38%, rgb(11 18 32 / 0.55) 56%, transparent 78%);
   }
 
-  .nota:nth-child(5n + 3):last-child .notaTexto {
+  .nota:nth-child(5n + 3):last-child:not(.notaTercio) .notaTexto {
     max-width: 48%;
+    padding-top: clamp(22px, 2.4vw, 34px);
+    background: none;
   }
 }
 
 .lectura {
-  padding-bottom: clamp(48px, 6vw, 88px);
+  padding-block: clamp(40px, 6vw, 88px) clamp(56px, 8vw, 120px);
+}
+
+@media (max-width: 734px) {
+  .lectura {
+    padding-block: 32px 44px;
+  }
 }
 
 /* Documentos legales en el teléfono: dos por renglón, sin barra de lado. */
@@ -848,13 +938,6 @@
 
 .sedes dl {
   margin-top: 0;
-}
-
-/* En el teléfono Contacto va a lo que se viene: escribir, llamar o llegar. */
-@media (max-width: 734px) {
-  .fotoCanales {
-    display: none;
-  }
 }
 
 /* Teléfono: las opciones del explorador son una tira que se desliza, arriba de la foto que cambian. */

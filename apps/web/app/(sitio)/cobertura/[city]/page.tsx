@@ -9,7 +9,7 @@ import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import { recortarDescripcion } from "@/lib/seo/textos";
 import PublicIcon from "@/app/components/PublicIcon";
-import { lugar } from "@/components/sitio/textos";
+import { lugar, solucionEnTarjeta } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
@@ -299,7 +299,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
             rutas={GEO_MONEY_LINKS.map((item, n) => ({
               href: `/soluciones/${item.industry}/${item.service}`,
               titulo: item.label,
-              texto: item.texto,
+              texto: solucionEnTarjeta(item),
               icono: visualIndustria(item.industry).icono,
               // La primera vez que sale una industria abre con su escena; las siguientes, con el render del servicio.
               imagen:

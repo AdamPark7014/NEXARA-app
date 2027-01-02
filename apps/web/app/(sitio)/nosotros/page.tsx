@@ -49,7 +49,7 @@ const PRINCIPIOS = [
   },
   {
     titulo: "Ingeniería basada en la realidad",
-    texto: "Cada solución nace del sitio: se diseña para instalarse y mantenerse.",
+    texto: "Cada solución nace del sitio y se diseña para durar.",
   },
   {
     titulo: "Compromiso continuo",
@@ -90,7 +90,7 @@ export default function Nosotros() {
           <p className={s.declaracion} data-aparecer>
             Un integrador con disciplina de campo. <span className={s.tenue}>Diseñamos, instalamos y sostenemos la tecnología de empresas que no pueden detenerse.</span>
           </p>
-          <FranjaFoto nombre="campo-enlace-antena-ciudad" alt="Antena de radioenlace en lo alto, con la ciudad al fondo" pie="Radioenlace entre sedes" posicion="center 40%" />
+          <FranjaFoto nombre="campo-enlace-antena-ciudad" alt="Antena de radioenlace en lo alto, con la ciudad al fondo" pie="Radioenlace entre sedes" posicion="center 40%" telefono />
           </div>
           <ul className={p.datos}>
             {DATOS.map((d, n) => (
@@ -112,7 +112,7 @@ export default function Nosotros() {
           <figure className={p.dosFoto} data-aparecer data-luz="">
             <span className={v.esquinas} aria-hidden="true" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...foto("equipo-nexara-polos", "(max-width: 1068px) 100vw, 720px")} alt="Integrantes del equipo NEXARA" loading="lazy" decoding="async" />
+            <img {...foto("equipo-nexara-polos", "(max-width: 734px) 100vw, (max-width: 1068px) 45vw, 720px")} alt="Integrantes del equipo NEXARA" loading="lazy" decoding="async" />
           </figure>
           <div data-aparecer>
             <p className={s.antetitulo}>Quiénes somos</p>

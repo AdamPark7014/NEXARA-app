@@ -93,6 +93,14 @@
   text-rendering: optimizeLegibility;
 }
 
+/* El margen lateral cae en la rejilla de 4 px: en tablet 4vw daba 32.8 px y todo lo alineado a él quedaba en medios
+   píxeles. Solo donde el navegador sabe redondear; en los demás sigue el valor de arriba. */
+@supports (width: round(nearest, 1px, 4px)) {
+  .sitio {
+    --gutter: clamp(20px, round(nearest, 4vw, 4px), 40px);
+  }
+}
+
 :global(html[data-public-theme="dark"]) .sitio {
   --campo-borde: #5f6c80;
   --bg: #060b14;
@@ -1199,8 +1207,9 @@
 
 /* ── Fabricantes ────────────────────────────────────────────────────────── */
 
+/* Doce píxeles arriba: pegada a la tira de la portada quedaba a menos de la mitad del aire de las demás secciones. */
 .marcas {
-  padding-block: 0 clamp(44px, 4.6vw, 68px);
+  padding-block: 12px clamp(44px, 4.6vw, 68px);
 }
 
 .marcasTitulo {
@@ -2673,6 +2682,16 @@
   .antetitulo > .anteDato:last-child::before {
     display: none;
   }
+
+  /* En la portada con foto el texto va a la izquierda: los datos también, y la fecha se alinea con el tema (pasa el
+     ícono del antetítulo, 26 px más su separación). */
+  :not(.centro) > .antetitulo:has(> .anteDato) {
+    justify-content: flex-start;
+  }
+
+  :not(.centro) > .antetitulo > .anteDato:last-child {
+    padding-left: 34px;
+  }
 }
 
 /* Las tarjetas de la galería giran hacia el centro de la pista. */
@@ -2759,6 +2778,14 @@ button.tarjetaFoto {
     radial-gradient(circle, rgb(127 208 226 / 0.13) 1px, transparent 1.4px) 0 0 / 16px 16px,
     #070b12;
   box-shadow: inset 0 0 0 1px rgb(127 208 226 / 0.22), var(--sombra-xl);
+}
+
+/* En el teléfono el mapa gana ancho: con el relleno de escritorio el país quedaba de 200 px de alto y sus letras no
+   se leían. */
+@media (max-width: 734px) {
+  .mapaMx {
+    padding: 14px 8px 16px;
+  }
 }
 
 /* Sección de noche a media página: las tarjetas pasan a vidrio oscuro con su señal. */

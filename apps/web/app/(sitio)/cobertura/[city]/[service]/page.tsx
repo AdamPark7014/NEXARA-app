@@ -10,22 +10,23 @@ import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import { recortarDescripcion } from "@/lib/seo/textos";
 import PublicIcon from "@/app/components/PublicIcon";
-import { lugar, servicioEnFrase } from "@/components/sitio/textos";
+import { lugar, pegarCortas, servicioEnFrase, servicioEnTarjeta } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
 import HeroInterior from "@/components/sitio/HeroInterior";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas from "@/components/sitio/TarjetasRuta";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
 import MapaMexico from "@/components/sitio/MapaMexico";
 import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas from "@/components/sitio/Preguntas";
-import ArteServicio from "@/components/sitio/ArteServicio";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import { senal } from "@/components/sitio/senales";
 import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
 import { foto, fotoOg } from "@/components/sitio/fotos";
+import { FOTO_PREGUNTAS, arteCobertura, cierreCobertura, mosaicoCobertura, portadaCobertura, tarjetaCobertura } from "@/components/sitio/cobertura-visual";
 import { MODO_CIUDAD, NOMBRE_LINEA, visualServicio } from "@/components/sitio/visuales";
 
 type Params = { city: string; service: string };
@@ -97,6 +98,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
 
   const path = `/cobertura/${city.slug}/${service.slug}`;
   const visual = visualServicio(service.slug);
+  const arte = arteCobertura(service.slug);
   const modo = MODO_CIUDAD[city.mode];
   const contactoHref = `/contacto?city=${city.slug}&service=${service.slug}`;
   const waHref = buildWhatsAppLeadUrl({
@@ -196,15 +198,15 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
         ]}
         antetitulo={
           <>
-            <PublicIcon name={visual.icono} size={18} /> {city.name === city.region ? city.name : `${city.name}, ${city.region}`}
+            <PublicIcon name={visual.icono} size={18} /> {city.name} · {modo.etiqueta}
           </>
         }
         titulo={
           <>
-            {service.name} <span className={s.tenue}>en {city.name}.</span>
+            {pegarCortas(service.name)} <span className={s.tenue}>{pegarCortas(`en ${city.name}`)}.</span>
           </>
         }
-        lead={`${service.summary} Instalación, evidencia y soporte en ${city.name}.`}
+        lead={service.summary}
         acciones={
           <>
             <Link
@@ -228,28 +230,16 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
             </a>
           </>
         }
-        visual={
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              {...foto(visual.foto, "(max-width: 1260px) 100vw, 1200px")}
-              alt={visual.alt}
-              fetchPriority="high"
-              decoding="async"
-            />
-            <span className={s.chip} style={{ left: 20, bottom: 20 }}>
-              <PublicIcon name="mapPin" size={14} /> {modo.etiqueta}
-            </span>
-          </>
-        }
+        fotoFondo={portadaCobertura(service.slug)}
       />
 
       <SubNav
         titulo={service.name}
         secciones={[
           { id: "incluye", label: "Qué incluye" },
+          { id: "trabajo", label: "Trabajo real" },
+          { id: "cobertura", label: "Cobertura" },
           { id: "preguntas", label: "Preguntas" },
-          { id: "ciudades", label: "Otras ciudades" },
         ]}
         cta={{ href: contactoHref, label: "Cotizar" }}
       />
@@ -268,7 +258,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               <h2 id="incluye-titulo" className={p.servicioTitulo}>
                 Qué incluye
               </h2>
-              <p className={p.servicioTexto}>{city.blurb}</p>
+              <p className={p.servicioTexto}>{modo.enSitio}. Memoria técnica al entregar.</p>
               <ul className={p.lista}>
                 {service.deliverables.map((d) => (
                   <li key={d}>
@@ -284,66 +274,34 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
                 </Link>
               </p>
             </div>
-            <div className={p.servicioArte} data-luz="" data-inclina="5">
-              <ArteServicio servicio={service.slug} alt={visual.alt} />
-            </div>
+            {/* Foto real del servicio: en dos columnas desde tablet, así que nunca pide más de 620 px de ancho. */}
+            <figure className={p.servicioArte} data-luz="" data-inclina="5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                {...foto(arte.nombre, "(max-width: 734px) 100vw, (max-width: 1068px) 55vw, 620px")}
+                alt={arte.alt}
+                loading="lazy"
+                decoding="async"
+                style={arte.pos ? { objectPosition: arte.pos } : undefined}
+              />
+            </figure>
           </article>
         </div>
       </section>
 
-      {/* Preguntas */}
-      <section id="preguntas" className={`${s.seccion} ${s.seccionAlt} ${p.ancla}`} aria-labelledby="preguntas-titulo">
-        <div className={`${s.contenedor} ${s.faq}`}>
-          <div data-aparecer>
-            <p className={s.antetitulo}>Preguntas frecuentes</p>
-            <h2 id="preguntas-titulo" className={s.titulo}>
-              {service.name} <span className={s.tenue}>en {city.name}.</span>
-            </h2>
-            <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
-          </div>
-          <div data-aparecer>
-            <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />
-          </div>
-        </div>
-      </section>
+      {/* Fotos reales del trabajo de este servicio: ninguna repite la portada ni las tarjetas de abajo. */}
+      <TrabajoReal id="trabajo" fotos={mosaicoCobertura(service.slug)} alterno />
 
-      {/* Otros servicios en la ciudad */}
-      {relatedServices.length > 0 ? (
-        <section className={s.seccion} aria-labelledby="otros-titulo">
-          <div className={s.contenedor}>
-            <div className={s.cabeza} data-aparecer>
-              <div>
-                <p className={s.antetitulo}>También en {city.name}</p>
-                <h2 id="otros-titulo" className={s.titulo}>
-                  Otros <span className={s.tenue}>servicios.</span>
-                </h2>
-              </div>
-            </div>
-            <Rutas
-              columnas={4}
-              ir="Ver servicio"
-              rutas={relatedServices.map((sv) => ({
-                href: `/cobertura/${city.slug}/${sv.slug}`,
-                titulo: sv.name,
-                texto: sv.summary,
-                icono: visualServicio(sv.slug).icono,
-              }))}
-            />
-          </div>
-        </section>
-      ) : null}
-
-      {/* El mismo servicio en otras ciudades */}
-      <section id="ciudades" className={`${s.noche} ${s.seccion} ${s.seccionNoche} ${p.ancla}`} data-noche-zona="" aria-labelledby="ciudades-titulo">
+      {/* Cobertura: cómo se atiende esta ciudad y el mismo servicio en las demás */}
+      <section id="cobertura" className={`${s.noche} ${s.seccion} ${s.seccionNoche} ${p.ancla}`} data-noche-zona="" aria-labelledby="cobertura-titulo">
         <FondoNoche hilo="ninguno" />
         <div className={`${s.contenedor} ${i.dos}`}>
           <div data-aparecer>
-            <p className={s.antetitulo}>Otras ciudades</p>
-            <h2 id="ciudades-titulo" className={s.titulo}>
-              {service.name} <span className={s.tenue}>cerca de {city.name}.</span>
+            <p className={s.antetitulo}>Cobertura</p>
+            <h2 id="cobertura-titulo" className={s.titulo}>
+              {pegarCortas(service.name)} <span className={s.tenue}>en{"\u00A0"}{GEO_CITIES.length}{"\u00A0"}ciudades.</span>
             </h2>
-            <p className={s.lead}>El mismo estándar de instalación y documentación en cada ciudad donde trabajamos.</p>
+            <p className={s.lead}>{city.blurb}</p>
             <nav className={i.fichas} data-scroll-x="" aria-label={`${service.name} en otras ciudades`}>
               {GEO_CITIES.map((c) => (
                 <Link
@@ -357,16 +315,63 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               ))}
             </nav>
           </div>
+          <MapaMexico destacar={city.name} aparecer />
+        </div>
+      </section>
+
+      {/* Preguntas */}
+      <section id="preguntas" className={`${s.seccion} ${p.ancla}`} aria-labelledby="preguntas-titulo">
+        <div className={`${s.contenedor} ${s.faq}`}>
           <div data-aparecer>
-            <MapaMexico destacar={city.name} />
+            <p className={s.antetitulo}>Preguntas frecuentes</p>
+            <h2 id="preguntas-titulo" className={s.titulo}>
+              Antes de cotizar <span className={s.tenue}>{pegarCortas(`en ${city.name}`)}.</span>
+            </h2>
+            <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+            <FotoLateral nombre={FOTO_PREGUNTAS.nombre} alt={FOTO_PREGUNTAS.alt} posicion={FOTO_PREGUNTAS.posicion} telefono />
+          </div>
+          <div data-aparecer>
+            <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />
           </div>
         </div>
       </section>
 
+      {/* Otros servicios en la ciudad */}
+      {relatedServices.length > 0 ? (
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="otros-titulo">
+          <div className={s.contenedor}>
+            <div className={s.cabeza} data-aparecer>
+              <div>
+                <p className={s.antetitulo}>También en {city.name}</p>
+                <h2 id="otros-titulo" className={s.titulo}>
+                  Otros <span className={s.tenue}>servicios.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>Un solo responsable para toda tu tecnología.</p>
+            </div>
+            <Rutas
+              columnas={4}
+              ir="Ver servicio"
+              rutas={relatedServices.map((sv) => {
+                const tarjeta = tarjetaCobertura(sv.slug);
+                return {
+                  href: `/cobertura/${city.slug}/${sv.slug}`,
+                  titulo: sv.name,
+                  texto: servicioEnTarjeta(sv),
+                  icono: visualServicio(sv.slug).icono,
+                  imagen: tarjeta.nombre,
+                  encuadre: tarjeta.posicion,
+                };
+              })}
+            />
+          </div>
+        </section>
+      ) : null}
+
       <Cierre
         titulo={
           <>
-            Cotiza {service.name} <span className={s.tenue}>en {city.name}.</span>
+            Cotiza {pegarCortas(service.name)} <span className={s.tenue}>{pegarCortas(`en ${city.name}`)}.</span>
           </>
         }
         texto="Diagnóstico corto: alcance, fases y un presupuesto con sentido, sin alcance abierto."
@@ -374,6 +379,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
         origen={path}
         whatsapp={waHref}
         medicion={{ primario: "geo_service_footer_contact", whatsapp: "geo_service_footer_wa", ruta: path }}
+        imagen={cierreCobertura(service.slug)}
       />
     </main>
   );

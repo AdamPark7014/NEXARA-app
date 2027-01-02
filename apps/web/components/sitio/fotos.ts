@@ -99,6 +99,15 @@ function medidas(nombre: string): { width?: number; height?: number } {
   return m ? { width: m[0], height: m[1] } : {};
 }
 
+/**
+ * Variantes cuyo archivo mide menos de lo que dice su nombre. La foto del técnico en altura se reescaló después de
+ * generar sus variantes: la «960» sigue siendo la de 720 px. Anunciada como 960, el navegador la elegía para huecos de
+ * 600 px y la foto salía suave.
+ */
+const VARIANTE_REAL: Record<string, Partial<Record<number, number>>> = {
+  "campo-instalacion-ap-altura": { 960: 720 },
+};
+
 /** De estas fotos en webp también hay un JPG de 1600 para las vistas previas que no leen webp. */
 const CON_JPG = new Set(["muro-video-ancho"]);
 
@@ -128,7 +137,7 @@ export function foto(nombre: string, sizes = "(max-width: 734px) 100vw, 50vw"): 
   }
   const original = ORIGINAL[nombre];
   if (!original) return { src: `/fotos/${nombre}.jpg`, sizes, ...medidas(nombre) };
-  const variantes = ANCHOS.map((w) => ({ archivo: w, real: Math.min(w, original) })).filter(
+  const variantes = ANCHOS.map((w) => ({ archivo: w, real: VARIANTE_REAL[nombre]?.[w] ?? Math.min(w, original) })).filter(
     (v, i, todas) => todas.findIndex((o) => o.real === v.real) === i,
   );
   return {

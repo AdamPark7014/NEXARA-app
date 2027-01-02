@@ -145,8 +145,9 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                 <Copiar valor="gerencia@nexara.com.mx" etiqueta="correo" />
               </li>
             </ul>
+            {/* En el teléfono va como franja baja después de los canales: no empuja el formulario. */}
             <div className={x.fotoCanales}>
-              <FotoLateral nombre="equipo-nexara-polos" alt="Integrantes del equipo NEXARA con su uniforme" />
+              <FotoLateral nombre="equipo-nexara-polos" alt="Integrantes del equipo NEXARA con su uniforme" telefono />
             </div>
           </aside>
         </div>

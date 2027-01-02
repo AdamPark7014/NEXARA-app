@@ -80,6 +80,14 @@
   white-space: nowrap;
 }
 
+/* En el teléfono la ruta va en un solo renglón: la página actual es el título que viene justo debajo, y repetida ahí
+   caía a un segundo renglón (o salía cortada con puntos suspensivos en las notas del blog). Con dos migas se quedan las dos. */
+@media (max-width: 734px) {
+  .migas li:last-child:not(:nth-child(-n + 2)) {
+    display: none;
+  }
+}
+
 /* ── Hero de detalle ────────────────────────────────────────────────────── */
 
 /*
@@ -94,6 +102,14 @@
 .tituloLargo.tituloLargo {
   max-width: 19ch;
   font-size: var(--t-display);
+}
+
+/* Un título con una palabra muy larga («con responsabilidad.») no cabe en dos renglones a 44 px en el teléfono y deja
+   esa palabra sola en el tercero: baja lo justo para quedar en dos renglones parejos. */
+@media (max-width: 480px) {
+  .tituloChico.tituloChico {
+    font-size: min(var(--t-display), 9.6vw);
+  }
 }
 
 .heroVisual {
@@ -1327,5 +1343,176 @@ a.portada:hover img,
   }
   .modalidades.modalidades .tarjeta > .modalidadFoto {
     aspect-ratio: 3 / 1;
+  }
+}
+
+/* ── Guía del blog: columna de lectura con figuras ──────────────────────── */
+
+/* El texto va a 640 px, centrado en la columna de 720; las fotos ocupan la columna entera. */
+.columna {
+  min-width: 0;
+}
+
+.columna .prosa {
+  margin-top: 0;
+}
+
+.columna .prosa section > :not(figure),
+.columna > .articuloPie {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.columna > .articuloPie {
+  margin-top: clamp(48px, 6vw, 88px);
+  padding-bottom: 0;
+}
+
+/* Los capítulos se separan como las secciones de la página, a una escala menor: así toda la página lleva un ritmo.
+   En el teléfono se quedan juntos (44 px): la página ya es larga. */
+.columna .prosa section + section {
+  margin-top: clamp(44px, 7vw, 104px);
+}
+
+/* Cada capítulo abre con su señal (el hexágono de la marca con su ícono) y su número; sustituye al número suelto. */
+.columna .prosa h2::before {
+  content: none;
+}
+
+.capitulo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.capituloSenal {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 56px;
+  color: #fff;
+}
+
+.capituloSenal > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.capituloSenal > svg:first-child path {
+  fill: color-mix(in srgb, var(--c) 42%, #070b12);
+  stroke: color-mix(in srgb, var(--c) 80%, transparent);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.capituloSenal > svg:last-child {
+  position: relative;
+}
+
+.columna .prosa .capituloNumero {
+  margin-top: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.columna .prosa ul {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 12%, var(--card)), var(--card) 60%);
+  box-shadow: inset 4px 0 0 var(--c), inset 0 0 0 1px var(--line-soft), var(--sombra-sm);
+}
+
+.figura {
+  margin-top: clamp(28px, 3.4vw, 40px);
+}
+
+.figuraFotos {
+  display: grid;
+  gap: 12px;
+  aspect-ratio: 3 / 2;
+}
+
+.figuraFotos > button {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.figuraFotos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-xl);
+  background: var(--tile);
+  outline: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  outline-offset: -1px;
+}
+
+.figuraPar .figuraFotos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  aspect-ratio: 2 / 1;
+}
+
+.columna .prosa .figura figcaption {
+  max-width: 640px;
+  margin: 12px auto 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--c);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+
+@media (min-width: 1440px) {
+  .figuraAncha {
+    margin-right: calc(-1 * (clamp(24px, 4vw, 64px) + 250px));
+  }
+
+  .figuraAncha .figuraFotos {
+    aspect-ratio: 2 / 1;
+  }
+
+  .columna .prosa .figuraAncha figcaption {
+    margin-left: 40px;
+  }
+}
+
+@media (max-width: 734px) {
+  .columna .prosa p {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .columna .prosa li {
+    font-size: 16px;
+  }
+
+  .columna .prosa ul {
+    padding: 18px;
+  }
+
+  .capituloSenal {
+    width: 48px;
+    height: 52px;
+  }
+
+  .figuraFotos {
+    aspect-ratio: 4 / 3;
+  }
+
+  .figuraPar .figuraFotos {
+    gap: 10px;
+    aspect-ratio: 8 / 5;
+  }
+
+  .columna > .articuloPie {
+    margin-top: 36px;
   }
 }

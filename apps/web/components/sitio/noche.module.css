@@ -14,9 +14,10 @@
   background: var(--bg);
 }
 
-/* Con una foto montada en el corte, el escenario termina más cerca de ella. */
+/* Con una foto montada en el corte, el escenario termina más cerca de ella, pero sin pegarle el texto: ese tramo iba a
+   menos de la mitad del aire de los demás saltos entre secciones. */
 .escena.conVisual {
-  padding-bottom: clamp(40px, 5vw, 64px);
+  padding-bottom: clamp(56px, 8vw, 112px);
 }
 
 .fondo {

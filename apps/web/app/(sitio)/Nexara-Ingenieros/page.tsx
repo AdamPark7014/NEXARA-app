@@ -4,9 +4,14 @@ import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
 import HeroInterior from "@/components/sitio/HeroInterior";
+import PasosFoto, { type PasoFoto } from "@/components/sitio/PasosFoto";
+import ObraDestacada from "@/components/sitio/ObraDestacada";
+import FotoLateral from "@/components/sitio/FotoLateral";
+import Certificaciones from "@/components/sitio/Certificaciones";
 import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
-import { foto } from "@/components/sitio/fotos";
+import { FOTO_REAL as F } from "@/components/sitio/evidencia";
+import { OBRAS } from "@/components/sitio/obras";
 
 export const metadata = {
   title: { absolute: "NEXARA Ingenieros: división de campo | NEXARA" },
@@ -16,21 +21,28 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-const LINEAS = [
+/** Las tres líneas, cada una con una foto real del trabajo. Ninguna foto se repite en la página. */
+const LINEAS: PasoFoto[] = [
   {
     titulo: "Instalación",
     texto: "Cableado estructurado, fibra, racks, energía y enfriamiento, con evidencia y documentación del sitio.",
-    puntos: ["Cableado y fibra", "Racks y energía", "Entrega documentada"],
+    foto: F.montaje.nombre,
+    alt: F.montaje.alt,
+    encuadre: F.montaje.pos,
   },
   {
     titulo: "Integración",
-    texto: "Puesta en marcha, configuración y pruebas. Lo instalado queda operando, no «listo para que alguien más lo configure».",
-    puntos: ["Configuración", "Pruebas en sitio", "Capacitación básica"],
+    texto: "Puesta en marcha, configuración, pruebas y capacitación básica: lo instalado queda operando.",
+    foto: F.rack.nombre,
+    alt: F.rack.alt,
+    encuadre: "center 42%",
   },
   {
     titulo: "Mantenimiento",
     texto: "Preventivo y correctivo con SLA: visitas programadas y respuesta cuando el sitio no puede esperar.",
-    puntos: ["Preventivo", "Correctivo", "SLA acordado"],
+    foto: F.colabora.nombre,
+    alt: F.colabora.alt,
+    encuadre: "center 32%",
   },
 ];
 
@@ -40,6 +52,9 @@ const CREDENCIALES = [
   "Cableado estructurado con estándares CommScope y Belden",
   "Experiencia en campo con redes Cisco y Fortinet",
 ];
+
+/** La obra que se cuenta completa aquí: cableado y canalización de un edificio entero. */
+const OBRA = OBRAS.find((ob) => ob.id === "tlaxcala");
 
 export default function NexaraIngenierosPage() {
   return (
@@ -59,16 +74,8 @@ export default function NexaraIngenierosPage() {
             <Flecha />
           </Link>
         }
-        visual={
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            {...foto("equipo-tecnico-nexara-uniforme", "(max-width: 1260px) 100vw, 1200px")}
-            alt="Técnicos de NEXARA con uniforme en un sitio de trabajo"
-            fetchPriority="high"
-            decoding="async"
-            style={{ objectPosition: "center 30%" }}
-          />
-        }
+        fotoFondo={{ nombre: "equipo-tecnico-nexara-uniforme", posicion: "center 22%", corrido: true }}
+        tituloChico
       />
 
       <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="lineas-titulo">
@@ -79,27 +86,23 @@ export default function NexaraIngenierosPage() {
               De la obra <span className={s.tenue}>a la operación.</span>
             </h2>
           </div>
-          <ol className={p.tres}>
-            {LINEAS.map((l, n) => (
-              <li key={l.titulo} className={p.tresItem} data-aparecer>
-                <span className={p.tresNumero}>{String(n + 1).padStart(2, "0")}</span>
-                <h3 className={p.tresTitulo}>{l.titulo}</h3>
-                <p className={p.tresTexto}>{l.texto}</p>
-                <ul className={p.lista}>
-                  {l.puntos.map((pt) => (
-                    <li key={pt}>
-                      <PublicIcon name="check" size={18} />
-                      {pt}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <PasosFoto pasos={LINEAS} etiqueta="Las tres líneas de trabajo" />
         </div>
       </section>
 
-      <section className={s.seccion} aria-labelledby="credenciales-titulo">
+      {OBRA ? (
+        <ObraDestacada
+          id="obra-ingenieros"
+          obra={OBRA}
+          titulo={
+            <>
+              Una obra, <span className={s.tenue}>contada con su evidencia.</span>
+            </>
+          }
+        />
+      ) : null}
+
+      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="credenciales-titulo">
         <div className={`${s.contenedor} ${i.dos}`}>
           <div data-aparecer>
             <p className={s.antetitulo}>Campo</p>
@@ -107,6 +110,7 @@ export default function NexaraIngenierosPage() {
               Trabajo certificado, <span className={s.tenue}>entrega formal.</span>
             </h2>
             <p className={s.lead}>Acreditaciones vigentes y estándares aplicables, para que la obra no dependa de la improvisación.</p>
+            <FotoLateral nombre={F.altura.nombre} alt={F.altura.alt} posicion="center 45%" telefono />
           </div>
           <div className={i.tarjeta} data-aparecer>
             <span className={i.tarjetaEtiqueta}>
@@ -123,6 +127,8 @@ export default function NexaraIngenierosPage() {
           </div>
         </div>
       </section>
+
+      <Certificaciones />
 
       <Cierre
         titulo={

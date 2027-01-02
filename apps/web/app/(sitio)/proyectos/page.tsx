@@ -266,7 +266,7 @@ export default async function PropuestaProyectos() {
             <div className={s.sinTelefono}>
               <ListaCiudades />
             </div>
-            <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" />
+            <FranjaFoto nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" pie="El equipo que llega a tu sitio" posicion="center 30%" telefono />
           </div>
           <div data-aparecer>
             <MapaMexico />

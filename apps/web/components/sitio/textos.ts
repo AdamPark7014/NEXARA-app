@@ -86,7 +86,45 @@ const INDUSTRIA_EN_FRASE: Record<string, string> = {
 
 export const industriaEnFrase = (i: { slug: string; name: string }) => INDUSTRIA_EN_FRASE[i.slug] ?? i.name.toLowerCase();
 
+/**
+ * La línea de cada servicio dentro de una tarjeta: un vistazo que cabe en tres renglones aunque la tarjeta sea angosta
+ * (cuatro por fila en una tablet acostada). El resumen largo de `lib/seo` se queda en el hero y en la descripción.
+ */
+const SERVICIO_EN_TARJETA: Record<string, string> = {
+  "erp-industrial": "Toda la operación en una sola plataforma.",
+  "camaras-cctv": "Videovigilancia IP y HD, diseñada e instalada.",
+  "equipo-de-computo": "Venta, renta, mantenimiento y soporte de cómputo.",
+  "redes-y-conectividad": "Cableado estructurado, Wi‑Fi y enlaces WAN.",
+  "soporte-ti-pyme": "Mesa de ayuda, soporte en sitio y control de equipos.",
+  "ciberseguridad-empresas": "Protección de infraestructura, datos y continuidad.",
+  "infraestructura-ti": "Diseño, modernización y soporte de infraestructura.",
+  "mesa-de-ayuda-ti": "Soporte con tiempos de respuesta claros.",
+  "automatizacion-de-procesos": "Tareas repetitivas digitalizadas, con menos errores.",
+  "servicios-gestionados-ti": "Tu tecnología administrada de forma continua.",
+};
+
+export const servicioEnTarjeta = (s: { slug: string; summary: string }) => SERVICIO_EN_TARJETA[s.slug] ?? s.summary;
+
+/** Lo mismo para las soluciones que se enlazan desde cada ciudad (industria/servicio). */
+const SOLUCION_EN_TARJETA: Record<string, string> = {
+  "retail/camaras-cctv": "Cada sucursal a la vista, con el mismo estándar.",
+  "manufactura/camaras-cctv": "Perímetro, naves y accesos con grabación continua.",
+  "seguridad-electronica/camaras-cctv": "Zonas de riesgo cubiertas y grabaciones a la mano.",
+  "retail/redes-y-conectividad": "Wi‑Fi de clientes aparte y cajas siempre en línea.",
+  "pymes-y-startups/soporte-ti-pyme": "Mesa de ayuda con SLA, remota y en sitio.",
+  "pymes-y-startups/equipo-de-computo": "Equipos probados y configurados antes de llegar.",
+  "retail/mesa-de-ayuda-ti": "Atención por prioridad y reporte mensual.",
+};
+
+export const solucionEnTarjeta = (l: { industry: string; service: string; texto: string }) => SOLUCION_EN_TARJETA[`${l.industry}/${l.service}`] ?? l.texto;
+
 /** «Puebla», no «Puebla (Puebla)»; «Monterrey, Nuevo León» cuando la región sí agrega algo. */
 export function lugar(c: { name: string; region: string }) {
   return c.name === c.region || c.region === "CDMX" ? c.name : `${c.name}, ${c.region}`;
 }
+
+/**
+ * Pega con espacio duro las palabras de una o dos letras en minúscula (y, e, o, a, de, en, la, el) a la palabra que les
+ * sigue: un título no deja «Cámaras CCTV e» al final de un renglón ni parte «en Puebla». Las siglas (TI, IP) no se tocan.
+ */
+export const pegarCortas = (texto: string) => texto.replace(/(^|\s)([a-záéíóúñ]{1,2})\s+(?=\S)/gu, "$1$2\u00A0");

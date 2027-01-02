@@ -426,7 +426,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
                 </Link>
               ))}
             </nav>
-            <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" telefono />
+            <FranjaFoto nombre="descarga-equipo-camioneta-nexara" alt="Técnico de NEXARA descargando equipo nuevo en el sitio del cliente" pie="Entrega de equipo en sitio" posicion="center 35%" telefono />
           </div>
           <div data-aparecer>
             <MapaMexico />

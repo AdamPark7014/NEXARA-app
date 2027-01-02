@@ -18,7 +18,15 @@ import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
 import SimuladorCobertura from "@/components/sitio/SimuladorCobertura";
 import BarraLectura from "@/components/sitio/BarraLectura";
-import { foto, fotoOg } from "@/components/sitio/fotos";
+import { foto, fotoOg, sizesCubre } from "@/components/sitio/fotos";
+import { HEXAGONO } from "@/components/sitio/senales";
+import { findServiceLanding } from "@/lib/seo/programmatic-landings";
+import Ampliar from "@/components/sitio/Ampliar";
+import ObraDestacada from "@/components/sitio/ObraDestacada";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { OBRAS } from "@/components/sitio/obras";
+import { CAJA_FIGURA, iconoCapitulo, visualGuia, type FiguraGuia } from "@/components/sitio/guias-visual";
+import p from "@/components/sitio/paginas.module.css";
 
 type Params = { slug: string };
 
@@ -124,6 +132,42 @@ function Pie() {
   );
 }
 
+/** Medidas de una foto del catálogo, para pedir la variante que llena un recuadro recortado. */
+const medidasDe = (nombre: string) => {
+  const f = foto(nombre);
+  return { w: f.width ?? 3, h: f.height ?? 2 };
+};
+
+/** `sizes` de una figura de la lectura: columna de 720 px, ancha (desde 1440 px) o pareja. */
+function sizesFigura(f: { w: number; h: number }, figura: FiguraGuia): string {
+  const pide = (caja: { w: number; h: number }) => Math.ceil(caja.w * Math.max(1, f.w / f.h / (caja.w / caja.h)));
+  const par = figura.fotos.length > 1;
+  const telefono = par ? Math.ceil(50 * Math.max(1, (f.w / f.h) / 0.8)) : Math.ceil(100 * Math.max(1, (f.w / f.h) / (4 / 3)));
+  const columna = par ? pide({ w: 354, h: 354 }) : pide(CAJA_FIGURA.columna);
+  const ancha = par ? pide(CAJA_FIGURA.par) : pide(CAJA_FIGURA.ancha);
+  return figura.ancha ? `(max-width: 734px) ${telefono}vw, (max-width: 1439px) ${columna}px, ${ancha}px` : `(max-width: 734px) ${telefono}vw, ${columna}px`;
+}
+
+function Figura({ figura }: { figura: FiguraGuia }) {
+  const clases = [i.figura, figura.ancha ? i.figuraAncha : "", figura.fotos.length > 1 ? i.figuraPar : ""].filter(Boolean).join(" ");
+  return (
+    <figure className={clases} data-aparecer>
+      <div className={i.figuraFotos}>
+        {figura.fotos.map((f) => {
+          const img = foto(f.nombre, sizesFigura(f, figura));
+          return (
+            <Ampliar key={f.nombre} src={img.src} pie={f.alt}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...img} width={f.w} height={f.h} alt={f.alt} loading="lazy" decoding="async" style={f.pos ? { objectPosition: f.pos } : undefined} />
+            </Ampliar>
+          );
+        })}
+      </div>
+      <figcaption>{figura.pie}</figcaption>
+    </figure>
+  );
+}
+
 function OtrasGuias({ actual }: { actual?: string }) {
   const otras = GUIAS.filter((g) => g.slug !== actual).slice(0, 3);
   return (
@@ -133,11 +177,11 @@ function OtrasGuias({ actual }: { actual?: string }) {
         <h2 id="otras-guias" className={s.titulo}>
           Más guías <span className={s.tenue}>del equipo.</span>
         </h2>
-        <ul className={x.notas}>
+        <ul className={`${x.notas} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Más guías">
           {otras.map((g, n) => (
             <li key={g.slug} className={`${x.nota} ${x.notaTercio}`} data-aparecer data-luz="" data-inclina="4" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(g.foto, "(max-width: 900px) 100vw, 400px")} alt="" loading="lazy" decoding="async" />
+              <img {...foto(g.foto, sizesCubre(medidasDe(g.foto), { telefono: 0.78, escritorio: 0.9 }, 84, 390))} alt="" loading="lazy" decoding="async" />
               <div className={x.notaTexto}>
                 <p className={x.notaEtiqueta}>
                   {g.tema} · {g.lectura} min
@@ -158,6 +202,10 @@ function OtrasGuias({ actual }: { actual?: string }) {
 }
 
 function GuiaPagina({ guia }: { guia: Guia }) {
+  const visual = visualGuia(guia.slug);
+  const obra = OBRAS.find((ob) => ob.id === visual.obra);
+  const servicio = visual.paso ? findServiceLanding(visual.paso.servicio) : undefined;
+  const total = guia.secciones.length;
   return (
     <main aria-label={guia.titulo}>
       <Estructurados
@@ -169,77 +217,140 @@ function GuiaPagina({ guia }: { guia: Guia }) {
         modificada={guia.publicada}
       />
       <BarraLectura articulo="nota" />
-      <article id="nota" aria-labelledby="nota-titulo">
-        <HeroInterior
-          id="nota-titulo"
-          tituloLargo
-          migas={[{ href: "/", label: "Inicio" }, { href: "/blog", label: "Blog" }, { label: guia.titulo }]}
-          antetitulo={
-            <>
-              <span className={s.anteDato}>{guia.tema}</span>
-              <span className={s.anteDato}>{guia.lectura} min</span>
-              <time className={s.anteDato} dateTime={guia.publicada}>
-                {fechaLarga(guia.publicada)}
-              </time>
-            </>
-          }
-          titulo={guia.titulo}
-          lead={guia.resumen}
-          visual={
-            // eslint-disable-next-line @next/next/no-img-element
-            <img {...foto(guia.foto, "(max-width: 1260px) 100vw, 1200px")} alt="" fetchPriority="high" decoding="async" />
-          }
-        />
+      <HeroInterior
+        id="nota-titulo"
+        tituloLargo
+        migas={[{ href: "/", label: "Inicio" }, { href: "/blog", label: "Blog" }, { label: guia.tema }]}
+        antetitulo={
+          <>
+            <span className={s.anteDato}>{guia.tema}</span>
+            <span className={s.anteDato}>{guia.lectura} min</span>
+            <time className={s.anteDato} dateTime={guia.publicada}>
+              {fechaLarga(guia.publicada)}
+            </time>
+          </>
+        }
+        titulo={guia.titulo}
+        lead={guia.resumen}
+        fotoFondo={{ nombre: guia.foto, ...visual.portada }}
+      />
 
-        <div className={x.lectura}>
+      <article id="nota" aria-labelledby="nota-titulo" className={x.lectura}>
         <IndiceGuia secciones={guia.secciones.map((sc, n) => ({ id: `parte-${n + 1}`, titulo: sc.titulo }))} />
-        <div className={i.articulo} style={{ paddingTop: 0 }}>
+        <div className={i.columna}>
           <div className={i.prosa}>
-            {guia.secciones.map((sc, n) => (
-              <section key={sc.titulo} id={`parte-${n + 1}`}>
-                <h2>{sc.titulo}</h2>
-                {sc.parrafos.map((p) => (
-                  <p key={p.slice(0, 40)}>{p}</p>
-                ))}
-                {sc.puntos ? (
-                  <ul>
-                    {sc.puntos.map((pt) => (
-                      <li key={pt}>
-                        <PublicIcon name="check" size={18} />
-                        {pt}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </section>
-            ))}
+            {guia.secciones.map((sc, n) => {
+              const figura = visual.figuras.find((f) => f.capitulo === n + 1);
+              return (
+                <section key={sc.titulo} id={`parte-${n + 1}`} style={{ "--c": SENALES[n % SENALES.length].color } as CSSProperties}>
+                  <div className={i.capitulo}>
+                    <span className={i.capituloSenal} aria-hidden="true">
+                      <svg viewBox="0 0 52 56">
+                        <path d={HEXAGONO} />
+                      </svg>
+                      <PublicIcon name={iconoCapitulo(guia.slug, n)} size={22} />
+                    </span>
+                    <p className={i.capituloNumero}>
+                      Parte {n + 1} de {total}
+                    </p>
+                  </div>
+                  <h2>{sc.titulo}</h2>
+                  {sc.parrafos.map((pa) => (
+                    <p key={pa.slice(0, 40)}>{pa}</p>
+                  ))}
+                  {sc.puntos ? (
+                    <ul>
+                      {sc.puntos.map((pt) => (
+                        <li key={pt}>
+                          <PublicIcon name="check" size={18} />
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {figura ? <Figura figura={figura} /> : null}
+                </section>
+              );
+            })}
           </div>
-
-          <aside className={i.siguiente} aria-label="Siguiente paso">
-            <p>
-              ¿Lo quieres resuelto en tu sitio?
-              <span>Lo revisamos en un diagnóstico y te decimos qué conviene.</span>
-            </p>
-            <Link href={guia.solucion.href} className={`${s.boton} ${s.botonSecundario}`}>
-              {guia.solucion.label}
-              <Flecha />
-            </Link>
-          </aside>
           <Pie />
-        </div>
         </div>
       </article>
 
       {guia.interactivo === "cctv" ? (
-        <section className={s.seccion} aria-labelledby="pruebalo-titulo" style={{ paddingTop: 0 }}>
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="pruebalo-titulo">
           <div className={s.contenedor}>
-            <p className={s.antetitulo}>Pruébalo</p>
-            <h2 id="pruebalo-titulo" className={s.titulo}>
-              Mueve las cámaras <span className={s.tenue}>y mira qué queda a ciegas.</span>
-            </h2>
+            <div className={s.cabeza}>
+              <div>
+                <p className={s.antetitulo}>Pruébalo</p>
+                <h2 id="pruebalo-titulo" className={s.titulo}>
+                  Mueve las cámaras <span className={s.tenue}>y mira qué queda a ciegas.</span>
+                </h2>
+              </div>
+              <p className={s.lead}>
+                <Link href={guia.solucion.href} className={s.enlace}>
+                  {guia.solucion.label}
+                  <Flecha />
+                </Link>
+              </p>
+            </div>
             <SimuladorCobertura />
           </div>
         </section>
+      ) : servicio && visual.paso ? (
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="paso-titulo">
+          <div className={s.contenedor}>
+            <article className={`${p.servicio} ${p.servicioInverso}`} style={{ "--c": SENALES[1].color } as CSSProperties}>
+              <div data-aparecer>
+                <div className={p.servicioCabeza}>
+                  <span className={i.capituloSenal} aria-hidden="true">
+                    <svg viewBox="0 0 52 56">
+                      <path d={HEXAGONO} />
+                    </svg>
+                    <PublicIcon name="arrowRight" size={22} />
+                  </span>
+                  <p className={s.antetitulo}>{servicio.name}</p>
+                </div>
+                <h2 id="paso-titulo" className={p.servicioTitulo}>
+                  ¿Lo quieres resuelto en tu sitio?
+                </h2>
+                <p className={p.servicioTexto}>Lo revisamos en un diagnóstico y te decimos qué conviene.</p>
+                <ul className={p.lista}>
+                  {servicio.deliverables.map((d) => (
+                    <li key={d}>
+                      <PublicIcon name="check" size={18} />
+                      {d}
+                    </li>
+                  ))}
+                </ul>
+                <p className={p.servicioEnlace}>
+                  <Link href={guia.solucion.href} className={`${s.boton} ${s.botonSecundario}`}>
+                    {guia.solucion.label}
+                    <Flecha />
+                  </Link>
+                </p>
+              </div>
+              <figure className={p.servicioArte} data-luz="" data-inclina="5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...foto(visual.paso.nombre, "(max-width: 734px) 100vw, (max-width: 1068px) 55vw, 620px")} alt={visual.paso.alt} loading="lazy" decoding="async" style={visual.paso.pos ? { objectPosition: visual.paso.pos } : undefined} />
+              </figure>
+            </article>
+          </div>
+        </section>
+      ) : null}
+
+      {obra ? (
+        <ObraDestacada
+          id="obra-guia"
+          obra={obra}
+          titulo={
+            <>
+              De la guía <span className={s.tenue}>a la obra.</span>
+            </>
+          }
+        />
+      ) : visual.equipo ? (
+        <TrabajoReal fotos={visual.equipo} />
       ) : null}
 
       <OtrasGuias actual={guia.slug} />
@@ -252,6 +363,7 @@ function GuiaPagina({ guia }: { guia: Guia }) {
         }
         texto="Diagnóstico corto en Puebla o CDMX. Te decimos qué instalar, qué posponer y qué presupuesto tiene sentido."
         origen={`/blog/${guia.slug}`}
+        imagen={visual.cierre}
       />
     </main>
   );

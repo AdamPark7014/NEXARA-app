@@ -24,7 +24,15 @@ const F = {
   entrega: { nombre: "tecnico-nexara-entrega-equipo-sitio", w: 1920, h: 1280, alt: "Técnico de NEXARA entregando equipo en sitio", pie: "Entrega de equipo en sitio", lugar: "Soporte" },
   colabora: { nombre: "tecnicos-mantenimiento-pc-colaboracion", w: 1920, h: 2400, alt: "Técnicos de NEXARA dando mantenimiento a un equipo", pie: "Mantenimiento de equipo", lugar: "Soporte" },
   equipo: { nombre: "equipo-tecnico-nexara-uniforme", w: 1920, h: 1279, alt: "Tres técnicos de NEXARA con el uniforme de la empresa", pie: "Cuadrilla propia", lugar: "Equipo", pos: "center 30%" },
+  patio: { nombre: "campo-levantamiento-patio", w: 1086, h: 808, alt: "Integrante de NEXARA en el levantamiento de un patio de tractocamiones", pie: "Levantamiento en sitio", lugar: "Diagnóstico", pos: "30% center" },
+  exterior: { nombre: "obra-cuautitlan-4", w: 960, h: 1280, alt: "Cámara en el exterior de la nave con su canalización", pie: "Cámara en el exterior", lugar: "Bodega, Cuautitlán" },
+  conduit: { nombre: "obra-cuautitlan-5", w: 1280, h: 720, alt: "Tubería conduit recorriendo la nave entre columnas", pie: "Tubería conduit en la nave", lugar: "Bodega, Cuautitlán" },
+  camioneta: { nombre: "descarga-equipo-camioneta-nexara", w: 1920, h: 1280, alt: "Técnico de NEXARA descargando equipo nuevo en el sitio del cliente", pie: "Equipo nuevo en sitio", lugar: "Entrega" },
+  altura: { nombre: "campo-instalacion-ap-altura", w: 1440, h: 2560, alt: "Técnico con arnés instala un equipo en lo alto de un poste", pie: "Instalación en altura", lugar: "Exterior", pos: "center 40%" },
 } satisfies Record<string, FotoReal>;
+
+/** El catálogo completo, para las páginas que eligen foto por foto (cobertura-visual.ts). */
+export const FOTO_REAL = F;
 
 type Linea = keyof typeof NOMBRE_LINEA;
 

@@ -102,7 +102,7 @@ function ruta(c: { x: number; y: number }) {
  * Mapa vectorial de México: estados, base en Puebla y CDMX, y rutas animadas a las ciudades atendidas. Con
  * `destacar` (el nombre de una ciudad de cobertura) deja esa ruta encendida y atenúa las demás.
  */
-export default function MapaMexico({ destacar, acercar, aspecto }: { destacar?: string; acercar?: boolean; aspecto?: number }) {
+export default function MapaMexico({ destacar, acercar, aspecto, aparecer }: { destacar?: string; acercar?: boolean; aspecto?: number; /** Entra con la página (`data-aparecer`) sin necesitar un envoltorio. */ aparecer?: boolean }) {
   const activa = destacar ? (SEDE_DE[destacar] ?? destacar) : undefined;
   const extra = EXTRAS.find((c) => c.nombre === activa);
   const marca = (nombre: string) => (nombre === activa ? { "data-activa": "" } : {});
@@ -113,7 +113,7 @@ export default function MapaMexico({ destacar, acercar, aspecto }: { destacar?: 
       : `${CAJA.x} ${CAJA.y} ${CAJA.w} ${CAJA.h}`;
   const ciudades = (extra ? [...CIUDADES_MAPA, extra] : CIUDADES_MAPA).filter((c) => c.nombre === activa || cabe(c, caja));
   return (
-    <figure className={s.mapaMx} data-hay-activa={activa ? "" : undefined}>
+    <figure className={s.mapaMx} data-hay-activa={activa ? "" : undefined} data-aparecer={aparecer ? "" : undefined}>
       <svg viewBox={caja} role="img" aria-labelledby="mapa-mx-titulo">
         <title id="mapa-mx-titulo">
           {destacar

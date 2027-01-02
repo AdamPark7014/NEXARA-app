@@ -11,7 +11,7 @@ import { GEO_CITIES, isGeoServiceSlug } from "@/lib/seo/geo-cities";
 import { JsonLd } from "@/lib/seo/json-ld";
 import { NEXARA_DIRECCION_POSTAL } from "@/lib/brand";
 import PublicIcon from "@/app/components/PublicIcon";
-import { industriaEnFrase, retoDe, servicioEnFrase } from "@/components/sitio/textos";
+import { industriaEnFrase, retoDe, servicioEnFrase, servicioEnTarjeta } from "@/components/sitio/textos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
@@ -381,7 +381,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
                       href: `/soluciones/${item.industry.slug}/${item.service.slug}`,
                       etiqueta: item.industry.name,
                       titulo: item.service.name,
-                      texto: item.service.summary,
+                      texto: servicioEnTarjeta(item.service),
                       imagen: `render-${visualServicio(item.service.slug).ancla}`,
                     },
               )}

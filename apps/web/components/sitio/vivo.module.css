@@ -65,15 +65,19 @@
   transition: width 0.3s var(--ease-out);
 }
 
+/* Cada nodo lleva un tinte de su color también por dentro: sobre una sección clara, con el relleno blanco, los que
+   faltan por leer se veían como huecos grises y no como las paradas de color que son. */
 .recorrido path {
-  fill: var(--bg);
+  fill: color-mix(in srgb, var(--c) 18%, var(--bg));
   stroke: color-mix(in srgb, var(--c) 72%, rgb(var(--tinta)));
   stroke-width: 5;
-  transition: fill 0.3s var(--ease), stroke 0.3s var(--ease);
+  /* El color cambia de golpe: al fundir de un tono a otro (del azul de «ya leído» al ámbar o al magenta) el nodo
+     pasaba por un gris sucio a medio camino. Lo que se anima es su tamaño y su halo. */
+  transition: filter 0.3s var(--ease);
 }
 
 .recorrido[data-noche] path {
-  fill: #070b12;
+  fill: color-mix(in srgb, var(--c) 24%, #070b12);
 }
 
 .recorrido button[data-estado="visto"] path {
@@ -657,6 +661,21 @@
   width: min(440px, calc(54% - 72px));
 }
 
+/* Cerrada, en reposo: el ícono más vivo y, de pie, el canto y el brillo de su color a media luz. Sin eso las cinco se
+   leían como barras negras sobre la sección clara. Al acercar el cursor se enciende entera, como antes. */
+.puerta:not([data-abierta]) .puertaIcono {
+  background: color-mix(in srgb, var(--c) 58%, #070b12);
+}
+
+@media (min-width: 901px) {
+  .puerta:not([data-abierta])::after {
+    opacity: 0.5;
+  }
+  .puerta:not([data-abierta]):hover::after {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 900px) {
   .puerta > img {
     display: none;
@@ -689,6 +708,23 @@
 .panalFoto {
   max-width: 760px;
   margin-inline: auto;
+}
+
+/* En el teléfono el título nombra los logos: van primero, y la foto cierra la sección. */
+@media (max-width: 734px) {
+  .panalGrupo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panalGrupo > .panalFoto {
+    order: 1;
+    width: 100%;
+  }
+
+  .panalGrupo > .panal {
+    margin-top: 20px;
+  }
 }
 
 .panal {

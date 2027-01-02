@@ -160,6 +160,16 @@
 /* Cámara: disco blanco con anillo de acento, carcasa tipo bala que gira y número en insignia */
 .camara {
   outline: none;
+  transition: filter 0.2s var(--ease);
+}
+
+/* La cámara entera responde: se enciende al pasar el cursor y se apaga un punto al presionarla. */
+.camara:hover {
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.camara:active {
+  filter: brightness(0.86) drop-shadow(0 1px 3px color-mix(in srgb, var(--accent) 70%, transparent));
 }
 
 .brazo {
@@ -442,5 +452,48 @@
 
   .agarre {
     touch-action: none;
+  }
+
+  /* El tablero cabe en menos alto: la cifra con su leyenda al lado, las tres zonas en un renglón (cifra arriba, nombre
+     abajo) y los botones juntos. */
+  .medida {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+
+  .zonas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .zonas li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icono cifra"
+      "nombre nombre";
+    gap: 2px 6px;
+    padding: 10px 12px;
+  }
+
+  .zonas li svg {
+    grid-area: icono;
+  }
+
+  .zonas li span {
+    grid-area: nombre;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fg-2);
+  }
+
+  .zonas b {
+    grid-area: cifra;
+    font-size: 18px;
+    color: var(--fg);
+  }
+
+  .botones {
+    gap: 4px 8px;
   }
 }

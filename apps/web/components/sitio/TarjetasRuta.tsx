@@ -15,6 +15,8 @@ export type Ruta = {
   icono?: PublicIconName;
   /** Imagen de public/fotos que abre la tarjeta (sin ella, la tarjeta va con su ícono). */
   imagen?: string;
+  /** Qué parte de la foto se queda al recortarla a 16:10 (`object-position`); por omisión, el centro. */
+  encuadre?: string;
 };
 
 type Props = {
@@ -38,7 +40,7 @@ export default function Rutas({ rutas, ir = "Ver detalle", columnas = 3, nivel =
             {r.imagen ? (
               <span className={i.rutaImagen}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...foto(r.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 94vw, 400px")} alt="" loading="lazy" decoding="async" />
+                <img {...foto(r.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 94vw, 400px")} alt="" loading="lazy" decoding="async" style={r.encuadre ? { objectPosition: r.encuadre } : undefined} />
                 {r.imagen.startsWith("escena-") ? <span className={i.rutaRotulo}>Escena ilustrativa</span> : null}
               </span>
             ) : null}

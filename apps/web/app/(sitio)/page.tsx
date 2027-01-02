@@ -209,7 +209,7 @@ export default async function Inicio({ searchParams }: Props) {
 
       <section className={`${s.seccion} ${pn.seccionCifras}`} aria-label="NEXARA en cifras">
         <div className={`${s.contenedor} ${ff.par}`}>
-          <FranjaFoto nombre="campo-instalacion-ap-altura" alt="Técnico con arnés instala un equipo en lo alto de un poste" pie="Instalación de Wi‑Fi en exterior" posicion="center 40%" />
+          <FranjaFoto nombre="campo-instalacion-ap-altura" alt="Técnico con arnés instala un equipo en lo alto de un poste" pie="Instalación de Wi‑Fi en exterior" posicion="center 40%" telefono />
           <ul className={`${pn.cifras} ${ff.dosPorDos}`}>
             {CIFRAS.map((c, i) => (
               <li key={c.texto} data-aparecer style={{ "--c": SENALES[i].color } as CSSProperties}>
