@@ -40,7 +40,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 /** Nuevo artículo, o corregir uno ([productId]). Se lee del servidor al abrir para no pisar lo que otro cambió. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HojaArticulo(productId: Long?, onGuardado: (String) -> Unit, onCerrar: () -> Unit) {
+internal fun HojaArticulo(
+    productId: Long?,
+    onGuardado: (String) -> Unit,
+    onCerrar: () -> Unit,
+    /** Alta desde «Entrada»: con la clave nueva y su aviso se sigue directo a la primera entrada. Sin esto, [onGuardado]. */
+    onDadoDeAlta: ((String, String) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val repo = remember(context) { ArticulosRepository(context) }
     val scope = rememberCoroutineScope()
@@ -87,7 +93,9 @@ internal fun HojaArticulo(productId: Long?, onGuardado: (String) -> Unit, onCerr
         scope.launch {
             try {
                 val r = repo.guardar(productId, cuerpo)
-                onGuardado(if (alta) ArticuloRules.avisoDeAlta(r) else "«${r.name.orEmpty()}» quedó corregido.")
+                val aviso = if (alta) ArticuloRules.avisoDeAlta(r) else "«${r.name.orEmpty()}» quedó corregido."
+                val clave = r.sku?.trim().orEmpty()
+                if (alta && onDadoDeAlta != null && clave.isNotEmpty()) onDadoDeAlta(clave, aviso) else onGuardado(aviso)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

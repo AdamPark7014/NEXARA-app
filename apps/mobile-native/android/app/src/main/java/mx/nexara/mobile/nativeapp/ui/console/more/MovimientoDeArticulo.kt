@@ -2,7 +2,6 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,7 +9,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -27,7 +25,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
  * que lo que se ve y lo que se registra es lo mismo que en el escáner ([MovimientoPorCodigo]).
  */
 @Composable
-internal fun HojaMovimiento(clave: String, onHecho: (String) -> Unit, onCerrar: () -> Unit) {
+internal fun HojaMovimiento(
+    clave: String,
+    /** Con qué movimiento abre: «Salida» cuando se llegó por ese botón. */
+    inicial: EscaneoRules.Movimiento = EscaneoRules.Movimiento.ENTRADA,
+    onHecho: (String) -> Unit,
+    onCerrar: () -> Unit,
+) {
     val contexto = LocalContext.current
     val repo = remember { EscaneoRepository(contexto.applicationContext) }
     var producto by remember { mutableStateOf<ProductoPorCodigoDto?>(null) }
@@ -58,10 +62,8 @@ internal fun HojaMovimiento(clave: String, onHecho: (String) -> Unit, onCerrar: 
         titulo = "Registrar movimiento",
         abrirCompleta = true,
     ) {
-        Column(
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        // La hoja ya trae sus márgenes: con otros 16 aquí el formulario quedaba más angosto que en las demás.
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val encontrado = producto
             val fallo = error
             when {
@@ -71,6 +73,7 @@ internal fun HojaMovimiento(clave: String, onHecho: (String) -> Unit, onCerrar: 
                         r = encontrado,
                         almacenes = almacenes,
                         repo = repo,
+                        inicial = inicial,
                         onOcupado = { ocupado = it },
                         onHecho = onHecho,
                     )

@@ -4,6 +4,8 @@ import SwiftUI
 struct HojaArticulo: View {
     let productId: Int?
     let onGuardado: (String) -> Void
+    /// Alta desde «Entrada»: con la clave nueva y su aviso se sigue directo a la primera entrada. Sin esto, `onGuardado`.
+    var onDadoDeAlta: ((String, String) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var antes: ArticuloReglas.Formulario?
@@ -112,7 +114,12 @@ struct HojaArticulo: View {
         do {
             let r = try await ArticulosRepository.shared.guardar(id: productId, cuerpo)
             guardando = false
-            onGuardado(alta ? ArticuloReglas.avisoDeAlta(r) : "«\(r.name ?? "")» quedó corregido.")
+            let aviso = alta ? ArticuloReglas.avisoDeAlta(r) : "«\(r.name ?? "")» quedó corregido."
+            if alta, let onDadoDeAlta, let clave = r.sku?.nilSiVacio {
+                onDadoDeAlta(clave, aviso)
+            } else {
+                onGuardado(aviso)
+            }
             dismiss()
         } catch {
             guardando = false

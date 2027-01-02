@@ -160,6 +160,8 @@ internal fun MovimientoPorCodigo(
     r: ProductoPorCodigoDto,
     almacenes: List<StockAlmacenDto>?,
     repo: EscaneoRepository,
+    /** Con qué movimiento abre el formulario: quien llegó por el botón «Salida» ya lo eligió. */
+    inicial: EscaneoRules.Movimiento = EscaneoRules.Movimiento.ENTRADA,
     /** Mientras se registra: la hoja que lo contiene no se cierra a la mitad. */
     onOcupado: (Boolean) -> Unit = {},
     onHecho: (String) -> Unit,
@@ -167,7 +169,7 @@ internal fun MovimientoPorCodigo(
     val scope = rememberCoroutineScope()
     val contexto = LocalContext.current
     val extras = remember { AlmacenExtrasRepository(contexto.applicationContext) }
-    var movimiento by remember(r.codigoBarras) { mutableStateOf(EscaneoRules.Movimiento.ENTRADA) }
+    var movimiento by remember(r.codigoBarras) { mutableStateOf(inicial) }
     var almacenId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
     var destinoId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
     var cantidadTexto by remember(r.codigoBarras) { mutableStateOf("") }

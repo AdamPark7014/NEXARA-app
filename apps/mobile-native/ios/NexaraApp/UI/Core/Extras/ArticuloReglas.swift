@@ -120,6 +120,6 @@ enum ArticuloReglas {
 
     /// Un artículo nuevo no sale en Inventario hasta tener existencias: se dice cómo darle entrada.
     static func avisoDeAlta(_ a: ArticuloDeAlmacen) -> String {
-        "«\(limpio(a.name))» dado de alta con la clave \(limpio(a.sku)). Para darle entrada, escribe esa clave en el lector."
+        "«\(limpio(a.name))» dado de alta con la clave \(limpio(a.sku)). Para darle entrada, toca «Entrada» y búscalo por su nombre o su clave."
     }
 }

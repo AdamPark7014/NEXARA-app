@@ -26,11 +26,18 @@ struct AlmacenView: View {
         let formulario: PedirCompraReglas.Formulario
     }
 
+    /// «Entrada» o «Salida» sin leer etiqueta: la lista para elegir el artículo.
+    private struct PorElegir: Identifiable {
+        let sale: Bool
+        var id: Int { sale ? 1 : 0 }
+    }
+
     @StateObject private var compras = PedirCompraModelo()
     @StateObject private var conteo = ConteoAlmacenModelo()
     @StateObject private var porRecibir = PorRecibirModelo()
     @StateObject private var ordenes = OrdenCompraModelo()
     @State private var porPedir: PorPedir?
+    @State private var porElegir: PorElegir?
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
     @State private var vista: AlmacenReglas.Vista = .bajoMinimo
@@ -148,6 +155,12 @@ struct AlmacenView: View {
                     // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
                     if AlmacenReglas.muestraEscaner(perfil) {
                         EscanerDeAlmacen(texto: $consulta, yaEsta: yaEsta, onMovimiento: { Task { await recargarTodo() } })
+                        // Lo de todos los días, a un toque y sin etiqueta que leer (Android `item(key = "entrada-salida")`).
+                        BotonesEntradaSalida(
+                            habilitado: estado.datos != nil,
+                            onEntrada: { porElegir = PorElegir(sale: false) },
+                            onSalida: { porElegir = PorElegir(sale: true) }
+                        )
                     }
 
                     // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un
@@ -257,6 +270,19 @@ struct AlmacenView: View {
                 Task { await recargarTodo() }
             }
         }
+        .sheet(item: $porElegir) { cual in
+            HojaElegirArticulo(
+                sale: cual.sale,
+                niveles: estado.datos?.niveles ?? [],
+                daDeAlta: corrigeArticulos,
+                onHecho: { aviso in
+                    porElegir = nil
+                    avisarDeAlmacen(aviso)
+                },
+                onAlta: { aviso in avisarDeAlmacen(aviso) },
+                onCerrar: { porElegir = nil }
+            )
+        }
         .alert(
             "¿Borrar para siempre?",
             isPresented: Binding(get: { porBorrar != nil }, set: { if !$0 { porBorrar = nil } }),
@@ -267,6 +293,13 @@ struct AlmacenView: View {
         } message: { nivel in
             Text("«\(nivel.titulo)» desaparece del almacén con sus existencias y todos sus movimientos. No se puede deshacer.")
         }
+    }
+
+    /// Algo cambió en el almacén desde una hoja: se dice arriba y se vuelve a leer.
+    private func avisarDeAlmacen(_ aviso: String) {
+        falloAlBorrar = false
+        avisoBorrado = aviso
+        Task { await recargarTodo() }
     }
 
     /// Sin renglones que abrir, la lista usa todo el ancho del iPad.

@@ -89,5 +89,5 @@ object ArticuloRules {
 
     /** Un artículo nuevo no sale en Inventario hasta tener existencias: se dice cómo darle entrada. */
     fun avisoDeAlta(a: ArticuloDto): String =
-        "«${a.name.orEmpty()}» dado de alta con la clave ${a.sku.orEmpty()}. Para darle entrada, escribe esa clave en el lector."
+        "«${a.name.orEmpty()}» dado de alta con la clave ${a.sku.orEmpty()}. Para darle entrada, toca «Entrada» y búscalo por su nombre o su clave."
 }

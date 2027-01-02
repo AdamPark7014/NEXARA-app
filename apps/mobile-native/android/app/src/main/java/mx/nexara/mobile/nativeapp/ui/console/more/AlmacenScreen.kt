@@ -102,6 +102,8 @@ fun AlmacenScreen(
     var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
     var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
     var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
+    // «Entrada» o «Salida» sin leer etiqueta: `true` es una salida; `null`, la lista cerrada.
+    var eligiendo by remember { mutableStateOf<Boolean?>(null) }
     var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
     var materialPorPedir by remember { mutableStateOf<mx.nexara.mobile.nativeapp.ui.console.asignar.PiezaElegible?>(null) }
     var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
@@ -190,6 +192,20 @@ fun AlmacenScreen(
                 conteoVm.cargar()
             },
             onCerrar = { claveDeMovimiento = null },
+        )
+    }
+    eligiendo?.let { sale ->
+        HojaElegirArticulo(
+            sale = sale,
+            niveles = state.datos?.niveles.orEmpty(),
+            daDeAlta = vm.corrigeArticulos,
+            onHecho = { aviso ->
+                eligiendo = null
+                vm.articuloGuardado(aviso)
+                conteoVm.cargar()
+            },
+            onAlta = { aviso -> vm.articuloGuardado(aviso) },
+            onCerrar = { eligiendo = null },
         )
     }
     articulo?.let { abierto ->
@@ -340,6 +356,14 @@ fun AlmacenScreen(
                             vm.refrescar()
                             conteoVm.cargar()
                         },
+                    )
+                }
+                // Lo de todos los días, a un toque y sin etiqueta que leer.
+                item(key = "entrada-salida") {
+                    BotonesEntradaSalida(
+                        habilitado = datos != null,
+                        onEntrada = { eligiendo = false },
+                        onSalida = { eligiendo = true },
                     )
                 }
             }

@@ -5,6 +5,8 @@ import SwiftUI
 /// Espejo de `MovimientoDeArticulo.kt` en Android.
 struct HojaMovimiento: View {
     let clave: String
+    /// Con qué movimiento abre: «Salida» cuando se llegó por ese botón.
+    var inicial: EscaneoReglas.Movimiento = .entrada
     let onHecho: (String) -> Void
     let onCerrar: () -> Void
 
@@ -26,6 +28,7 @@ struct HojaMovimiento: View {
                     MovimientoPorCodigoVista(
                         r: producto,
                         almacenes: almacenes,
+                        inicial: inicial,
                         onOcupado: { ocupado = $0 },
                         onHecho: onHecho
                     )

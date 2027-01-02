@@ -168,7 +168,22 @@ struct MovimientoPorCodigoVista: View {
     var onOcupado: (Bool) -> Void = { _ in }
     let onHecho: (String) -> Void
 
-    @State private var movimiento: EscaneoReglas.Movimiento = .entrada
+    /// `inicial`: con qué movimiento abre el formulario; quien llegó por el botón «Salida» ya lo eligió.
+    init(
+        r: ProductoPorCodigo,
+        almacenes: [StockAlmacenRef]?,
+        inicial: EscaneoReglas.Movimiento = .entrada,
+        onOcupado: @escaping (Bool) -> Void = { _ in },
+        onHecho: @escaping (String) -> Void
+    ) {
+        self.r = r
+        self.almacenes = almacenes
+        self.onOcupado = onOcupado
+        self.onHecho = onHecho
+        _movimiento = State(initialValue: inicial)
+    }
+
+    @State private var movimiento: EscaneoReglas.Movimiento
     @State private var almacenId: Int?
     @State private var destinoId: Int?
     @State private var cantidadTexto = ""
