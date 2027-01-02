@@ -93,8 +93,9 @@ enum PerfilPremiumRules {
     }
 
     /// El primer día del mes, «28 min» y no «0.5»: la semana de al lado ya lo dice en minutos.
-    static func horasTrabajadas(_ horas: Double) -> String {
-        horas > 0 && horas < 1 ? "\(Int((horas * 60).rounded())) min" : formatoHoras(horas)
+    static func horasTrabajadas(_ horas: Double, minutos: Int? = nil) -> String {
+        if let minutos { return (1..<60).contains(minutos) ? "\(minutos) min" : formatoHoras(horas) }
+        return horas > 0 && horas < 1 ? "\(Int((horas * 60).rounded())) min" : formatoHoras(horas)
     }
 
     /// Con menos días checados que estos no se califica a nadie: un «100 %» o un «0 %» de un día no dice nada.
@@ -134,7 +135,7 @@ enum PerfilPremiumRules {
                 salida.append(
                     NumeroMes(
                         clave: "horas",
-                        valor: horasTrabajadas(h.trabajadas),
+                        valor: horasTrabajadas(h.trabajadas, minutos: h.trabajadasMin),
                         titulo: "Horas",
                         pie: "de \(formatoHoras(h.plan)) h del mes",
                         fraccion: acotar(Double(pct) / 100)
@@ -145,7 +146,7 @@ enum PerfilPremiumRules {
                 salida.append(
                     NumeroMes(
                         clave: "horas",
-                        valor: horasTrabajadas(h.trabajadas),
+                        valor: horasTrabajadas(h.trabajadas, minutos: h.trabajadasMin),
                         titulo: "Horas",
                         pie: "trabajadas en el mes",
                         fraccion: 0

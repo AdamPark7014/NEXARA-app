@@ -347,8 +347,8 @@ fun VehiculosScreen(
     if (puedeRevisar) {
         FichaDelPrestamo(
             abierto = prestamoAbierto,
-            // Para dirección, a la derecha va la ficha de la unidad: ahí el préstamo sigue siendo hoja.
-            alLado = !esDireccion,
+            alLado = true,
+            abrePrimero = !esDireccion,
             onAbrir = { prestamoAbierto = it },
             onAviso = vm::avisar,
             onChecklist = vm::abrirChecklist,
@@ -518,7 +518,7 @@ fun VehiculosScreen(
                 item {
                     NxSectionHeader(
                         title = "Disponibles · $libres",
-                        subtitle = if (libres > 0) "Toca una para sacarla o pedirla" else "Las que hay ya están pedidas",
+                        subtitle = if (libres > 0) "Toca uno para sacarlo o pedirlo" else "Los que hay ya están pedidos",
                         trailing = if (ofreceBuscar) {
                             {
                                 NxLupa(
@@ -551,7 +551,7 @@ fun VehiculosScreen(
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
                 listOf("disponibles" to libresVistas, "pedidas" to pedidasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
-                  if (clave == "pedidas") item(key = "titulo-pedidas") { NxSectionHeader(title = "Pedidas, sin autorizar · ${unidades.size}") }
+                  if (clave == "pedidas") item(key = "titulo-pedidas") { NxSectionHeader(title = "Pedidos, sin autorizar · ${unidades.size}") }
                   item(key = clave) {
                     NxGrupo {
                         unidades.forEachIndexed { i, v ->
@@ -1058,7 +1058,7 @@ internal fun DisponibleRow(
         fin = when {
             yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
             // Con quién y para cuándo ya escrito, la pastilla repetía lo mismo.
-            vehiculo.pedidaPorOtro == true && pedida == null -> { { NxStatusChip("Ya la pidieron", NxTone.Warning) } }
+            vehiculo.pedidaPorOtro == true && pedida == null -> { { NxStatusChip("Ya lo pidieron", NxTone.Warning) } }
             vehiculo.combustibleUltimoPct?.let { FlotillaRules.nivelCombustible(it) } == FlotillaRules.NivelCombustible.BAJO ->
                 { { NxStatusChip("Gasolina baja", NxTone.Danger) } }
             else -> null

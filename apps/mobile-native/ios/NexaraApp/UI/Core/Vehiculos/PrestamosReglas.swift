@@ -58,14 +58,14 @@ enum PrestamosReglas {
         }
     }
 
-    /// «Otra persona la pidió: mañana, de 07:00 a 18:00» (que está sin autorizar lo dice el título del grupo); a quien los lleva, con nombre y si falta la firma final. Nil si nadie, si no se sabe para cuándo o si ya pasó.
+    /// «Otra persona lo pidió: mañana, de 07:00 a 18:00» (que está sin autorizar lo dice el título del grupo); a quien los lleva, con nombre y si falta la firma final. Nil si nadie, si no se sabe para cuándo o si ya pasó.
     static func pedidaPorOtro(
         _ pedida: Bool, desde: String?, hasta: String?, ahora: Date, quien: String? = nil, firmada: Bool = false
     ) -> String? {
         guard pedida, instante(desde) != nil || instante(hasta) != nil else { return nil }
         if let fin = instante(hasta), fin < ahora { return nil }
         let falta = firmada ? " · falta la firma final" : ""
-        return "\(conTexto(quien) ?? "Otra persona") la pidió: \(periodo(desde, hasta, ahora: ahora))\(falta)"
+        return "\(conTexto(quien) ?? "Otra persona") lo pidió: \(periodo(desde, hasta, ahora: ahora))\(falta)"
     }
 
     /// La siguiente media hora en punto, para no empezar la salida en el pasado.

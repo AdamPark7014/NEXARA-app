@@ -303,7 +303,11 @@ internal fun FlotillaDireccionScreen(
         error = state.error,
         encabezado = encabezado,
         onMes = vm::cambiarMes,
-        onAbrir = vm::abrir,
+        // Con un préstamo encima, tocar una unidad lo cierra: si no, la ficha quedaba debajo.
+        onAbrir = { v ->
+            muelle?.puesta?.cerrar?.invoke()
+            vm.abrir(v)
+        },
         onReintentar = vm::cargar,
         solicitudes = state.solicitudes,
         decidiendo = state.decidiendo,

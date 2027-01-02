@@ -126,6 +126,22 @@ class NxAcoplada(val id: Long, val titulo: String?, val cerrar: () -> Unit, val 
 /** El lugar del panel derecho donde una lista pone su hoja ([NxSheet] con `idEnPanel`) o su ficha ([NxEnMuelle]). */
 class NxMuelle {
     var puesta by mutableStateOf<NxAcoplada?>(null)
+        private set
+
+    private val pila = mutableListOf<NxAcoplada>()
+
+    /** Lo último que se abre va encima; al cerrarlo vuelve lo que estaba (el préstamo sobre la ficha de la unidad). */
+    fun poner(hoja: NxAcoplada) {
+        pila += hoja
+        puesta = hoja
+    }
+
+    fun quitar(hoja: NxAcoplada) {
+        pila -= hoja
+        puesta = pila.lastOrNull()
+    }
+
+    fun cerrarTodo() = pila.toList().asReversed().forEach { it.cerrar() }
 
     /** Lo que se abrió solo al entrar ([NxAbrirPrimero]): el gesto de atrás sale del módulo en vez de vaciar el panel. */
     var idAutomatico by mutableStateOf<Long?>(null)
@@ -144,8 +160,8 @@ fun NxEnMuelle(muelle: NxMuelle, id: Long, onCerrar: () -> Unit, titulo: String?
     val cerrar by rememberUpdatedState(onCerrar)
     DisposableEffect(muelle, id, titulo) {
         val puesta = NxAcoplada(id, titulo, cerrar = { cerrar() }, contenido = { actual() })
-        muelle.puesta = puesta
-        onDispose { if (muelle.puesta === puesta) muelle.puesta = null }
+        muelle.poner(puesta)
+        onDispose { muelle.quitar(puesta) }
     }
     BackHandler(enabled = muelle.idAutomatico != id) { cerrar() }
 }
@@ -230,20 +246,21 @@ fun NxNadaAbierto(titulo: String, detalle: String, dibujo: String?) {
 }
 
 /**
- * El pie fijo de una pantalla (su botón principal). En el teléfono y en un panel va de orilla a orilla con una línea arriba; en la
- * tableta con la pantalla en una columna centrada es una tarjeta redondeada, porque una franja blanca se cortaría a media pantalla.
+ * El pie fijo de una pantalla (su botón principal). En el teléfono va de orilla a orilla con una línea arriba; en la tableta, sea
+ * una columna centrada o el panel del detalle, es una tarjeta redondeada: una franja blanca se cortaba antes de la orilla.
  */
 @Composable
 fun NxLosaInferior(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     val c = NxTheme.colors
-    val enColumna = NxAdaptable.tope(LocalConfiguration.current.screenWidthDp) != null && !nxEnHoja()
+    val enPanel = LocalNxEnPanelDerecho.current
+    val enColumna = (enPanel || NxAdaptable.tope(LocalConfiguration.current.screenWidthDp) != null) && !nxEnHoja()
     if (enColumna) {
         val forma = RoundedCornerShape(20.dp)
         Box(
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+                .padding(start = if (enPanel) 12.dp else 0.dp, end = if (enPanel) 12.dp else 0.dp, bottom = 12.dp)
                 .clip(forma)
                 .background(c.card)
                 .border(1.dp, c.border, forma),
@@ -325,7 +342,7 @@ fun NxListaConDetalle(
             CompositionLocalProvider(LocalNxAbierto provides (muelle.puesta?.id ?: abierto), LocalNxRelectura provides relectura, LocalNxMuelle provides muelle) {
                 lista { ruta ->
                     // Lo que se abre navegando toma el lugar de la hoja que estuviera puesta.
-                    muelle.puesta?.cerrar?.invoke()
+                    muelle.cerrarTodo()
                     panel.navigate(ruta) {
                         popUpTo(SIN_NADA)
                         launchSingleTop = true

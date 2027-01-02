@@ -217,12 +217,10 @@ fun ViaticoDetalleScreen(
 
         // Lo que toca hacer, fijo abajo como en Cotizaciones y Facturas: quedaba al final y había que bajar para encontrarlo.
         if (conBarra) {
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(NxColors.Card)
-                    .onSizeChanged { alturaBarra = with(densidad) { it.height.toDp() } },
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxLosaInferior(
+                Modifier.align(Alignment.BottomCenter).onSizeChanged { alturaBarra = with(densidad) { it.height.toDp() } },
             ) {
-                HorizontalDivider(color = NxColors.Border)
-                Box(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Acciones(
                         puedeComprobar = state.puedeComprobar,
                         puedeDecidir = state.puedeDecidir,

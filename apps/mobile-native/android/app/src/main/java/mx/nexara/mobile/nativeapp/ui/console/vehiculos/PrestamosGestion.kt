@@ -190,6 +190,8 @@ internal fun MantenimientoDeQuienGestiona(onAviso: (String) -> Unit) {
 internal fun FichaDelPrestamo(
     abierto: Long?,
     alLado: Boolean,
+    /** Al entrar abre el primero; a dirección no: su panel empieza con la ficha de una unidad. */
+    abrePrimero: Boolean = alLado,
     onAbrir: (Long?) -> Unit,
     onAviso: (String) -> Unit,
     onChecklist: (FlujoChecklist) -> Unit,
@@ -211,7 +213,7 @@ internal fun FichaDelPrestamo(
     }
 
     val prestados = if (state.gestiona) PrestamosRules.prestados(state.filas) else emptyList()
-    if (alLado) {
+    if (abrePrimero) {
         NxAbrirPrimero(prestados.firstOrNull()?.id, abrir = onAbrir)
         // Nadie trae nada: la lista usa todo el ancho.
         NxSoloLista(state.cargado && prestados.isEmpty())

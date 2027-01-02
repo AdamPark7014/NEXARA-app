@@ -99,6 +99,8 @@ final class DesempenoFormaTests: XCTestCase {
         let acts = try JSONDecoder().decode([DesempenoActividad].self, from: Data(json.utf8))
         XCTAssertEqual(DesempenoForma.porRevisar(acts), 1)
         XCTAssertEqual(DesempenoForma.porRevisar([]), 0)
+        XCTAssertEqual(DesempenoForma.rotuloEnForma(porRevisar: 1), "entregadas a tiempo")
+        XCTAssertEqual(DesempenoForma.rotuloEnForma(porRevisar: 0), "en tiempo y forma")
     }
 
     func testConPocasActividadesSeDiceCuantas() {

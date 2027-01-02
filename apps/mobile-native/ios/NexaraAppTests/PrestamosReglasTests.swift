@@ -93,11 +93,11 @@ final class PrestamosReglasTests: XCTestCase {
         let desde = "2026-12-25T13:00:00Z", hasta = "2026-12-26T00:00:00Z"
         XCTAssertEqual(
             R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora),
-            "Otra persona la pidió: mañana, de 07:00 a 18:00"
+            "Otra persona lo pidió: mañana, de 07:00 a 18:00"
         )
         XCTAssertEqual(
             R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora, quien: "Pablo Nieto", firmada: true),
-            "Pablo Nieto la pidió: mañana, de 07:00 a 18:00 · falta la firma final"
+            "Pablo Nieto lo pidió: mañana, de 07:00 a 18:00 · falta la firma final"
         )
         XCTAssertNil(R.pedidaPorOtro(false, desde: desde, hasta: hasta, ahora: ahora))
         // Un servidor anterior no manda las fechas; una que ya pasó no estorba.

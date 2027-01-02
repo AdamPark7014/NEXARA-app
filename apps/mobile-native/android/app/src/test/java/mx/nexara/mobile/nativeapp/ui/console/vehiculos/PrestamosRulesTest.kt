@@ -115,9 +115,9 @@ class PrestamosRulesTest {
     @Test
     fun `dice para cuando la pidio otra persona`() {
         val v = VehiculoFlotaDto(id = 1, pedidaPorOtro = true, pedidaDesde = "2026-12-25T13:00:00Z", pedidaHasta = "2026-12-26T00:00:00Z")
-        assertEquals("Otra persona la pidió: mañana, de 07:00 a 18:00", PrestamosRules.pedidaPorOtro(v, ahora))
+        assertEquals("Otra persona lo pidió: mañana, de 07:00 a 18:00", PrestamosRules.pedidaPorOtro(v, ahora))
         assertEquals(
-            "Pablo Nieto la pidió: mañana, de 07:00 a 18:00 · falta la firma final",
+            "Pablo Nieto lo pidió: mañana, de 07:00 a 18:00 · falta la firma final",
             PrestamosRules.pedidaPorOtro(v.copy(pedidaPor = "Pablo Nieto", pedidaFirmada = true), ahora),
         )
         assertNull(PrestamosRules.pedidaPorOtro(v.copy(pedidaPorOtro = false), ahora))

@@ -96,8 +96,13 @@ enum DesempenoForma {
 
     /// Las que su jefe todavía no revisa: con ellas, «100 % con evidencia» daba por bueno lo que sigue abierto.
     static func porRevisar(_ actividades: [DesempenoActividad]) -> Int {
-        actividades.filter { $0.estatus == "Por Validar" }.count
+        actividades.filter { $0.estatus == estatusPorRevisar }.count
     }
+
+    private static let estatusPorRevisar = "Por Validar"
+
+    /// El rótulo de la cifra: con algo sin revisar, «en tiempo y forma» lo daba por aprobado.
+    static func rotuloEnForma(porRevisar: Int) -> String { porRevisar > 0 ? "entregadas a tiempo" : "en tiempo y forma" }
 
     static func hechas(_ f: ResumenForma?) -> String? {
         guard let f, f.total > 0 else { return nil }
@@ -125,13 +130,16 @@ enum DesempenoForma {
         var cumplidas = 0
         var observadas = 0
         var noCumplidas = 0
+        /// A tiempo y con su evidencia, pero su jefe todavía no la revisa: en verde parecía ya aprobada.
+        var porRevisar = 0
 
-        var total: Int { cumplidas + observadas + noCumplidas }
+        var total: Int { cumplidas + observadas + noCumplidas + porRevisar }
 
         /// «jueves 17: 2 en tiempo y forma, 1 con falta».
         var lectura: String {
             var partes: [String] = []
             if cumplidas > 0 { partes.append("\(cumplidas) en tiempo y forma") }
+            if porRevisar > 0 { partes.append("\(porRevisar) por revisar") }
             if observadas > 0 { partes.append("\(observadas) con falta") }
             if noCumplidas > 0 { partes.append("\(noCumplidas) no \(noCumplidas == 1 ? "cumplida" : "cumplidas")") }
             return "\(nombre): \(partes.isEmpty ? "sin actividades" : partes.joined(separator: ", "))"
@@ -173,6 +181,7 @@ enum DesempenoForma {
         for a in actividades {
             guard let forma = a.forma?.forma, let i = donde[String(a.dia.prefix(10))] else { continue }
             switch forma {
+            case "cumplida" where a.estatus == estatusPorRevisar: cols[i].porRevisar += 1
             case "cumplida": cols[i].cumplidas += 1
             case "observada": cols[i].observadas += 1
             default: cols[i].noCumplidas += 1

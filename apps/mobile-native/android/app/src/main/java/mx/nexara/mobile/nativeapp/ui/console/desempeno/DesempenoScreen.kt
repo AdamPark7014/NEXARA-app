@@ -512,7 +512,7 @@ private fun DetallePersona(
                     NxCifrasCompactas(
                         listOfNotNull(
                             NxMetric("indice", "índice", DesempenoRules.indiceTexto(r.indice)),
-                            if (forma != null) NxMetric("forma", "en tiempo y forma", DesempenoForma.enFormaTexto(forma)) else NxMetric("plan", "horas planeadas", DesempenoRules.horas(r.horasPlan)),
+                            if (forma != null) NxMetric("forma", DesempenoForma.rotuloEnForma(porRevisar), DesempenoForma.enFormaTexto(forma)) else NxMetric("plan", "horas planeadas", DesempenoRules.horas(r.horasPlan)),
                             when {
                                 forma == null -> NxMetric("reales", "horas reales", DesempenoRules.horas(r.horasReales))
                                 forma.estrellas != null -> NxMetric("estrellas", "estrellas", DesempenoForma.estrellas(forma.estrellas).orEmpty())
@@ -610,7 +610,7 @@ private fun DiaPorDia(titulo: String, columnas: List<DesempenoForma.Columna>) {
             verticalAlignment = Alignment.Bottom,
         ) {
             columnas.forEach { c ->
-                val todos = List(c.noCumplidas) { NxColors.Danger } + List(c.observadas) { NxColors.Warning } + List(c.cumplidas) { NxColors.Success }
+                val todos = List(c.noCumplidas) { NxColors.Danger } + List(c.observadas) { NxColors.Warning } + List(c.porRevisar) { NxColors.Info } + List(c.cumplidas) { NxColors.Success }
                 val visibles = if (todos.size > TOPE_DE_BLOQUES) todos.take(TOPE_DE_BLOQUES - 1) else todos
                 Column(
                     Modifier.weight(1f).clearAndSetSemantics { contentDescription = c.lectura },
@@ -628,7 +628,8 @@ private fun DiaPorDia(titulo: String, columnas: List<DesempenoForma.Columna>) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Leyenda("En tiempo y forma", NxColors.Success)
+            if (columnas.any { it.cumplidas > 0 } || columnas.none { it.total > 0 }) Leyenda("En tiempo y forma", NxColors.Success)
+            if (columnas.any { it.porRevisar > 0 }) Leyenda("Por revisar", NxColors.Info)
             if (columnas.any { it.observadas > 0 }) Leyenda("Con falta", NxColors.Warning)
             if (columnas.any { it.noCumplidas > 0 }) Leyenda("No cumplida", NxColors.Danger)
         }

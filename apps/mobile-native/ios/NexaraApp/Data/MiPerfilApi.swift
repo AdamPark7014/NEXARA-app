@@ -19,6 +19,8 @@ struct MiResumenMes: Equatable {
         var plan: Double
         /// Trabajadas contra `plan` (la barra del mes); `nil` sin jornada fija.
         var pctDelMes: Int?
+        /// Las trabajadas en minutos exactos; un servidor anterior no lo manda.
+        var trabajadasMin: Int? = nil
     }
 
     struct Puntualidad: Equatable {
@@ -152,7 +154,8 @@ enum MiPerfilParser {
             horas = MiResumenMes.Horas(
                 trabajadas: decimal(h["trabajadas"]) ?? 0,
                 plan: decimal(h["plan"]) ?? 0,
-                pctDelMes: entero(h["pctDelMes"])
+                pctDelMes: entero(h["pctDelMes"]),
+                trabajadasMin: entero(h["trabajadasMin"])
             )
         }
         var puntualidad: MiResumenMes.Puntualidad?
