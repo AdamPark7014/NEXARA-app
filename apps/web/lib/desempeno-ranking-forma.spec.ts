@@ -32,6 +32,8 @@ describe("Desempeño: periodo, bloques y motivos", () => {
     expect(c.map((x) => x.corta).join("")).toBe("LMMJV");
     expect(c[0]).toMatchObject({ nombre: "lunes 14", cumplidas: 1, noCumplidas: 1 });
     expect(c[1]).toMatchObject({ observadas: 1 });
+    const sinRevisar = columnasDelPeriodo("semana", "2026-12-14", "2026-12-20", [{ ...acto("2026-12-14"), estatus: "Por Validar" }]);
+    expect(sinRevisar[0]).toMatchObject({ cumplidas: 0, porRevisar: 1 });
     expect(columnasDelPeriodo("semana", "2026-12-14", "2026-12-20", [acto("2026-12-19")]).map((x) => x.corta).join("")).toBe("LMMJVS");
   });
 

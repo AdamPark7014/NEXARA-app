@@ -98,7 +98,7 @@ export default function DesempenoPersonaPage() {
         data && r && f ? (
           <StatRow cols={4} ariaLabel="Resumen del periodo">
             <Stat label="índice" value={r.indice ?? "—"} title={`${r.horasPlan} h planeadas, ${r.horasReales} h reales`} onClick={verLista} />
-            <Stat label="en tiempo y forma" value={pct(f.enFormaPct)} title={`${f.enForma} de ${f.total}`} onClick={verLista} />
+            <Stat label={data.actividades.some((a) => a.estatus === "Por Validar") ? "entregadas a tiempo" : "en tiempo y forma"} value={pct(f.enFormaPct)} title={`${f.enForma} de ${f.total}`} onClick={verLista} />
             {f.estrellas != null ? <Stat label="estrellas" value={f.estrellas.toFixed(1)} title={`${f.calificadas} calificadas`} onClick={verLista} /> : <Stat label="con evidencia completa" value={pct(f.evidenciaPct)} onClick={verLista} />}
             <Stat label="no cumplidas" value={f.noCumplidas}
               pressed={soloNoCumplidas && noCumplidas.length > 0}

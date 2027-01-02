@@ -443,6 +443,11 @@
   --tinta: var(--ui-solido-ok, var(--ui-success));
 }
 
+.bloque[data-forma="por_revisar"],
+.leyenda [data-forma="por_revisar"] {
+  --tinta: var(--ui-solido-info, var(--ui-info));
+}
+
 .bloque[data-forma="observada"],
 .leyenda [data-forma="observada"] {
   --tinta: var(--ui-solido-aviso, var(--ui-warning));

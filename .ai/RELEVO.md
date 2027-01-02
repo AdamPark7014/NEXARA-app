@@ -5,6 +5,10 @@
 
 
 
+- **2027-01-02 01:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Desempeño en la web: «Por revisar» en azul, igual que en las apps.** SIN DESPLEGAR. Solo web.
+  - Lo entregado a tiempo que su jefe no ha revisado ya no va en verde en «Día por día», y la cifra dice «entregadas a tiempo». El cálculo no cambió.
+  - El bloque 31 quedó en verde en GitHub (Android, iPhone, tipos y web). Corren las capturas de la ronda 26 (Android 53229124372, tableta 53229127065, iPhone 53229129737) y el iPad de la 25 (53221741428).
+  - Verificado: tipos de la web y 28 pruebas. **Sin ver en pantalla.**
 - **2027-01-02 00:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 31: lo peor de tableta Android e iPhone en la ronda 25.** SIN DESPLEGAR. Sin migraciones. API (un campo nuevo), Android e iOS; web solo un texto.
   - Notas: tableta Android ≈8.2 (gerencia, operaciones y arquitecto 7.5), iPhone ≈8.4. El bloque 30 quedó en verde en GitHub.
   - Mapa del equipo (Android): encuadraba solo al terminar de bajar las calles; con mala señal la gente quedaba bajo el panel. Ahora encuadra en cuanto el mapa existe.

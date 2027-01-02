@@ -237,37 +237,38 @@ export function etiquetaLarga(p: Periodo, desde: string, hasta: string): string 
 const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const LETRAS = ["D", "L", "M", "M", "J", "V", "S"];
 
-export type ColumnaPeriodo = { id: string; corta: string; nombre: string; cumplidas: number; observadas: number; noCumplidas: number };
+export type ColumnaPeriodo = { id: string; corta: string; nombre: string; cumplidas: number; /** A tiempo y completas, pero su jefe aún no las revisa: en verde parecían aprobadas. */ porRevisar: number; observadas: number; noCumplidas: number };
 
 /**
  * La semana día por día (sábado y domingo solo si hubo algo) o el mes semana por semana.
  * Lo que la API no pudo valorar no se pinta.
  */
-export function columnasDelPeriodo(p: Periodo, desde: string, hasta: string, actividades: Array<Pick<ActividadMedida, "dia" | "forma">>): ColumnaPeriodo[] {
+export function columnasDelPeriodo(p: Periodo, desde: string, hasta: string, actividades: Array<Pick<ActividadMedida, "dia" | "forma"> & { estatus?: string }>): ColumnaPeriodo[] {
   const cols: ColumnaPeriodo[] = [];
   const donde = new Map<string, ColumnaPeriodo>();
   for (let d = dia(desde); iso(d) <= hasta; d.setUTCDate(d.getUTCDate() + 1)) {
     const clave = iso(d);
     const dow = d.getUTCDay();
     if (p === "semana") {
-      const c = { id: clave, corta: LETRAS[dow]!, nombre: `${DIAS_LARGOS[dow]} ${d.getUTCDate()}`, cumplidas: 0, observadas: 0, noCumplidas: 0 };
+      const c = { id: clave, corta: LETRAS[dow]!, nombre: `${DIAS_LARGOS[dow]} ${d.getUTCDate()}`, cumplidas: 0, porRevisar: 0, observadas: 0, noCumplidas: 0 };
       cols.push(c);
       donde.set(clave, c);
       continue;
     }
     if (!cols.length || dow === 1) {
-      cols.push({ id: clave, corta: String(d.getUTCDate()), nombre: `semana del ${d.getUTCDate()}`, cumplidas: 0, observadas: 0, noCumplidas: 0 });
+      cols.push({ id: clave, corta: String(d.getUTCDate()), nombre: `semana del ${d.getUTCDate()}`, cumplidas: 0, porRevisar: 0, observadas: 0, noCumplidas: 0 });
     }
     donde.set(clave, cols[cols.length - 1]!);
   }
   for (const a of actividades) {
     const c = donde.get(a.dia);
     if (!c || !a.forma) continue;
-    if (a.forma.forma === "cumplida") c.cumplidas++;
+    if (a.forma.forma === "cumplida" && a.estatus === "Por Validar") c.porRevisar++;
+    else if (a.forma.forma === "cumplida") c.cumplidas++;
     else if (a.forma.forma === "observada") c.observadas++;
     else c.noCumplidas++;
   }
-  const total = (c: ColumnaPeriodo) => c.cumplidas + c.observadas + c.noCumplidas;
+  const total = (c: ColumnaPeriodo) => c.cumplidas + c.porRevisar + c.observadas + c.noCumplidas;
   if (p === "mes") return cols;
   return cols.filter((c) => total(c) > 0 || (c.corta !== "S" && c.corta !== "D"));
 }

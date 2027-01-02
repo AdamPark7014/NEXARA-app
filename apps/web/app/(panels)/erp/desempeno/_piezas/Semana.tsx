@@ -6,13 +6,20 @@ const TOPE = 6;
 
 /** La semana día por día (o el mes por semanas): un bloque por actividad. */
 export default function Semana({ columnas, titulo }: { columnas: ColumnaPeriodo[]; titulo: string }) {
-  const hay = { observadas: columnas.some((c) => c.observadas), noCumplidas: columnas.some((c) => c.noCumplidas) };
+  const hay = {
+    // Sin nada en la semana, el verde se queda para que la gráfica diga qué mide.
+    cumplidas: columnas.some((c) => c.cumplidas) || !columnas.some((c) => c.porRevisar || c.observadas || c.noCumplidas),
+    porRevisar: columnas.some((c) => c.porRevisar),
+    observadas: columnas.some((c) => c.observadas),
+    noCumplidas: columnas.some((c) => c.noCumplidas),
+  };
   return (
     <section className={s.semana} aria-label={titulo}>
       <div className={s.semanaCabeza}>
         <h3 className={s.rotulo}>{titulo}</h3>
         <span className={s.leyenda} aria-hidden="true">
-          <span data-forma="cumplida">En tiempo y forma</span>
+          {hay.cumplidas ? <span data-forma="cumplida">En tiempo y forma</span> : null}
+          {hay.porRevisar ? <span data-forma="por_revisar">Por revisar</span> : null}
           {hay.observadas ? <span data-forma="observada">Con falta</span> : null}
           {hay.noCumplidas ? <span data-forma="no_cumplida">No cumplida</span> : null}
         </span>
@@ -22,11 +29,13 @@ export default function Semana({ columnas, titulo }: { columnas: ColumnaPeriodo[
           const todos = [
             ...Array<string>(c.noCumplidas).fill("no_cumplida"),
             ...Array<string>(c.observadas).fill("observada"),
+            ...Array<string>(c.porRevisar).fill("por_revisar"),
             ...Array<string>(c.cumplidas).fill("cumplida"),
           ];
           const visibles = todos.length > TOPE ? todos.slice(0, TOPE - 1) : todos;
           const partes = [
             c.cumplidas ? `${c.cumplidas} en tiempo y forma` : "",
+            c.porRevisar ? `${c.porRevisar} por revisar` : "",
             c.observadas ? `${c.observadas} con falta` : "",
             c.noCumplidas ? `${c.noCumplidas} no ${c.noCumplidas === 1 ? "cumplida" : "cumplidas"}` : "",
           ].filter(Boolean);
