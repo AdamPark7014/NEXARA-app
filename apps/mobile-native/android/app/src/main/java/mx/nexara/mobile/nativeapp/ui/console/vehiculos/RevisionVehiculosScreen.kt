@@ -577,21 +577,25 @@ private fun OpcionesUnaSola(titulo: String, opciones: List<Pair<String, String>>
 /** La fila de entrada desde Vehículos: lleva el recuento de daños por revisar para que no haya que abrirla a ciegas. */
 @Composable
 fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    NxGrupo(modifier = modifier) {
-        NxFila(
-            principal = "Revisión",
-            secundario = when {
-                porRevisar == null -> "Daños que vio la IA e incidencias abiertas"
-                porRevisar == 0 -> "Sin daños por revisar"
-                porRevisar == 1 -> "1 daño por revisar"
-                else -> "$porRevisar daños por revisar"
-            },
-            inicio = {
-                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro("VEHICULOS", lado = 40.dp)
-            },
-            onClick = onClick,
-            separador = false,
-            modifier = Modifier.semantics { contentDescription = "Revisión de vehículos" },
-        )
-    }
+    NxGrupo(modifier = modifier) { RevisionVehiculosFila(porRevisar = porRevisar, onClick = onClick, separador = false) }
+}
+
+/** El mismo renglón sin su tarjeta, para el grupo «Administrar la flotilla». */
+@Composable
+fun RevisionVehiculosFila(porRevisar: Int?, onClick: () -> Unit, separador: Boolean) {
+    NxFila(
+        principal = "Revisión",
+        secundario = when {
+            porRevisar == null -> "Daños que vio la IA e incidencias abiertas"
+            porRevisar == 0 -> "Sin daños por revisar"
+            porRevisar == 1 -> "1 daño por revisar"
+            else -> "$porRevisar daños por revisar"
+        },
+        inicio = {
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro("VEHICULOS", lado = 40.dp)
+        },
+        onClick = onClick,
+        separador = separador,
+        modifier = Modifier.semantics { contentDescription = "Revisión de vehículos" },
+    )
 }

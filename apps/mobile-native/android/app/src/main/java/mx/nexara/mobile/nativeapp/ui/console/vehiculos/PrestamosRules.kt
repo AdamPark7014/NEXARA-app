@@ -369,6 +369,10 @@ object PrestamosRules {
         return titulo to detalle.takeIf { it.isNotEmpty() }
     }
 
+    /** Lo mismo en una línea, para el pie de «Prestados y apartados»: «1 de 3 libre ahora: Hilux · 1 pedida». */
+    fun pieDeLibres(filas: List<FilaVehiculoDto>, pedidas: Set<Long> = emptySet()): String? =
+        libres(filas, pedidas)?.let { (titulo, cuales) -> if (cuales == null) titulo else "$titulo: $cuales" }
+
     /** Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después. */
     fun asignables(filas: List<FilaVehiculoDto>): List<VehiculoPedibleDto> = filas.filter { it.estado != "INACTIVO" }.map {
         VehiculoPedibleDto(

@@ -170,6 +170,10 @@ final class PrestamosReglasTests: XCTestCase {
         XCTAssertEqual(R.libres(filas, pedidas: [5])?.cuales, "1 pedida · 1 en revisión")
         XCTAssertEqual(R.libres([filas[1]])?.titulo, "Ninguna libre ahora")
         XCTAssertNil(R.libres([filas[6]]))
+        // Al pie de «Prestados y apartados» va en una línea.
+        XCTAssertEqual(R.pieDeLibres(filas), "1 de 6 libre ahora: E · 1 en revisión")
+        XCTAssertEqual(R.pieDeLibres([filas[1]]), "Ninguna libre ahora")
+        XCTAssertNil(R.pieDeLibres([filas[6]]))
     }
 
     func testSeAsignaCualquierUnidadActivaTambienLaQueAndaAfuera() {

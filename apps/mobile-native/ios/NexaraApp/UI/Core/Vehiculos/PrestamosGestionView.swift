@@ -1,26 +1,36 @@
 import SwiftUI
 
-/// «Mantenimiento y papeles»: la administración de la flotilla, al final; entre lo prestado y lo disponible parecía un
-/// vehículo más. Espejo: `MantenimientoDeQuienGestiona` en `PrestamosGestion.kt`.
-struct MantenimientoDeQuienGestiona: View {
+/// «Administrar la flotilla», al final: revisar daños y el mantenimiento en un solo grupo con su título. Eran dos tarjetas
+/// sueltas, y entre lo prestado y lo disponible parecían un vehículo más. Espejo: `AdministrarFlotilla` en `PrestamosGestion.kt`.
+struct AdministrarFlotilla: View {
+    /// «Revisión» va aquí mientras no urge; con daños por revisar está arriba, sola.
+    let conRevision: Bool
+    let porRevisar: Int?
+    /// Las unidades de quien lleva el inventario; vacío = sin «Mantenimiento y papeles».
     let filas: [FilaVehiculo]
     let onListo: (String) -> Void
 
     @State private var mantenimiento = false
 
     var body: some View {
-        NxAgrupada {
-            NxFila(
-                titulo: "Mantenimiento y papeles",
-                subtitulo: "Servicios, seguro, verificación y datos de la unidad",
-                chevron: true,
-                onClick: { mantenimiento = true },
-                leading: { NxIconoColorCuadro(clave: "herramientas", lado: 40) },
-                trailing: { EmptyView() }
-            )
-            .conAviso(PrestamosReglas.papelesPorRenovar(filas))
+        if conRevision || !filas.isEmpty {
+            NxAgrupada(titulo: "Administrar la flotilla") {
+                if conRevision { RevisionVehiculosFila(porRevisar: porRevisar) }
+                if conRevision, !filas.isEmpty { NxAgrupadaDivisor() }
+                if !filas.isEmpty {
+                    NxFila(
+                        titulo: "Mantenimiento y papeles",
+                        subtitulo: "Servicios, seguro, verificación y datos de la unidad",
+                        chevron: true,
+                        onClick: { mantenimiento = true },
+                        leading: { NxIconoColorCuadro(clave: "herramientas", lado: 40) },
+                        trailing: { EmptyView() }
+                    )
+                    .conAviso(PrestamosReglas.papelesPorRenovar(filas))
+                }
+            }
+            .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
         }
-        .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
     }
 }
 
@@ -53,18 +63,14 @@ struct PrestamosDeQuienGestiona: View {
                     NxSectionHeader(title: "Prestados y apartados") {
                         if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar).padding(.vertical, -10) }
                     }
-                    NxAgrupada {
+                    // «1 de 3 libre ahora» va al pie del grupo: suelta era una tarjeta más, y lo que abría ya lo abre «Asignar».
+                    NxAgrupada(pie: inventario && conLibres ? Reglas.pieDeLibres(filas, pedidas: pedidas) : nil) {
                         if prestados.isEmpty { NxFila(titulo: "Nadie trae vehículo") }
                         ForEach(Array(prestados.enumerated()), id: \.element.id) { i, v in
                             if i > 0 { NxAgrupadaDivisor() }
                             renglon(v)
                         }
                     }
-                }
-            }
-            if inventario, conLibres, let libres = Reglas.libres(filas, pedidas: pedidas) {
-                NxAgrupada {
-                    NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
                 }
             }
         }

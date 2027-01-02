@@ -199,6 +199,10 @@ class PrestamosRulesTest {
         assertEquals("Ninguna libre ahora" to "1 pedida · 1 en revisión", PrestamosRules.libres(filas, pedidas = setOf(5L)))
         assertEquals("Ninguna libre ahora" to null, PrestamosRules.libres(filas.filter { it.id == 2L }))
         assertNull(PrestamosRules.libres(filas.filter { it.id == 7L }))
+        // Al pie de «Prestados y apartados» va en una línea.
+        assertEquals("1 de 6 libre ahora: E · 1 en revisión", PrestamosRules.pieDeLibres(filas))
+        assertEquals("Ninguna libre ahora", PrestamosRules.pieDeLibres(filas.filter { it.id == 2L }))
+        assertNull(PrestamosRules.pieDeLibres(filas.filter { it.id == 7L }))
     }
 
     @Test

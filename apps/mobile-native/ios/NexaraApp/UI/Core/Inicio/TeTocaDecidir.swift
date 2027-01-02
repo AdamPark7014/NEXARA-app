@@ -244,6 +244,9 @@ struct TeTocaDecidirSuelta: View {
     var onDecidida: () -> Void = {}
     /// Cuántas de esas hay por decidir: quien pinta lo mismo abajo no lo repite.
     var onCuantas: (Int) -> Void = { _ in }
+    /// Se prende cuando el servidor ya contestó (bien o mal): quien espera a tenerlo todo para pintarse lo sabe por aquí. Es un
+    /// enlace y no otro cierre: con un cierre más al final, el cierre suelto de quien llama con `{ … }` podría cambiar de dueño.
+    var leida: Binding<Bool>? = nil
 
     @StateObject private var modelo = TeTocaDecidirModelo()
     @Environment(\.scenePhase) private var scenePhase
@@ -263,6 +266,9 @@ struct TeTocaDecidirSuelta: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: cuantas, initial: true) { _, n in onCuantas(n) }
+        .onChange(of: modelo.leido || modelo.sinLeer, initial: true) { _, ya in
+            if ya, let leida, !leida.wrappedValue { leida.wrappedValue = true }
+        }
         .task { await modelo.cargar() }
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { Task { await modelo.refrescar() } }

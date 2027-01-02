@@ -9,9 +9,12 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     private let encabezado: Encabezado
     /// Sube cada vez que la pantalla relee (asignar, prestar, regresar): la flotilla se lee por su cuenta y seguía diciendo «Disponible».
     private let vuelta: Int
+    /// Lo de arriba (`encabezado`) todavía no termina de leer: se espera para pintar la pantalla de una vez.
+    private let esperando: Bool
 
-    init(vuelta: Int = 0, @ViewBuilder encabezado: () -> Encabezado) {
+    init(vuelta: Int = 0, esperando: Bool = false, @ViewBuilder encabezado: () -> Encabezado) {
         self.vuelta = vuelta
+        self.esperando = esperando
         self.encabezado = encabezado()
     }
 
@@ -19,6 +22,8 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     @State private var vehiculos: [VehiculoFlota] = []
     @State private var datos: FlotillaMes?
     @State private var cargando = true
+    /// Ya terminó la primera lectura, bien o mal: antes de eso solo se ve el esqueleto.
+    @State private var leida = false
     @State private var error: String?
     @State private var abierto: VehiculoFlota?
     @State private var solicitudes: [SolicitudPorAprobar] = []
@@ -37,76 +42,82 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                // Primero lo que se decide y lo que está afuera; el mes va pegado a las cifras que mueve.
-                seccionSolicitudes
-                encabezado
-                // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
-                NxPeriodNavigator(
-                    titulo: FlotillaRules.nombreMes(mes),
-                    puedeIrAtras: true,
-                    puedeIrAdelante: puedeAvanzar,
-                    motivoAdelante: "Es el mes más reciente",
-                    onAtras: { cambiar(a: FlotillaRules.mesAnterior(mes)) },
-                    onAdelante: { cambiar(a: FlotillaRules.mesSiguiente(mes)) }
-                )
-                if cargando && vehiculos.isEmpty {
-                    NxEsqueletoAgrupada(filas: 3)
-                }
-                if let error {
-                    NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
-                }
-                if let resumen = datos?.resumen {
-                    cifras(resumen)
-                }
-                porAtender
-                let reparto = FlotillaRules.repartoDelMes(datos?.reparto)
-                if !reparto.isEmpty {
-                    NxAgrupada(titulo: "A dónde se fue") {
-                        ForEach(Array(reparto.enumerated()), id: \.element.id) { indice, r in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            FilaImporte(
-                                titulo: r.nombre,
-                                detalle: r.nota,
-                                importe: FlotillaRules.pesos(r.importe),
-                                extra: extra(de: r)
-                            )
+                if esperando || !leida {
+                    // Todo junto o nada: las solicitudes, lo prestado y las cifras llegan en lecturas aparte y, pintadas
+                    // conforme llegaban, recorrían lo que ya se iba a tocar.
+                    NxEsqueletoAgrupada(filas: 4)
+                } else {
+                    // Primero lo que se decide y lo que está afuera; el mes va pegado a las cifras que mueve.
+                    seccionSolicitudes
+                    encabezado
+                    // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
+                    NxPeriodNavigator(
+                        titulo: FlotillaRules.nombreMes(mes),
+                        puedeIrAtras: true,
+                        puedeIrAdelante: puedeAvanzar,
+                        motivoAdelante: "Es el mes más reciente",
+                        onAtras: { cambiar(a: FlotillaRules.mesAnterior(mes)) },
+                        onAdelante: { cambiar(a: FlotillaRules.mesSiguiente(mes)) }
+                    )
+                    if cargando && vehiculos.isEmpty {
+                        NxEsqueletoAgrupada(filas: 3)
+                    }
+                    if let error {
+                        NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
+                    }
+                    if let resumen = datos?.resumen {
+                        cifras(resumen)
+                    }
+                    porAtender
+                    let reparto = FlotillaRules.repartoDelMes(datos?.reparto)
+                    if !reparto.isEmpty {
+                        NxAgrupada(titulo: "A dónde se fue") {
+                            ForEach(Array(reparto.enumerated()), id: \.element.id) { indice, r in
+                                if indice > 0 { NxAgrupadaDivisor() }
+                                FilaImporte(
+                                    titulo: r.nombre,
+                                    detalle: r.nota,
+                                    importe: FlotillaRules.pesos(r.importe),
+                                    extra: extra(de: r)
+                                )
+                            }
                         }
                     }
-                }
-                if !vehiculos.isEmpty {
-                    let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let vistos = texto.isEmpty ? vehiculos : vehiculos.filter { $0.titulo.localizedCaseInsensitiveContains(texto) }
-                    VStack(alignment: .leading, spacing: 8) {
-                        NxTituloConLupa(
-                            titulo: "Flotilla",
-                            subtitulo: "\(vehiculos.count) en total, \(ocupados) afuera",
-                            consulta: vehiculos.count > 6 ? $consulta : nil,
-                            placeholder: "Buscar por nombre o placas"
-                        )
-                        if vistos.isEmpty {
-                            NxEmptyState(
-                                title: "Sin coincidencias",
-                                subtitle: "Prueba con otro nombre o con las placas.",
-                                systemImage: "magnifyingglass",
-                                actionLabel: "Limpiar búsqueda",
-                                onAction: { consulta = "" }
+                    if !vehiculos.isEmpty {
+                        let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let vistos = texto.isEmpty ? vehiculos : vehiculos.filter { $0.titulo.localizedCaseInsensitiveContains(texto) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            NxTituloConLupa(
+                                titulo: "Flotilla",
+                                subtitulo: "\(vehiculos.count) en total, \(ocupados) afuera",
+                                consulta: vehiculos.count > 6 ? $consulta : nil,
+                                placeholder: "Buscar por nombre o placas"
                             )
-                        } else {
-                            NxAgrupada {
-                                ForEach(Array(vistos.enumerated()), id: \.element.id) { indice, v in
-                                    if indice > 0 { NxAgrupadaDivisor() }
-                                    fila(v)
+                            if vistos.isEmpty {
+                                NxEmptyState(
+                                    title: "Sin coincidencias",
+                                    subtitle: "Prueba con otro nombre o con las placas.",
+                                    systemImage: "magnifyingglass",
+                                    actionLabel: "Limpiar búsqueda",
+                                    onAction: { consulta = "" }
+                                )
+                            } else {
+                                NxAgrupada {
+                                    ForEach(Array(vistos.enumerated()), id: \.element.id) { indice, v in
+                                        if indice > 0 { NxAgrupadaDivisor() }
+                                        fila(v)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if !cargando && error == nil && vehiculos.isEmpty {
-                    NxEmptyState(
-                        title: "Sin vehículos",
-                        subtitle: "Todavía no hay vehículos dados de alta. Cuando estén, aquí ves quién trae cada uno y lo que cuesta.",
-                        systemImage: "car"
-                    )
+                    if !cargando && error == nil && vehiculos.isEmpty {
+                        NxEmptyState(
+                            title: "Sin vehículos",
+                            subtitle: "Todavía no hay vehículos dados de alta. Cuando estén, aquí ves quién trae cada uno y lo que cuesta.",
+                            systemImage: "car"
+                        )
+                    }
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
@@ -356,7 +367,9 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         cargando = true
         error = nil
         let pedido = mes
-        await cargarSolicitudes()
+        // Las tres lecturas salen a la vez: la pantalla espera a tenerlas todas para pintarse, y en fila tardaba la suma.
+        let solicitudesEnCamino = Task { await cargarSolicitudes() }
+        let mesEnCamino = Task { try await VehiculosRepository.shared.flotillaMes(pedido) }
         // Van aparte: si falla el mes, la lista de quién trae qué se sigue viendo.
         do {
             vehiculos = try await VehiculosRepository.shared.flotilla()
@@ -364,12 +377,14 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             self.error = error.toUserMessage(fallback: "No se pudo cargar la flotilla")
         }
         do {
-            let d = try await VehiculosRepository.shared.flotillaMes(pedido)
+            let d = try await mesEnCamino.value
             if pedido == mes { datos = d }
         } catch {
             if self.error == nil { self.error = error.toUserMessage(fallback: "No se pudo cargar el mes") }
         }
+        await solicitudesEnCamino.value
         cargando = false
+        if !leida { leida = true }
     }
 }
 

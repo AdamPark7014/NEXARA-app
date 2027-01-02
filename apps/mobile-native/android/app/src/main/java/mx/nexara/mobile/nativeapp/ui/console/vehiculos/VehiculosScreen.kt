@@ -61,6 +61,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
@@ -140,15 +142,33 @@ fun VehiculosScreen(
     val puedeRevisar = remember(context) {
         AuthRepository(context).loadSession()?.let { RevisionVehiculosRules.puedeRevisar(it.isSuperAdmin, it.permissions) } == true
     }
-    val porRevisar by androidx.compose.runtime.produceState<Int?>(initialValue = null, puedeRevisar, state.vueltas) {
-        if (puedeRevisar) {
-            value = runCatching {
-                mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository(context.applicationContext).danos("PROPUESTO").size
-            }.getOrNull() ?: value
+    // El recuento se guarda: al volver de «Revisión» el renglón sale donde estaba y luego se corrige.
+    var porRevisar by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** Ya contestó (o falló) la cuenta de daños: antes de eso no se sabe si «Revisión» va arriba o abajo. */
+    var revisionLeida by rememberSaveable { mutableStateOf(false) }
+    // La primera lectura de la lista (vueltas 0 → 1) coincide con lo que ya se pidió al abrir: no se repite.
+    val relectura = maxOf(state.vueltas, 1)
+    LaunchedEffect(puedeRevisar, relectura) {
+        if (!puedeRevisar) return@LaunchedEffect
+        try {
+            porRevisar = mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository(context.applicationContext).danos("PROPUESTO").size
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Sin respuesta se queda la cuenta anterior.
         }
+        revisionLeida = true
     }
+    /** Con daños por revisar, «Revisión» sube al principio; sin ellos va con lo de administrar. */
+    val urge = (porRevisar ?: 0) > 0
     val accesoRevision: (@Composable () -> Unit)? = if (puedeRevisar && onOpenRevision != null) {
         { RevisionVehiculosAcceso(porRevisar = porRevisar, onClick = onOpenRevision) }
+    } else {
+        null
+    }
+    /** El mismo renglón dentro de «Administrar la flotilla», mientras no urge; recibe si lleva separador. */
+    val revisionEnGrupo: (@Composable (Boolean) -> Unit)? = if (puedeRevisar && onOpenRevision != null) {
+        { separador -> RevisionVehiculosFila(porRevisar = porRevisar, onClick = onOpenRevision, separador = separador) }
     } else {
         null
     }
@@ -160,8 +180,21 @@ fun VehiculosScreen(
     var prestamoAbierto by remember { mutableStateOf<Long?>(null) }
     // Registrar una salida, un regreso o una carga usa toda la tableta, no el tercio de la lista.
     NxSoloLista(state.guiado != null || state.flujo != null || state.gasolina != null || (!esDireccion && !puedeRevisar))
-    val gestion by viewModel<PrestamosViewModel>().state.collectAsState()
+    val prestamosVm: PrestamosViewModel = viewModel()
+    val gestion by prestamosVm.state.collectAsState()
+    // «Prestados» se pide aquí y no dentro de su sección: mientras se espera a tenerlo todo, la sección no está en pantalla.
+    LaunchedEffect(puedeRevisar, relectura) { if (puedeRevisar) prestamosVm.cargar() }
     val puedeAsignar = puedeRevisar && gestion.sePuedeAsignar
+    /** Tope de la espera de abajo ([VehiculosCargaRules.pintaTodo]): con una lectura lenta la pantalla no se queda en gris. */
+    var esperaVencida by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!esperaVencida) {
+            delay(VehiculosCargaRules.ESPERA_MAXIMA_MS)
+            esperaVencida = true
+        }
+    }
+    /** Lo que a quien revisa le llega aparte de la lista (préstamos y daños por revisar) ya contestó, bien o mal. */
+    val loDemasLeido = gestion.contesto && revisionLeida
 
     LaunchedEffect(abrirRegreso, state.loading, state.activa) {
         if (!abrirRegreso || state.loading) return@LaunchedEffect
@@ -330,7 +363,6 @@ fun VehiculosScreen(
     val prestamos: (@Composable () -> Unit)? = if (puedeRevisar) {
         {
             PrestamosDeQuienGestiona(
-                vuelta = state.vueltas,
                 onAviso = vm::avisar,
                 onAsignar = { asignando = true },
                 pedidas = state.disponibles
@@ -391,22 +423,26 @@ fun VehiculosScreen(
                 onAlta = { dandoDeAlta = true }.takeIf { daDeAlta },
             )
             FlotillaDireccionScreen(
-                encabezado = if (state.activa != null || accesoRevision != null || prestamos != null) {
+                encabezado = if (state.activa != null || puedeRevisar) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Sin daños por revisar no hay nada que hacer ahí: va después de lo que está afuera.
-                            val urge = (porRevisar ?: 0) > 0
+                            // Con daños por revisar, «Revisión» va arriba; sin ellos, con lo de administrar.
                             if (urge) accesoRevision?.invoke()
                             state.activa?.let { tarjeta(it) }
                             prestamos?.invoke()
-                            if (puedeRevisar) NxSectionHeader(title = "Administrar la flotilla")
-                            if (!urge) accesoRevision?.invoke()
-                            if (puedeRevisar) MantenimientoDeQuienGestiona(onAviso = vm::avisar)
+                            if (puedeRevisar) AdministrarFlotilla(onAviso = vm::avisar, revision = if (urge) null else revisionEnGrupo)
                         }
                     }
                 } else {
                     null
                 },
+                // Dirección no trae «Te toca decidir» aquí: sus solicitudes llegan con la flotilla.
+                esperando = !VehiculosCargaRules.pintaTodo(
+                    listaLeida = !state.loading,
+                    revisa = puedeRevisar,
+                    loDemasLeido = loDemasLeido,
+                    esperaVencida = esperaVencida,
+                ),
                 onAviso = vm::avisar,
                 onAbrirHistorial = onOpenHistorial,
                 vuelta = state.vueltas,
@@ -443,8 +479,17 @@ fun VehiculosScreen(
     // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
     // Y quien las autoriza las tiene arriba, en «Te toca decidir»: cada unidad sale una vez. Revisar no es autorizar: a quien
     // solo revisa el servidor no le manda la decisión, y la unidad desaparecía de la pantalla.
-    val arribaPorDecidir = puedeRevisar && viewModel<TeTocaDecidirViewModel>().state.collectAsState().value.grupos.any { it.clave == DecisionesRules.Clave.VEHICULOS && it.elementos.isNotEmpty() }
+    val decisiones = if (puedeRevisar) viewModel<TeTocaDecidirViewModel>().state.collectAsState().value else null
+    val arribaPorDecidir = decisiones?.grupos?.any { it.clave == DecisionesRules.Clave.VEHICULOS && it.elementos.isNotEmpty() } == true
     val pedidasVistas = if (arribaPorDecidir) emptyList() else conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+    // Quien revisa recibe la lista, los préstamos, lo que le toca decidir y los daños por revisar en lecturas aparte. Pintadas
+    // conforme llegaban, «Prestados» y «Te toca decidir» aparecían arriba y recorrían lo que ya se iba a tocar: se pinta todo junto.
+    val pintaTodo = VehiculosCargaRules.pintaTodo(
+        listaLeida = !state.loading,
+        revisa = puedeRevisar,
+        loDemasLeido = loDemasLeido && (decisiones == null || decisiones.leido || decisiones.sinLeer),
+        esperaVencida = esperaVencida,
+    )
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         AccionesDeVehiculos(
@@ -467,10 +512,10 @@ fun VehiculosScreen(
                         solo = DecisionesRules.Clave.VEHICULOS,
                         onDecidida = { vm.load(refresh = true) },
                     )
-                    if ((porRevisar ?: 0) > 0) accesoRevision?.invoke()
+                    if (pintaTodo && urge) accesoRevision?.invoke()
                 }
             }
-            if (state.loading) {
+            if (!pintaTodo && state.error == null) {
                 item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
             }
             state.error?.let { msg ->
@@ -482,6 +527,8 @@ fun VehiculosScreen(
                     }
                 }
             }
+            // Todo junto o nada: lo de abajo se pinta cuando ya contestó lo que puede moverlo de lugar.
+            if (!pintaTodo) return@LazyColumn
             state.activa?.let { activa ->
                 item(key = "activa") { tarjeta(activa) }
             }
@@ -596,9 +643,7 @@ fun VehiculosScreen(
                 }
             }
             // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
-            if (puedeRevisar) item(key = "administrar") { NxSectionHeader(title = "Administrar la flotilla") }
-            if ((porRevisar ?: 0) == 0) accesoRevision?.let { item(key = "revision-al-dia") { it() } }
-            if (puedeRevisar) item(key = "mantenimiento") { MantenimientoDeQuienGestiona(onAviso = vm::avisar) }
+            if (puedeRevisar) item(key = "administrar") { AdministrarFlotilla(onAviso = vm::avisar, revision = if (urge) null else revisionEnGrupo) }
             if (anteriores.isNotEmpty()) {
                 item(key = "anteriores") {
                     NxSectionHeader(

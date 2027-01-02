@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +53,9 @@ data class PrestamosUi(
     val error: String? = null,
 ) {
     val sePuedeAsignar: Boolean get() = cargado && gestiona && PrestamosRules.asignables(filas).isNotEmpty()
+
+    /** Ya contestó el servidor, bien o mal: la pantalla lo espera para pintarse completa. */
+    val contesto: Boolean get() = cargado || error != null
 }
 
 class PrestamosViewModel(app: Application) : AndroidViewModel(app) {
@@ -82,8 +84,6 @@ class PrestamosViewModel(app: Application) : AndroidViewModel(app) {
  */
 @Composable
 internal fun PrestamosDeQuienGestiona(
-    /** Cambia cuando la pantalla se refresca o se registró una salida o un regreso. */
-    vuelta: Any?,
     onAviso: (String) -> Unit,
     /** Abre «Asignar vehículo». */
     onAsignar: () -> Unit,
@@ -97,7 +97,7 @@ internal fun PrestamosDeQuienGestiona(
     val vm: PrestamosViewModel = viewModel()
     val state by vm.state.collectAsState()
 
-    LaunchedEffect(vuelta) { vm.cargar() }
+    // La lectura la pide la pantalla (`VehiculosScreen`): mientras se espera a tenerlo todo, esta sección no está en pantalla.
     if (!state.gestiona) return
 
     val ahora = NxReloj.ahora()
@@ -114,7 +114,8 @@ internal fun PrestamosDeQuienGestiona(
                     null
                 },
             )
-            NxGrupo {
+            // «1 de 3 libre ahora» va al pie del grupo: suelta era una tarjeta más, y lo que abría ya lo abre «Asignar».
+            NxGrupo(pie = if (state.inventario && conLibres) PrestamosRules.pieDeLibres(state.filas, pedidas) else null) {
                 if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = false, negrita = false)
                 prestados.forEachIndexed { i, v ->
                     val (texto, tono) = PrestamosRules.estadoDeFila(v)
@@ -138,24 +139,27 @@ internal fun PrestamosDeQuienGestiona(
                 }
             }
         }
-        if (state.cargado && state.inventario && state.filas.isNotEmpty() && conLibres) {
-            PrestamosRules.libres(state.filas, pedidas)?.let { (titulo, cuales) ->
-                NxGrupo { NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar }, separador = false) }
-            }
-        }
     }
 }
 
-/** «Mantenimiento y papeles»: la administración de la flotilla, al final; entre lo prestado y lo disponible parecía un vehículo más. */
+/**
+ * «Administrar la flotilla», al final: revisar daños y el mantenimiento en un solo grupo con su título. Eran dos tarjetas sueltas, y
+ * entre lo prestado y lo disponible parecían un vehículo más. [revision] pinta el renglón «Revisión» (recibe si lleva separador);
+ * `null` cuando no se ofrece o cuando urge y ya está arriba. Espejo: `AdministrarFlotilla` en `PrestamosGestionView.swift`.
+ */
 @Composable
-internal fun MantenimientoDeQuienGestiona(onAviso: (String) -> Unit) {
+internal fun AdministrarFlotilla(onAviso: (String) -> Unit, revision: (@Composable (Boolean) -> Unit)? = null) {
     val vm: PrestamosViewModel = viewModel()
     val state by vm.state.collectAsState()
     var mantenimiento by remember { mutableStateOf(false) }
-    if (!state.gestiona) return
-    Column {
-        if (state.cargado && state.inventario && state.filas.isNotEmpty()) {
-            NxGrupo {
+    val conMantenimiento = state.gestiona && state.cargado && state.inventario && state.filas.isNotEmpty()
+    if (revision == null && !conMantenimiento) return
+    // Mismo título de sección que «Prestados y apartados» y «Disponibles», y un solo grupo debajo.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxSectionHeader(title = "Administrar la flotilla")
+        NxGrupo {
+            revision?.invoke(conMantenimiento)
+            if (conMantenimiento) {
                 val porRenovar = PrestamosRules.papelesPorRenovar(state.filas)
                 NxFila(
                     principal = "Mantenimiento y papeles",

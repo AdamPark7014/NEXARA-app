@@ -361,6 +361,13 @@ enum PrestamosReglas {
         return (titulo, partes.isEmpty ? nil : partes.joined(separator: " · "))
     }
 
+    /// Lo mismo en una línea, para el pie de «Prestados y apartados»: «1 de 3 libre ahora: Hilux · 1 pedida».
+    static func pieDeLibres(_ filas: [FilaVehiculo], pedidas: Set<Int> = []) -> String? {
+        guard let resumen = libres(filas, pedidas: pedidas) else { return nil }
+        guard let cuales = resumen.cuales else { return resumen.titulo }
+        return "\(resumen.titulo): \(cuales)"
+    }
+
     /// Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después.
     static func asignables(_ filas: [FilaVehiculo]) -> [VehiculoPedible] {
         filas.filter { $0.estado != "INACTIVO" }.map { v in

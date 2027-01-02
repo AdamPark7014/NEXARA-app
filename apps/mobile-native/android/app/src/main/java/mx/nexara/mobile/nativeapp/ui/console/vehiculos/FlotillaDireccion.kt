@@ -222,6 +222,8 @@ internal fun FlotillaDireccionScreen(
     onAbrirHistorial: ((Long, String?) -> Unit)? = null,
     /** Sube cada vez que la pantalla relee (asignar, prestar, regresar): la flotilla se lee por su cuenta y seguía diciendo «Disponible». */
     vuelta: Int = 0,
+    /** Lo de arriba ([encabezado]) todavía no termina de leer: se espera para pintar la pantalla de una vez. */
+    esperando: Boolean = false,
 ) {
     val vm: FlotillaDireccionViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -301,6 +303,7 @@ internal fun FlotillaDireccionScreen(
         cargando = state.cargando,
         error = state.error,
         encabezado = encabezado,
+        enEspera = esperando || (state.cargando && state.vehiculos.isEmpty()),
         onMes = vm::cambiarMes,
         // Con un préstamo encima, tocar una unidad lo cierra: si no, la ficha quedaba debajo.
         onAbrir = { v ->
@@ -337,6 +340,8 @@ internal fun FlotillaDireccionContenido(
     errorDecision: String? = null,
     onAprobar: (SolicitudVehiculoDto) -> Unit = {},
     onRechazar: (SolicitudVehiculoDto) -> Unit = {},
+    /** Todavía falta algo por leer: nada se pinta hasta tenerlo todo, para que ninguna sección llegue después y recorra a las demás. */
+    enEspera: Boolean = false,
 ) {
     val delMes = datos?.vehiculos.orEmpty().associateBy { it.id }
     val reparto = FlotillaRules.repartoDelMes(datos?.reparto)
@@ -351,6 +356,10 @@ internal fun FlotillaDireccionContenido(
         contentPadding = PaddingValues(NxMedidas.MargenLateral),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
+        if (enEspera) {
+            item { NxSkeletonList(itemCount = 4, itemHeight = 96.dp) }
+            return@LazyColumn
+        }
         // Primero lo que se decide y lo que está afuera; el mes va pegado a las cifras que mueve.
         if (solicitudes.isNotEmpty()) {
             // La cuenta va dentro del título, no suelta a la derecha: un grupo, una fila por solicitud (como en iOS).

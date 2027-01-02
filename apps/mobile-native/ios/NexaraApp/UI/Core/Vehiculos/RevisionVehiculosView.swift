@@ -20,6 +20,16 @@ struct RevisionVehiculosAcceso: View {
     /// `nil` = todavía no se sabe (o no se pudo leer).
     let porRevisar: Int?
 
+    var body: some View {
+        NxAgrupada { RevisionVehiculosFila(porRevisar: porRevisar) }
+    }
+}
+
+/// El mismo renglón sin su tarjeta, para el grupo «Administrar la flotilla».
+struct RevisionVehiculosFila: View {
+    /// `nil` = todavía no se sabe (o no se pudo leer).
+    let porRevisar: Int?
+
     private var subtitulo: String { RevisionVehiculosRules.subtituloAcceso(porRevisar: porRevisar) }
 
     var body: some View {
@@ -27,17 +37,15 @@ struct RevisionVehiculosAcceso: View {
             RevisionVehiculosView()
                 .nxBrandNavBar(title: "Revisión")
         } label: {
-            NxAgrupada {
-                NxFila(
-                    titulo: "Revisión",
-                    subtitulo: subtitulo,
-                    chevron: true,
-                    leading: {
-                        NxIconoColorCuadro(clave: "vehiculo", lado: 40)
-                    },
-                    trailing: { EmptyView() }
-                )
-            }
+            NxFila(
+                titulo: "Revisión",
+                subtitulo: subtitulo,
+                chevron: true,
+                leading: {
+                    NxIconoColorCuadro(clave: "vehiculo", lado: 40)
+                },
+                trailing: { EmptyView() }
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Revisión de vehículos. \(subtitulo)")

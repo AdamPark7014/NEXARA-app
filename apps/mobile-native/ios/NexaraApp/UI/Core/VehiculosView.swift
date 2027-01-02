@@ -60,6 +60,13 @@ struct VehiculosView: View {
     @State private var gasolinaSinSalida = false
     /// Préstamos que esta persona autoriza y ya salen arriba, en «Te toca decidir».
     @State private var porDecidir = 0
+    /// Quien revisa recibe cuatro lecturas aparte; cada una avisa aquí cuando ya contestó (bien o mal) y la pantalla se pinta
+    /// cuando están todas: pintadas conforme llegaban, las secciones se recorrían bajo el dedo.
+    @State private var prestamosLeidos = false
+    @State private var decisionesLeidas = false
+    @State private var revisionLeida = false
+    /// Tope de esa espera: con una lectura lenta la pantalla no se queda en gris.
+    @State private var esperaVencida = false
     /// Lo que se busca con la lupa del título (solo con una flota grande).
     @State private var consulta = ""
 
@@ -162,18 +169,30 @@ struct VehiculosView: View {
         RevisionVehiculosRules.puedeRevisar(session.currentUser)
     }
 
+    /// Con daños por revisar, «Revisión» sube al principio; sin ellos va con lo de administrar.
+    private var urge: Bool { (porRevisar ?? 0) > 0 }
+
+    /// Ya se puede pintar todo (`VehiculosCargaReglas`). `conDecisiones`: la pantalla trae «Te toca decidir»; la de dirección no.
+    private func pintaTodo(conDecisiones: Bool) -> Bool {
+        VehiculosCargaReglas.pintaTodo(
+            listaLeida: !cargando || cargado,
+            revisa: muestraRevision,
+            loDemasLeido: prestamosLeidos && revisionLeida && (!conDecisiones || decisionesLeidas),
+            esperaVencida: esperaVencida
+        )
+    }
+
+    private var pintaLista: Bool { pintaTodo(conDecisiones: true) }
+
     var body: some View {
         Group {
             if esDireccion {
-                FlotillaDireccionView(vuelta: vueltas) {
+                FlotillaDireccionView(vuelta: vueltas, esperando: !pintaTodo(conDecisiones: false)) {
                     // Sin daños por revisar no hay nada que hacer ahí: va después de lo que está afuera.
-                    let urge = (porRevisar ?? 0) > 0
                     if muestraRevision && urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
-                    if muestraRevision { NxSectionHeader(title: "Administrar la flotilla") }
-                    if muestraRevision && !urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
-                    mantenimiento
+                    administrar
                 }
                 // Una unidad nueva: la flotilla se vuelve a leer.
                 .id(altas)
@@ -206,6 +225,12 @@ struct VehiculosView: View {
         }
         // Aparte, para que una API lenta con el interruptor no atrase la lista.
         .task { await cargarInterruptor() }
+        // Tope de la espera de `pintaTodo`.
+        .task {
+            guard !esperaVencida else { return }
+            try? await Task.sleep(nanoseconds: VehiculosCargaReglas.esperaMaximaNs)
+            if !Task.isCancelled { esperaVencida = true }
+        }
         // Al volver de «Revisión» el recuento ya cambió.
         .onAppear { Task { await cargarPorRevisar() } }
         .avisoSnackbar($mensaje)
@@ -324,12 +349,13 @@ struct VehiculosView: View {
                             onOpenAprobaciones: nil,
                             solo: .vehiculos,
                             onDecidida: { Task { await cargar() } },
-                            onCuantas: { porDecidir = $0 }
+                            onCuantas: { porDecidir = $0 },
+                            leida: $decisionesLeidas
                         )
-                        if (porRevisar ?? 0) > 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
+                        if pintaLista, urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     }
                 }
-                if cargando && !cargado {
+                if !pintaLista, error == nil {
                     NxEsqueletoAgrupada(filas: 3)
                 }
                 if let error {
@@ -339,97 +365,98 @@ struct VehiculosView: View {
                         NxRefreshErrorBanner(message: error, onRetry: { Task { await cargar() } })
                     }
                 }
-                if let activa = datos.activa { tarjeta(activa) }
-                prestados
-                pedir
-                if !pendientes.isEmpty {
-                    NxAgrupada(titulo: "Lo que sigue") {
-                        ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            SolicitudVehiculoRow(
-                                solicitud: solicitud,
-                                onCancelar: PrestamosReglas.puedeCancelar(solicitud) ? { cancelando = solicitud } : nil,
-                                onSoltar: PrestamosReglas.seSuelta(solicitud) ? { soltando = PorSoltar(id: solicitud.id, nombre: solicitud.titulo) } : nil,
-                                onCambiarHora: PrestamosReglas.horaVencida(solicitud, ahora: NxClock.now) == nil ? nil : { otraHora = solicitud },
-                                // La que está en uso ya trae su botón arriba.
-                                onCorregido: enUso(solicitud) ? nil : { Task { await cargar() } }
-                            )
+                // Todo junto o nada: lo de abajo se pinta cuando ya contestó lo que puede moverlo de lugar.
+                if pintaLista {
+                    if let activa = datos.activa { tarjeta(activa) }
+                    prestados
+                    pedir
+                    if !pendientes.isEmpty {
+                        NxAgrupada(titulo: "Lo que sigue") {
+                            ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
+                                if indice > 0 { NxAgrupadaDivisor() }
+                                SolicitudVehiculoRow(
+                                    solicitud: solicitud,
+                                    onCancelar: PrestamosReglas.puedeCancelar(solicitud) ? { cancelando = solicitud } : nil,
+                                    onSoltar: PrestamosReglas.seSuelta(solicitud) ? { soltando = PorSoltar(id: solicitud.id, nombre: solicitud.titulo) } : nil,
+                                    onCambiarHora: PrestamosReglas.horaVencida(solicitud, ahora: NxClock.now) == nil ? nil : { otraHora = solicitud },
+                                    // La que está en uso ya trae su botón arriba.
+                                    onCorregido: enUso(solicitud) ? nil : { Task { await cargar() } }
+                                )
+                            }
                         }
                     }
-                }
-                if !disponibles.isEmpty {
-                    let libres = disponibles.filter { !apartada($0) }.count
-                    let libresVistas = disponiblesVisibles.filter { !apartada($0) }
-                    // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
-                    // Y quien las autoriza las tiene arriba, en «Te toca decidir»: cada unidad sale una vez. Revisar no es
-                    // autorizar: a quien solo revisa no le llega la decisión, y la unidad desaparecía de la pantalla.
-                    let pedidasVistas = muestraRevision && porDecidir > 0 ? [] : disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
-                    VStack(alignment: .leading, spacing: 8) {
-                        NxTituloConLupa(
-                            titulo: "Disponibles · \(libres)",
-                            subtitulo: libres > 0 ? "Toca uno para sacarlo o pedirlo" : "Los que hay ya están pedidos",
-                            consulta: disponibles.count > 6 ? $consulta : nil,
-                            placeholder: "Buscar por nombre o placas"
+                    if !disponibles.isEmpty {
+                        let libres = disponibles.filter { !apartada($0) }.count
+                        let libresVistas = disponiblesVisibles.filter { !apartada($0) }
+                        // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
+                        // Y quien las autoriza las tiene arriba, en «Te toca decidir»: cada unidad sale una vez. Revisar no es
+                        // autorizar: a quien solo revisa no le llega la decisión, y la unidad desaparecía de la pantalla.
+                        let pedidasVistas = muestraRevision && porDecidir > 0 ? [] : disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
+                        VStack(alignment: .leading, spacing: 8) {
+                            NxTituloConLupa(
+                                titulo: "Disponibles · \(libres)",
+                                subtitulo: libres > 0 ? "Toca uno para sacarlo o pedirlo" : "Los que hay ya están pedidos",
+                                consulta: disponibles.count > 6 ? $consulta : nil,
+                                placeholder: "Buscar por nombre o placas"
+                            )
+                            if disponiblesVisibles.isEmpty {
+                                NxEmptyState(
+                                    title: "Sin coincidencias",
+                                    subtitle: "Prueba con otro nombre o con las placas.",
+                                    systemImage: "magnifyingglass",
+                                    actionLabel: "Limpiar búsqueda",
+                                    onAction: { consulta = "" }
+                                )
+                            } else {
+                                if !libresVistas.isEmpty { NxAgrupada { unidades(libresVistas) } }
+                            }
+                        }
+                        if !pedidasVistas.isEmpty {
+                            NxAgrupada(titulo: "Pedidos, sin autorizar · \(pedidasVistas.count)") { unidades(pedidasVistas) }
+                        }
+                    }
+                    if !noDisponibles.isEmpty {
+                        NxAgrupada(titulo: "No disponibles · \(noDisponibles.count)") {
+                            ForEach(Array(noDisponibles.enumerated()), id: \.element.id) { indice, unidad in
+                                if indice > 0 { NxAgrupadaDivisor() }
+                                NxFila(
+                                    titulo: PrestamosReglas.nombre(unidad),
+                                    subtitulo: PrestamosReglas.porQueNo(unidad, ahora: NxClock.now),
+                                    chevron: true,
+                                    onClick: { pidiendo = PedirVehiculo(vehiculoId: unidad.id) },
+                                    leading: { MosaicoDeVehiculo() },
+                                    trailing: { EmptyView() }
+                                )
+                                .accessibilityHint("Pedirlo para otro día")
+                            }
+                        }
+                    }
+                    // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
+                    administrar
+                    if !anteriores.isEmpty {
+                        let visibles = todasLasAnteriores ? anteriores : Array(anteriores.prefix(Self.anterioresALaVista))
+                        NxAgrupada(titulo: "Anteriores") {
+                            ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, solicitud in
+                                if indice > 0 { NxAgrupadaDivisor() }
+                                SolicitudVehiculoRow(solicitud: solicitud)
+                            }
+                            if visibles.count < anteriores.count {
+                                NxAgrupadaDivisor()
+                                NxFila(titulo: "Ver \(anteriores.count - visibles.count) más", onClick: { todasLasAnteriores = true })
+                            }
+                        }
+                    }
+                    if !cargando && error == nil && vacio {
+                        // Sin unidades, dar de alta la primera ES la acción de la pantalla (solo para quien puede).
+                        let altaDeUnidad: (() -> Void)? = daDeAltaUnidades ? { dandoDeAlta = true } : nil
+                        NxEmptyState(
+                            title: "Sin vehículos",
+                            subtitle: FlotillaRules.vacioSinVehiculos(daDeAlta: daDeAltaUnidades),
+                            systemImage: "car",
+                            actionLabel: daDeAltaUnidades ? "Dar de alta unidad" : nil,
+                            onAction: altaDeUnidad
                         )
-                        if disponiblesVisibles.isEmpty {
-                            NxEmptyState(
-                                title: "Sin coincidencias",
-                                subtitle: "Prueba con otro nombre o con las placas.",
-                                systemImage: "magnifyingglass",
-                                actionLabel: "Limpiar búsqueda",
-                                onAction: { consulta = "" }
-                            )
-                        } else {
-                            if !libresVistas.isEmpty { NxAgrupada { unidades(libresVistas) } }
-                        }
                     }
-                    if !pedidasVistas.isEmpty {
-                        NxAgrupada(titulo: "Pedidos, sin autorizar · \(pedidasVistas.count)") { unidades(pedidasVistas) }
-                    }
-                }
-                if !noDisponibles.isEmpty {
-                    NxAgrupada(titulo: "No disponibles · \(noDisponibles.count)") {
-                        ForEach(Array(noDisponibles.enumerated()), id: \.element.id) { indice, unidad in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            NxFila(
-                                titulo: PrestamosReglas.nombre(unidad),
-                                subtitulo: PrestamosReglas.porQueNo(unidad, ahora: NxClock.now),
-                                chevron: true,
-                                onClick: { pidiendo = PedirVehiculo(vehiculoId: unidad.id) },
-                                leading: { MosaicoDeVehiculo() },
-                                trailing: { EmptyView() }
-                            )
-                            .accessibilityHint("Pedirlo para otro día")
-                        }
-                    }
-                }
-                // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
-                if muestraRevision { NxSectionHeader(title: "Administrar la flotilla") }
-                if muestraRevision, (porRevisar ?? 0) == 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
-                mantenimiento
-                if !anteriores.isEmpty {
-                    let visibles = todasLasAnteriores ? anteriores : Array(anteriores.prefix(Self.anterioresALaVista))
-                    NxAgrupada(titulo: "Anteriores") {
-                        ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, solicitud in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            SolicitudVehiculoRow(solicitud: solicitud)
-                        }
-                        if visibles.count < anteriores.count {
-                            NxAgrupadaDivisor()
-                            NxFila(titulo: "Ver \(anteriores.count - visibles.count) más", onClick: { todasLasAnteriores = true })
-                        }
-                    }
-                }
-                if !cargando && error == nil && vacio {
-                    // Sin unidades, dar de alta la primera ES la acción de la pantalla (solo para quien puede).
-                    let altaDeUnidad: (() -> Void)? = daDeAltaUnidades ? { dandoDeAlta = true } : nil
-                    NxEmptyState(
-                        title: "Sin vehículos",
-                        subtitle: FlotillaRules.vacioSinVehiculos(daDeAlta: daDeAltaUnidades),
-                        systemImage: "car",
-                        actionLabel: daDeAltaUnidades ? "Dar de alta unidad" : nil,
-                        onAction: altaDeUnidad
-                    )
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
@@ -530,14 +557,19 @@ struct VehiculosView: View {
         }
     }
 
-    /// Al final: no es un vehículo, es la administración de todos.
+    /// Al final: no es un vehículo, es la administración de todos. «Revisión» va aquí mientras no urge.
     @ViewBuilder
-    private var mantenimiento: some View {
-        if gestiona, inventario, !prestamos.isEmpty {
-            MantenimientoDeQuienGestiona(filas: prestamos) { aviso in
-                mensaje = aviso
-                Task { await cargar() }
-            }
+    private var administrar: some View {
+        if muestraRevision {
+            AdministrarFlotilla(
+                conRevision: !urge,
+                porRevisar: porRevisar,
+                filas: gestiona && inventario ? prestamos : [],
+                onListo: { aviso in
+                    mensaje = aviso
+                    Task { await cargar() }
+                }
+            )
         }
     }
 
@@ -595,11 +627,14 @@ struct VehiculosView: View {
             return
         }
         porRevisar = (try? await CapturaGuiadaRepository.shared.danos(estatus: "PROPUESTO"))?.count ?? porRevisar
+        if !revisionLeida { revisionLeida = true }
     }
 
     @MainActor
     private func cargar() async {
         cargando = true
+        // «Prestados» sale a la vez que la lista, no después: la pantalla espera a las dos para pintarse.
+        let prestamosEnCamino = Task { await cargarPrestamos() }
         do {
             datos = try await VehiculosRepository.shared.misVehiculos()
             // La primera lectura coincide con la que la flotilla de dirección hace al abrir.
@@ -610,7 +645,7 @@ struct VehiculosView: View {
             self.error = error.toUserMessage(fallback: "No se pudo cargar Vehículos")
         }
         cargando = false
-        await cargarPrestamos()
+        await prestamosEnCamino.value
     }
 
     /// «Cargar gasolina» de Inicio: directo a la carga; sin unidad afuera se dice qué falta.
@@ -649,6 +684,7 @@ struct VehiculosView: View {
             gestiona = true
             errorPrestamos = error.toUserMessage(fallback: "No se pudo cargar quién trae cada vehículo")
         }
+        if !prestamosLeidos { prestamosLeidos = true }
     }
 
 }
