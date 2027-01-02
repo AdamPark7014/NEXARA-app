@@ -491,8 +491,8 @@ struct ModulosView: View {
         .accessibilityHint("Elige hasta 4 módulos para tenerlos arriba, con su cifra del día")
     }
 
-    /// Los favoritos en UNA fila (Ola 2): con uno o dos, repartidos a lo ancho y del mismo alto; con tres o cuatro, la fila
-    /// se desliza hacia un lado (la tarjeta de 168 deja ver la siguiente). Con letra de accesibilidad, una columna.
+    /// Los favoritos: con uno o dos, repartidos a lo ancho y del mismo alto; con tres o cuatro, en el iPhone de dos en dos
+    /// (en una fila el tercero quedaba cortado) y en el iPad una fila. Con letra de accesibilidad, una columna.
     @ViewBuilder
     private var filaDeFavoritos: some View {
         if usaLista {
@@ -501,16 +501,11 @@ struct ModulosView: View {
                     tarjetaFavorito(modulo)
                 }
             }
-        } else if favoritos.count <= 2 {
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(favoritos) { modulo in
-                    tarjetaFavorito(modulo)
-                }
-                if favoritos.count == 1 {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
-                }
+        } else if favoritos.count <= 2 || anchoClase != .regular {
+            VStack(spacing: 10) {
+                parDeFavoritos(Array(favoritos.prefix(2)))
+                if favoritos.count > 2 { parDeFavoritos(Array(favoritos.dropFirst(2))) }
             }
-            .fixedSize(horizontal: false, vertical: true)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
@@ -524,6 +519,18 @@ struct ModulosView: View {
             // La fila llega al borde de la pantalla al deslizarse (no se corta en el margen de 16).
             .scrollClipDisabled()
         }
+    }
+
+    private func parDeFavoritos(_ par: [ModulosRules.Modulo]) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            ForEach(par) { modulo in
+                tarjetaFavorito(modulo)
+            }
+            if par.count == 1 {
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// La cifra del día de un favorito; en cero no se pinta (la tarjeta dice lo que hace el módulo), igual que en Android.
@@ -542,7 +549,11 @@ struct ModulosView: View {
             tocar(modulo)
         } label: {
             HStack(alignment: .center, spacing: 10) {
-                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue)
+                // La estrella va bajo el dibujo: junto al nombre se lo comía.
+                VStack(spacing: 2) {
+                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue)
+                    if editando { estrella(activa: true, lado: 22) }
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(modulo.etiqueta)
                         .font(NxType.titleSmall)
@@ -552,9 +563,6 @@ struct ModulosView: View {
                     datoDeFavorito(modulo)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if editando {
-                    estrella(activa: true, lado: 28)
-                }
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)

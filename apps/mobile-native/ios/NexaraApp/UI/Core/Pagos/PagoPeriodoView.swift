@@ -221,7 +221,7 @@ struct PagoPeriodoView: View {
                     .buttonStyle(.plain)
                 }
             }
-            grupo("Sin sueldo capturado", sinSueldo, pie: abreUsuarios ? nil : "Se captura en Usuarios, en la ficha de cada quien.")
+            grupo("Sin sueldo capturado · \(sinSueldo.count)", sinSueldo, pie: abreUsuarios ? nil : "Se captura en Usuarios, en la ficha de cada quien.")
         }
     }
 

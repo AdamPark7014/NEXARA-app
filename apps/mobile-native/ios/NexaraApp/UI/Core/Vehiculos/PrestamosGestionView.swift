@@ -1,5 +1,29 @@
 import SwiftUI
 
+/// «Mantenimiento y papeles»: la administración de la flotilla, al final; entre lo prestado y lo disponible parecía un
+/// vehículo más. Espejo: `MantenimientoDeQuienGestiona` en `PrestamosGestion.kt`.
+struct MantenimientoDeQuienGestiona: View {
+    let filas: [FilaVehiculo]
+    let onListo: (String) -> Void
+
+    @State private var mantenimiento = false
+
+    var body: some View {
+        NxAgrupada {
+            NxFila(
+                titulo: "Mantenimiento y papeles",
+                subtitulo: "Servicios, seguro, verificación y datos de la unidad",
+                chevron: true,
+                onClick: { mantenimiento = true },
+                leading: { NxIconoColorCuadro(clave: "herramientas", lado: 40) },
+                trailing: { EmptyView() }
+            )
+            .conAviso(PrestamosReglas.papelesPorRenovar(filas))
+        }
+        .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
+    }
+}
+
 /// «Prestados» para quien gestiona vehículos: quién trae cada unidad, hasta cuándo y quién pide más tiempo. De ahí se asigna, se extiende,
 /// se contesta, se cancela lo que nadie recogió y se registra la salida o el regreso por la persona. Espejo: `PrestamosGestion.kt`.
 struct PrestamosDeQuienGestiona: View {
@@ -14,18 +38,13 @@ struct PrestamosDeQuienGestiona: View {
     /// Cuántas hay libres; donde la lista de disponibles va abajo sería decirlo dos veces.
     var conLibres = true
     let onReintentar: () -> Void
-    /// Algo cambió: el aviso y a releer.
-    let onListo: (String) -> Void
     /// Abre «Asignar vehículo».
     let onAsignar: () -> Void
     /// Abre un préstamo (`HojaDelPrestamo`): la hoja en el iPhone, el panel derecho en el iPad acostado.
     let onAbrir: (FilaVehiculo) -> Void
 
-    @State private var mantenimiento = false
-
     var body: some View {
         let prestados = Reglas.prestados(filas)
-        let daMantenimiento = inventario && !filas.isEmpty
         let sePuedeAsignar = !Reglas.asignables(filas).isEmpty
         NxPilaDeSecciones {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
@@ -43,26 +62,12 @@ struct PrestamosDeQuienGestiona: View {
                     }
                 }
             }
-            // Aparte: es de toda la flotilla, no de lo prestado.
-            if daMantenimiento {
-                let libres = conLibres ? Reglas.libres(filas, pedidas: pedidas) : nil
-                // Con un solo renglón el título sobra.
-                NxAgrupada(titulo: libres == nil ? nil : "Toda la flotilla") {
-                    if let libres {
-                        NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
-                        NxAgrupadaDivisor()
-                    }
-                    NxFila(
-                        titulo: "Mantenimiento y papeles",
-                        subtitulo: "Servicios, seguro, verificación y datos de la unidad",
-                        chevron: true,
-                        onClick: { mantenimiento = true }
-                    )
-                    .conAviso(Reglas.papelesPorRenovar(filas))
+            if inventario, conLibres, let libres = Reglas.libres(filas, pedidas: pedidas) {
+                NxAgrupada {
+                    NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
                 }
             }
         }
-        .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
     }
 
     /// Con el mismo ícono que las disponibles: es la misma lista de unidades.

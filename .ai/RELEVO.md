@@ -5,6 +5,13 @@
 
 
 
+- **2027-01-02 00:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 30: lo peor de Android en la ronda 25.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS; la web no cambia.
+  - Ronda 25 (capturas de 6fc986bb5), Android teléfono ≈8.4. Un GRAVE: Inicio decía «antes de las 18:00» para el plan y Supervisión «antes de las 17:00». Ahora hay una sola hora, la de Parámetros › Avisos (`avisos.plan_hora`, 17:00 de fábrica), y pasada esa hora Inicio dice «Era para antes de las 17:00: mándalo ya». El aviso de esa hora dice «Ya es hora».
+  - Módulos: con tres o cuatro favoritos, en el teléfono van de dos en dos (el tercero quedaba cortado); al editar, la estrella va bajo el dibujo.
+  - Proyectos: «Sin fecha de fin» y «Faltan N datos» en ámbar. Nómina: «Sin sueldo capturado · N», y a quien no es de dirección su tarjeta ya no le promete pagos.
+  - Vehículos: «Mantenimiento y papeles» y «Revisión» (sin daños) van al final, después de los vehículos.
+  - Verificado: tipos de la API, 142 pruebas del servidor, importaciones de Kotlin, revisión estática de Swift. **Sin compilar las apps aquí** y **sin ver en pantalla.**
+  - Sigue: tableta Android, iPhone e iPad de la ronda 25. Notado: solicitud de vehículo con la hora pasada solo se puede cancelar (falta «Cambiar hora», pide una ruta nueva en la API).
 - **2027-01-01 23:20 UTC · claude-code · hilo «Cotizaciones» · Enviar por correo ya trae su cliente (07188d651).** SIN DESPLEGAR. Sin migraciones. La API no cambia.
   - Defecto real, lo vio el teléfono en capturas: si la cotización es de Comercial y su cliente ya tiene proyecto o servicio pero no está entre los clientes finales, las apps pedían «Cliente final · Elegir» y no dejaban enviar. Con cliente nuevo que solo es comercial no pasaba.
   - 60adb1317 no lo resolvía: fue el que dejó de ponerlo elegido, para no mandarlo a Comercial sin querer. Ahora va elegido, sin «(nuevo)», y se puede cambiar. Los proyectos se siguen eligiendo a mano.

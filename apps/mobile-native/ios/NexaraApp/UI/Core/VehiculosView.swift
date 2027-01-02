@@ -170,6 +170,7 @@ struct VehiculosView: View {
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
                     if muestraRevision && !urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
+                    mantenimiento
                 }
                 // Una unidad nueva: la flotilla se vuelve a leer.
                 .id(altas)
@@ -336,8 +337,6 @@ struct VehiculosView: View {
                 }
                 if let activa = datos.activa { tarjeta(activa) }
                 prestados
-                // Sin daños por revisar no hay nada que hacer ahí: no abre la pantalla.
-                if muestraRevision, (porRevisar ?? 0) == 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                 pedir
                 if !pendientes.isEmpty {
                     NxAgrupada(titulo: "Lo que sigue") {
@@ -399,6 +398,9 @@ struct VehiculosView: View {
                         }
                     }
                 }
+                // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
+                if muestraRevision, (porRevisar ?? 0) == 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
+                mantenimiento
                 if !anteriores.isEmpty {
                     let visibles = todasLasAnteriores ? anteriores : Array(anteriores.prefix(Self.anterioresALaVista))
                     NxAgrupada(titulo: "Anteriores") {
@@ -508,7 +510,6 @@ struct VehiculosView: View {
     @ViewBuilder
     private var prestados: some View {
         let hayAlgo = !PrestamosReglas.prestados(prestamos).isEmpty || !PrestamosReglas.asignables(prestamos).isEmpty
-            || (inventario && !prestamos.isEmpty)
         if gestiona, hayAlgo || errorPrestamos != nil {
             PrestamosDeQuienGestiona(
                 filas: prestamos,
@@ -517,13 +518,20 @@ struct VehiculosView: View {
                 pedidas: Set(disponibles.filter { apartada($0) }.map(\.id)),
                 conLibres: esDireccion || disponibles.isEmpty,
                 onReintentar: { Task { await cargarPrestamos() } },
-                onListo: { aviso in
-                    mensaje = aviso
-                    Task { await cargar() }
-                },
                 onAsignar: { asignando = true },
                 onAbrir: { prestamoAbierto = $0 }
             )
+        }
+    }
+
+    /// Al final: no es un vehículo, es la administración de todos.
+    @ViewBuilder
+    private var mantenimiento: some View {
+        if gestiona, inventario, !prestamos.isEmpty {
+            MantenimientoDeQuienGestiona(filas: prestamos) { aviso in
+                mensaje = aviso
+                Task { await cargar() }
+            }
         }
     }
 

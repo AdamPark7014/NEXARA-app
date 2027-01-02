@@ -401,6 +401,7 @@ fun VehiculosScreen(
                             state.activa?.let { tarjeta(it) }
                             prestamos?.invoke()
                             if (!urge) accesoRevision?.invoke()
+                            if (puedeRevisar) MantenimientoDeQuienGestiona(onAviso = vm::avisar)
                         }
                     }
                 } else {
@@ -484,8 +485,6 @@ fun VehiculosScreen(
                 item(key = "activa") { tarjeta(activa) }
             }
             prestamos?.let { item(key = "prestamos") { it() } }
-            // Sin daños por revisar no hay nada que hacer ahí: no abre la pantalla.
-            if ((porRevisar ?: 0) == 0) accesoRevision?.let { item(key = "revision-al-dia") { it() } }
             // Con algo que ver, «Pedir vehículo» es el «+» de la barra.
             if (state.flotilla.isNotEmpty() && state.activa == null && state.disponibles.isEmpty()) {
                 item(key = "pedir") {
@@ -594,6 +593,9 @@ fun VehiculosScreen(
                     }
                 }
             }
+            // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
+            if ((porRevisar ?: 0) == 0) accesoRevision?.let { item(key = "revision-al-dia") { it() } }
+            if (puedeRevisar) item(key = "mantenimiento") { MantenimientoDeQuienGestiona(onAviso = vm::avisar) }
             if (anteriores.isNotEmpty()) {
                 item(key = "anteriores") {
                     NxSectionHeader(

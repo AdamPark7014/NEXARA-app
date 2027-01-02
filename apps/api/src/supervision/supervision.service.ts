@@ -24,6 +24,7 @@ import {
   actividadCubreFecha,
   clasificarEstatusActividad,
   esCuentaRealParaAviso,
+  HORA_PLAN_DE_FABRICA,
   mandaPlan,
   mananaIso,
   parseFechaIso,
@@ -45,7 +46,7 @@ import { EN_SERVICIOS } from '../servicios/clientes-de-servicios.js';
 import type { Prisma } from '@prisma/client';
 
 /** Horas de los recordatorios mientras la empresa no guarde otras en Parámetros › Avisos. */
-const HORA_DE_FABRICA = { 'avisos.plan_hora': '17:00', 'avisos.cierre_hora': '18:30' } as const;
+const HORA_DE_FABRICA = { 'avisos.plan_hora': HORA_PLAN_DE_FABRICA, 'avisos.cierre_hora': '18:30' } as const;
 
 export type SupervisionActor = {
   id: number;
@@ -1279,7 +1280,7 @@ export class SupervisionService {
         await this.avisar(u.id, {
           type: 'WORKFLOW_PENDING',
           title: 'Falta tu plan del día',
-          message: `Antes de las 18:00 manda a tu supervisor qué hará tu gente el ${diaEnPalabras(manana)}.`,
+          message: `Ya es hora: manda a tu supervisor qué hará tu gente el ${diaEnPalabras(manana)}.`,
           triggerUserId: s.id,
           relatedEntityId: Number(manana.replace(/-/g, '')),
           companyId,

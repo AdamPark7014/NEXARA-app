@@ -307,6 +307,8 @@ private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, sep
         ProyectosRules.Salud.RETRASADO -> c.dangerText
         ProyectosRules.Salud.EN_RIESGO -> c.warningText
         ProyectosRules.Salud.EN_TIEMPO, ProyectosRules.Salud.TERMINADO -> c.successText
+        // Sin fecha de fin o con datos por llenar no se puede saber cómo va: es algo por hacer, no un dato más.
+        ProyectosRules.Salud.INCOMPLETO, ProyectosRules.Salud.SIN_PLAN -> c.warningText
         else -> c.muted
     }
     val avance = ProyectosRules.avancePct(proyecto)

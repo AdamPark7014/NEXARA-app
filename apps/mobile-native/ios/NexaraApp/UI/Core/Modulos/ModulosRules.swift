@@ -484,7 +484,7 @@ enum ModulosRules {
         case .gastos:
             return rol == .direccion ? "Por aprobar o pagar" : "Captura y aprobación"
         case .pagosEmpleados:
-            return "Pagos al personal"
+            return rol == .direccion ? "Pagos al personal" : "Horas y faltas de la semana"
         case .viaticos:
             return rol == .direccion ? "Aprueba y asigna viáticos" : "Pide y comprueba con tu ticket"
         case .facturas:

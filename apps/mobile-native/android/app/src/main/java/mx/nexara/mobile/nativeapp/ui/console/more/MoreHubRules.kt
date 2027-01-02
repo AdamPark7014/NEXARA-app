@@ -68,7 +68,7 @@ object MoreHubRules {
         }
         CoreExtraModule.GASTOS ->
             if (rol.direccion) "Por aprobar o pagar" else "Captura y aprobación"
-        CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
+        CoreExtraModule.PAGOS_EMPLEADOS -> if (rol.direccion) "Pagos al personal" else "Horas y faltas de la semana"
         CoreExtraModule.FACTURAS -> "Timbra, cobra y manda el PDF"
         CoreExtraModule.VIATICOS ->
             when {

@@ -96,7 +96,6 @@ internal fun PrestamosDeQuienGestiona(
 ) {
     val vm: PrestamosViewModel = viewModel()
     val state by vm.state.collectAsState()
-    var mantenimiento by remember { mutableStateOf(false) }
 
     LaunchedEffect(vuelta) { vm.cargar() }
     if (!state.gestiona) return
@@ -106,7 +105,6 @@ internal fun PrestamosDeQuienGestiona(
     val sePuedeAsignar = state.sePuedeAsignar
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.error?.let { NxRefreshErrorBanner(it, onRetry = vm::cargar) }
-        val daMantenimiento = state.inventario && state.filas.isNotEmpty()
         if (state.cargado && (prestados.isNotEmpty() || sePuedeAsignar)) {
             NxSectionHeader(
                 title = "Prestados y apartados",
@@ -140,18 +138,29 @@ internal fun PrestamosDeQuienGestiona(
                 }
             }
         }
-        // Aparte: es de toda la flotilla, no de lo prestado.
-        if (state.cargado && daMantenimiento) {
-            val libres = PrestamosRules.libres(state.filas, pedidas)?.takeIf { conLibres }
-            // Con un solo renglón el título sobra.
-            NxGrupo(titulo = "Toda la flotilla".takeIf { libres != null }) {
-                libres?.let { (titulo, cuales) ->
-                    NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar })
-                }
+        if (state.cargado && state.inventario && state.filas.isNotEmpty() && conLibres) {
+            PrestamosRules.libres(state.filas, pedidas)?.let { (titulo, cuales) ->
+                NxGrupo { NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar }, separador = false) }
+            }
+        }
+    }
+}
+
+/** «Mantenimiento y papeles»: la administración de la flotilla, al final; entre lo prestado y lo disponible parecía un vehículo más. */
+@Composable
+internal fun MantenimientoDeQuienGestiona(onAviso: (String) -> Unit) {
+    val vm: PrestamosViewModel = viewModel()
+    val state by vm.state.collectAsState()
+    var mantenimiento by remember { mutableStateOf(false) }
+    if (!state.gestiona) return
+    Column {
+        if (state.cargado && state.inventario && state.filas.isNotEmpty()) {
+            NxGrupo {
                 val porRenovar = PrestamosRules.papelesPorRenovar(state.filas)
                 NxFila(
                     principal = "Mantenimiento y papeles",
                     secundario = "Servicios, seguro, verificación y datos de la unidad",
+                    inicio = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro("HERRAMIENTAS", lado = 40.dp) },
                     onClick = { mantenimiento = true },
                     extra = if (porRenovar != null) {
                         { androidx.compose.material3.Text(porRenovar, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }

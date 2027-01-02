@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ACTIVITY_STATUS, isClosedStatus, normalizeActivityStatus } from '../activities/activity-status.js';
 import { faltaParaTimbrar } from '../accounting/falta-para-timbrar.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
@@ -6,7 +6,8 @@ import { sinActividades } from '../common/platform-accounts.js';
 import { workClock, workDateColumn, workDateKey } from '../common/time/workday.js';
 import { diasSinLaborar } from '../festivos/festivos-datos.js';
 import { diaEnPalabras } from '../supervision/plan-choques.js';
-import { mananaIso, mandaPlan, parseFechaIso } from '../supervision/supervision-helpers.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
+import { HORA_PLAN_DE_FABRICA, mananaIso, mandaPlan, parseFechaIso } from '../supervision/supervision-helpers.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DireccionService } from './direccion.service.js';
@@ -51,6 +52,7 @@ export class QueSigueService {
     private readonly prisma: PrismaService,
     private readonly actividades: MyActivitiesService,
     private readonly direccion: DireccionService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /** Una cuenta que falla se queda sin esa sugerencia; las demás siguen saliendo. */
@@ -331,7 +333,7 @@ export class QueSigueService {
   /** El plan del siguiente día hábil, a los mismos que Supervisión les avisa: la gente directa de quien programa. */
   private async planPorMandar(viewer: Viewer, companyId: number, ahora = new Date()): Promise<Sugerencia | null> {
     const reloj = workClock(ahora);
-    if (!sugerenciaDePlan('', reloj)) return null;
+    if (!sugerenciaDePlan('', reloj, HORA_PLAN_DE_FABRICA)) return null;
     return this.seguro(null as Sugerencia | null, async () => {
       const [persona, gente] = await Promise.all([
         this.prisma.user.findUnique({ where: { id: viewer.id }, select: { manager: { select: { roleKey: true, isActive: true } } } }),
@@ -342,7 +344,9 @@ export class QueSigueService {
       const hoy = workDateKey(ahora);
       const dia = mananaIso(hoy, await diasSinLaborar(this.prisma, companyId, hoy));
       const mandado = await this.prisma.planDiario.findFirst({ where: { companyId, autorId: viewer.id, fecha: parseFechaIso(dia) }, select: { id: true } });
-      return mandado ? null : sugerenciaDePlan(diaEnPalabras(dia), reloj);
+      if (mandado) return null;
+      const limite = (await this.parametros?.texto('avisos.plan_hora', companyId).catch(() => null)) || HORA_PLAN_DE_FABRICA;
+      return sugerenciaDePlan(diaEnPalabras(dia), reloj, limite);
     });
   }
 

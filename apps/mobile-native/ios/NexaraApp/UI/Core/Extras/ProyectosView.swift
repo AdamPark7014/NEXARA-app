@@ -241,6 +241,8 @@ private struct TarjetaDeProyecto: View {
         case .retrasado: return NxColors.dangerText
         case .enRiesgo: return NxColors.warningText
         case .enTiempo, .terminado: return NxColors.successText
+        // Sin fecha de fin o con datos por llenar no se puede saber cómo va: es algo por hacer, no un dato más.
+        case .incompleto, .sinPlan: return NxColors.warningText
         default: return NxColors.muted
         }
     }

@@ -12,6 +12,9 @@ export function mandaPlan(roleKey: string | null | undefined, tieneGente: boolea
   return tieneGente || MANDAN_PLAN.includes(String(roleKey ?? ''));
 }
 
+/** Hasta qué hora se espera el plan del día siguiente si la empresa no la ha cambiado (`avisos.plan_hora`). */
+export const HORA_PLAN_DE_FABRICA = '17:00';
+
 /** ¿Recibe planes de alguien? Quien no supervisa a nadie solo ve el suyo: su menú dice «Mi plan», no «Supervisión». */
 export function supervisa(viewer: Parameters<typeof esDeTodaLaEmpresa>[0], tieneGente: boolean): boolean {
   return tieneGente || viewer.roleKey === ROLES.DIR_OPERACIONES || esDeTodaLaEmpresa(viewer);

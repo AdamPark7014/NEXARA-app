@@ -376,21 +376,28 @@ private fun BloqueDeFavoritos(
         } else {
             val ancho = LocalConfiguration.current.screenWidthDp.dp - NxMedidas.MargenLateral * 2
             // Uno o dos: media pantalla cada uno, como en iPhone (uno solo no se estira).
-            val unidad = if (favoritos.size <= 2) ((ancho - 10.dp) / 2).coerceAtMost(260.dp) else 168.dp
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                favoritos.forEach { m ->
-                    FavoritoCompacto(
-                        modulo = m,
-                        tinta = tintas.getValue(m.clave),
-                        cifra = state.cifras[m.clave]?.takeUnless { nxCifraVacia(it.valor) },
-                        resumen = ModulosRules.resumen(m, rol),
-                        editando = editando,
-                        onClick = { onClick(m) },
-                        modifier = Modifier.width(unidad),
-                    )
+            // Tres o cuatro en el teléfono: de dos en dos, todos a la vista (en una fila el tercero quedaba cortado).
+            val enTelefono = LocalConfiguration.current.screenWidthDp < 600
+            val unidad = if (enTelefono || favoritos.size <= 2) ((ancho - 10.dp) / 2).coerceAtMost(260.dp) else 168.dp
+            val filas = if (enTelefono) favoritos.chunked(2) else listOf(favoritos)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                filas.forEach { fila ->
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        fila.forEach { m ->
+                            FavoritoCompacto(
+                                modulo = m,
+                                tinta = tintas.getValue(m.clave),
+                                cifra = state.cifras[m.clave]?.takeUnless { nxCifraVacia(it.valor) },
+                                resumen = ModulosRules.resumen(m, rol),
+                                editando = editando,
+                                onClick = { onClick(m) },
+                                modifier = Modifier.width(unidad),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -503,7 +510,8 @@ private fun FilaVertiente(cuadro: ModulosRules.CuadroVertiente, tinta: NxTinta, 
 }
 
 /** Alto fijo de todas las tarjetas de favorito: la fila nunca queda con tarjetas de alturas distintas. */
-private val ALTO_FAVORITO = 84.dp
+/** Con tres renglones de resumen cabe igual que con su cifra: todas las tarjetas salen del mismo alto. */
+private val ALTO_FAVORITO = 88.dp
 
 /**
  * Favorito compacto: mosaico de 36, el nombre y debajo su cifra del día (los centavos más chicos) con su pie en una línea o, sin
@@ -532,12 +540,13 @@ private fun FavoritoCompacto(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        NxMosaico(tinta, modulo.icono(), lado = 36.dp, clave = modulo.clave)
+        // La estrella va bajo el dibujo: junto al nombre se lo comía («Facturaci…»).
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NxMosaico(tinta, modulo.icono(), lado = 36.dp, clave = modulo.clave)
+            if (editando) Icon(Icons.Filled.Star, contentDescription = null, tint = NxColors.Warning, modifier = Modifier.size(18.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(modulo.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (editando) Icon(Icons.Filled.Star, contentDescription = null, tint = NxColors.Warning, modifier = Modifier.size(18.dp))
-            }
+            Text(modulo.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (cifra != null) {
                 // La cifra se achica hasta caber: un importe nunca pierde su último dígito (letra grande incluida).
                 // Caja de alto fijo: el pie queda a la misma altura en todas las tarjetas aunque una cifra se achique.

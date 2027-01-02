@@ -293,12 +293,13 @@ describe('lo que espera a cada puesto', () => {
 
 describe('el plan de mañana', () => {
   it('se recuerda desde mediodía, dice la hora y en fin de semana no sale', () => {
-    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 11, weekday: 5 })).toBeNull();
-    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, weekday: 6 })).toBeNull();
-    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, weekday: 5 })).toMatchObject({
-      titulo: 'Manda tu plan para el lunes 4 de enero', detalle: 'Antes de las 18:00', tipo: 'puesto', href: '/erp/supervision',
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 11, minute: 0, weekday: 5 }, '17:00')).toBeNull();
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, minute: 0, weekday: 6 }, '17:00')).toBeNull();
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 14, minute: 0, weekday: 5 }, '17:00')).toMatchObject({
+      titulo: 'Manda tu plan para el lunes 4 de enero', detalle: 'Antes de las 17:00', tipo: 'puesto', href: '/erp/supervision',
     });
-    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 18, weekday: 5 })?.detalle).toBe('Era antes de las 18:00: todavía lo puedes mandar');
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 17, minute: 29, weekday: 5 }, '17:30')?.detalle).toBe('Antes de las 17:30');
+    expect(sugerenciaDePlan('lunes 4 de enero', { hour: 17, minute: 0, weekday: 5 }, '17:00')?.detalle).toBe('Era para antes de las 17:00: mándalo ya');
   });
 });
 

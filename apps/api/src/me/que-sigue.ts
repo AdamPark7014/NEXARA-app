@@ -203,7 +203,7 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       accion: 'abrir',
       href: `/erp/actividades/${a.id}`,
       // El nombre va primero y solo: con «Empieza:» delante el teléfono lo cortaba y quedaba «Empieza:… AN-0005. Sigue abierta».
-      aviso: { title: a.titulo ?? (a.empezada ? `Retoma ${nombre}` : `Empieza ${nombre}`), message: `${a.empezada ? 'La dejaste a medias: retómala.' : 'Sigue sin empezar.'}${a.titulo && a.anNumber ? ` ${a.anNumber}` : ''}` },
+      aviso: { title: a.titulo ?? (a.empezada ? `Retoma ${nombre}` : `Empieza ${nombre}`), message: `${a.empezada ? 'La dejaste a medias: retómala.' : 'Sigue sin empezar.'}${a.titulo && a.anNumber ? ` ${a.anNumber}.` : ''}` },
     });
   }
 
@@ -467,15 +467,16 @@ export function sugerenciaDeTimbrar(faltantes: number[], datos: string[] = []): 
   return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
-/** Desde qué hora de México se recuerda el plan de mañana, y hasta cuál se espera (la misma que dice el aviso de Supervisión). */
+/** Desde qué hora de México se recuerda el plan de mañana. Hasta cuál se espera es un parámetro (`avisos.plan_hora`), el mismo que dice Supervisión. */
 export const HORA_RECORDAR_PLAN = 12;
-export const HORA_LIMITE_PLAN = 18;
 
 /** A quien manda su plan: el del siguiente día hábil, si no lo ha mandado. Por la mañana y en fin de semana no estorba. */
-export function sugerenciaDePlan(dia: string, reloj: { hour: number; weekday: number }): Sugerencia | null {
+export function sugerenciaDePlan(dia: string, reloj: { hour: number; minute: number; weekday: number }, limite: string): Sugerencia | null {
   if ([0, 6].includes(reloj.weekday) || reloj.hour < HORA_RECORDAR_PLAN) return null;
   const titulo = `Manda tu plan para el ${dia}`;
-  const detalle = reloj.hour < HORA_LIMITE_PLAN ? `Antes de las ${HORA_LIMITE_PLAN}:00` : `Era antes de las ${HORA_LIMITE_PLAN}:00: todavía lo puedes mandar`;
+  const [h, m] = limite.split(':').map(Number);
+  const aTiempo = reloj.hour * 60 + reloj.minute < h * 60 + (m || 0);
+  const detalle = aTiempo ? `Antes de las ${limite}` : `Era para antes de las ${limite}: mándalo ya`;
   return { clave: 'puesto:plan', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/supervision', aviso: { title: titulo, message: detalle } };
 }
 
