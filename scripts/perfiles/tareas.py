@@ -128,8 +128,8 @@ TAREAS = {
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
-        # Pedía elegir el cliente aunque la cotización ya lo trajera, con «Enviar» apagado. Solo llega: no manda el correo.
-        ("Llegar a enviar una cotización", MODULO("Cotizaciones") + [("toca", r"^Colegio Montebello"), ("toca", r"^Enviar por correo$"), ("ve", r"^¿Para qué es\?$"), ("ve", r"^Cliente final, Colegio Montebello|^Colegio Montebello$"), ("no", r"^Elegir"), ("ve", r"^Enviar$")]),
+        # Pedía elegir el cliente aunque la cotización ya lo trajera, con «Enviar» apagado. Solo llega: no manda el correo. En Android el cliente se ve en la ficha y el botón dice «Elegir…» si falta; en iPhone va en la hoja.
+        ("Llegar a enviar una cotización", MODULO("Cotizaciones") + [("toca", r"^Colegio Montebello"), ("toca", r"^Enviar por correo$"), ("no", r"^Elegir|, Elegir"), ("ve", r"^Enviar$")]),
         ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué y para quién$", "Camaras para bodega"), ("abajo", r"^Empezar a cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),
         ("Guardar una factura en borrador", MODULO("Facturación") + [("toca", r"^Nueva factura$|^Nueva$"), ("escribe", r"^Razón social del cliente$", "Taller Roble"), ("toca", r"^Agregar concepto$"), ("ve", r"Descripción|Concepto")]),
     ],
