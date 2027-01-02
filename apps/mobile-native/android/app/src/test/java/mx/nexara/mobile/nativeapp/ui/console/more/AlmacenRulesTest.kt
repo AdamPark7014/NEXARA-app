@@ -24,6 +24,23 @@ class AlmacenRulesTest {
         assertEquals(AlmacenRules.Vista.BAJO_MINIMO, AlmacenRules.vistaInicial(bajoMinimo = 0, existencias = 0))
     }
 
+    @Test
+    fun `sin minimos puestos no se dice que nada falta`() {
+        val sinMinimo = nivel(cantidad = "6", reorden = null)
+        val conMinimo = nivel(id = 2L, cantidad = "10", reorden = "5")
+        assertFalse(AlmacenRules.hayMinimos(listOf(sinMinimo, nivel(id = 3L, reorden = "0"))))
+        assertTrue(AlmacenRules.hayMinimos(listOf(sinMinimo, conMinimo)))
+        assertEquals("Nada bajo mínimo", AlmacenRules.nadaBajoMinimo(AlmacenRules.Perfil.OPERA, hayMinimos = true).first)
+        val (titulo, explicacion) = AlmacenRules.nadaBajoMinimo(AlmacenRules.Perfil.OPERA, hayMinimos = false)
+        assertEquals("Ningún producto tiene mínimo", titulo)
+        assertTrue(explicacion.startsWith("Ponle mínimo"))
+        assertTrue(AlmacenRules.nadaBajoMinimo(AlmacenRules.Perfil.CONSULTA, hayMinimos = false).second.startsWith("Almacén todavía no fija mínimos"))
+        // Solo a quien puede ponerlo se le dice en el renglón.
+        assertEquals("Hay 6 · sin mínimo · Bodega central", AlmacenRules.detalleTexto(sinMinimo, avisaSinMinimo = true))
+        assertEquals("Hay 6 · Bodega central", AlmacenRules.detalleTexto(sinMinimo))
+        assertEquals("Hay 10 · mínimo 5 · Bodega central", AlmacenRules.detalleTexto(conMinimo, avisaSinMinimo = true))
+    }
+
     private fun nivel(
         id: Long = 1L,
         cantidad: String? = "10",

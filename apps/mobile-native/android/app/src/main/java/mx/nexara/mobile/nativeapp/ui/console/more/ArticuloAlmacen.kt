@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
+import mx.nexara.mobile.nativeapp.data.api.ApartadoDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -131,6 +133,7 @@ internal fun HojaMinimo(
                     }
                 }
             }
+            ApartadosDeLaFicha(nivel)
             if (onApartar != null || onCorregir != null) {
                 NxGrupo {
                     onApartar?.let { NxFila(principal = "Apartar material o liberarlo", onClick = if (guardando) null else it, separador = onCorregir != null) }
@@ -152,6 +155,45 @@ internal fun HojaMinimo(
             )
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             nivel.product?.id?.let { UltimosMovimientos(it, movimientos, onCerrar) }
+        }
+    }
+}
+
+/** Para qué está apartado y quién lo apartó: la cuenta «Apartado 80» sola no decía de quién era. Sin señal no sale. */
+@Composable
+private fun ApartadosDeLaFicha(nivel: StockLevelDto) {
+    val productId = nivel.product?.id
+    val contexto = LocalContext.current
+    var lista by remember(nivel.id) { mutableStateOf<List<ApartadoDto>>(emptyList()) }
+    LaunchedEffect(nivel.id, nivel.reservedQty) {
+        lista = if (productId == null || (AlmacenRules.reservado(nivel) ?: 0.0) <= 0.0) {
+            emptyList()
+        } else {
+            try {
+                ApartadoRules.deEsteAlmacen(EscaneoRepository(contexto.applicationContext).apartados(productId), nivel.warehouse?.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                emptyList()
+            }
+        }
+    }
+    if (lista.isEmpty()) return
+    NxGrupo(titulo = "Apartado para") {
+        lista.forEachIndexed { i, apartado ->
+            NxFila(
+                principal = ApartadoRules.paraQue(apartado),
+                secundario = ApartadoRules.quienYHasta(apartado, vencimiento(apartado)),
+                fin = {
+                    Text(
+                        AlmacenRules.formato(AlmacenRules.numero(apartado.quantity)),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NxColors.Slate,
+                    )
+                },
+                negrita = false,
+                separador = i < lista.lastIndex,
+            )
         }
     }
 }

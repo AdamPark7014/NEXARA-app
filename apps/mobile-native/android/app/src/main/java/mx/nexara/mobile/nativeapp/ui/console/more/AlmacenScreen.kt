@@ -94,6 +94,7 @@ fun AlmacenScreen(
     var porPedir by remember { mutableStateOf<PedirCompraRules.Formulario?>(null) }
     val state by vm.state.collectAsState()
     val vista by vm.vista.collectAsState()
+    val vistaElegida by vm.vistaElegida.collectAsState()
     val consulta by vm.consulta.collectAsState()
     val movimientos by vm.movimientos.collectAsState()
     val avisoBorrado by vm.aviso.collectAsState()
@@ -298,7 +299,8 @@ fun AlmacenScreen(
         cabeceraFija = {
             NxTabs(
                 options = vistas.map { it.etiqueta },
-                selectedIndex = vistas.indexOf(vista).coerceAtLeast(0),
+                // Sin leer todavía no se sabe en cuál abre: ninguna va marcada, y así no brinca de una a otra.
+                selectedIndex = if (vistaElegida) vistas.indexOf(vista).coerceAtLeast(0) else -1,
                 onSelect = { vm.cambiarVista(vistas[it]) },
                 // Lo que está por acabarse se ve sin entrar a la pestaña.
                 conteos = vistas.map { v -> datos?.bajoMinimo?.size?.takeIf { v == AlmacenRules.Vista.BAJO_MINIMO && it > 0 } },
@@ -509,7 +511,7 @@ fun AlmacenScreen(
                 if (!faltantesVisibles.isNullOrEmpty()) {
                     item(key = "faltantes") { FaltantesDeAlmacen(faltantesVisibles, compras.puedePedir, pedir) }
                 } else if (faltantesVisibles != null || visibles.isEmpty()) {
-                    item(key = "vacio") { VacioDeAlmacen(vista, consulta, datos.niveles.size, perfil, vm) }
+                    item(key = "vacio") { VacioDeAlmacen(vista, consulta, datos.niveles, perfil, vm) }
                 } else {
                     // Tocar un producto abre su ficha; quien opera el almacén, además, lo mueve, lo aparta y cambia su mínimo.
                     val conMinimo = AlmacenRules.muestraEscaner(perfil)
@@ -529,6 +531,7 @@ fun AlmacenScreen(
                         ListaDeAlmacen(visibles) { nivel ->
                             FilaDeExistencia(
                                 nivel,
+                                avisaSinMinimo = conMinimo,
                                 onBorrar = if (conBorrar && nivel.product?.id != null) ({ porBorrar = nivel }) else null,
                                 onAbrir = if (nivel.id != null) ({ if (!ocupada) { movimientoAbierto = null; porMinimo = nivel } }) else null,
                             )
@@ -600,7 +603,7 @@ private data class ArticuloAbierto(val id: Long?)
 private fun VacioDeAlmacen(
     vista: AlmacenRules.Vista,
     consulta: String,
-    totalNiveles: Int,
+    niveles: List<StockLevelDto>,
     perfil: AlmacenRules.Perfil,
     vm: AlmacenViewModel,
 ) {
@@ -612,14 +615,18 @@ private fun VacioDeAlmacen(
             onAction = { vm.buscar("") },
             icon = IconosModulo.Almacen,
         )
-        // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra.
-        vista == AlmacenRules.Vista.BAJO_MINIMO && totalNiveles > 0 -> NxGrupo {
-            NxFila(
-                principal = "Nada bajo mínimo",
-                secundario = "Ningún producto está por acabarse. Toca para ver el inventario.",
-                onClick = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
-                separador = false,
-            )
+        // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra. Sin mínimos puestos no es
+        // buena noticia: se dice, para que no parezca que todo alcanza.
+        vista == AlmacenRules.Vista.BAJO_MINIMO && niveles.isNotEmpty() -> {
+            val (titulo, explicacion) = AlmacenRules.nadaBajoMinimo(perfil, AlmacenRules.hayMinimos(niveles))
+            NxGrupo {
+                NxFila(
+                    principal = titulo,
+                    secundario = explicacion,
+                    onClick = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
+                    separador = false,
+                )
+            }
         }
         else -> NxEmptyState(
             title = "Sin existencias",
@@ -708,7 +715,13 @@ private fun FilaDeMovimiento(m: MovimientoStockDto, onAbrir: () -> Unit) {
  * punto de reorden, la barra que compara lo que hay contra el mínimo.
  */
 @Composable
-private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = null, onAbrir: (() -> Unit)? = null) {
+private fun FilaDeExistencia(
+    nivel: StockLevelDto,
+    /** A quien puede ponerlo se le dice cuál no tiene mínimo: de ese, «Bajo mínimo» nunca avisa. */
+    avisaSinMinimo: Boolean = false,
+    onBorrar: (() -> Unit)? = null,
+    onAbrir: (() -> Unit)? = null,
+) {
     val (estado, tono) = when {
         AlmacenRules.agotado(nivel) -> "Agotado" to NxTone.Danger
         AlmacenRules.bajoMinimo(nivel) -> "Bajo mínimo" to NxTone.Warning
@@ -726,7 +739,7 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
             }
         }
         Text(
-            AlmacenRules.detalleTexto(nivel),
+            AlmacenRules.detalleTexto(nivel, avisaSinMinimo),
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
             maxLines = 2,

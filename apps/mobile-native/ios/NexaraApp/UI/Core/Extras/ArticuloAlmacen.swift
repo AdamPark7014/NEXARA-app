@@ -21,6 +21,8 @@ struct HojaMinimo: View {
     @State private var texto: String
     @State private var guardando = false
     @State private var error: String?
+    /// Para quién está apartado. Se lee aparte: sin señal, la ficha se ve igual.
+    @State private var apartados: [ApartadoDeAlmacen] = []
 
     init(nivel: StockNivel, corrige: Bool = false, opera: Bool = true, pide: Bool = false, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
         self.nivel = nivel
@@ -75,6 +77,7 @@ struct HojaMinimo: View {
                         }
                     }
                 }
+                if !apartados.isEmpty { ApartadosDeLaFicha(lista: apartados) }
                 if conAcciones {
                     NxFormGroup {
                         if conClave {
@@ -127,6 +130,17 @@ struct HojaMinimo: View {
                 onCerrar: { moviendo = false }
             )
         }
+        .task(id: nivel.reservado) { await cargarApartados() }
+    }
+
+    @MainActor
+    private func cargarApartados() async {
+        guard let productId = nivel.product?.id, productId > 0, (nivel.reservado ?? 0) > 0 else {
+            apartados = []
+            return
+        }
+        guard let leidos = try? await EscaneoRepository.shared.apartados(productId: productId) else { return }
+        apartados = ApartadoReglas.deEsteAlmacen(leidos, almacenId: nivel.warehouse?.id)
     }
 
     private func etiquetaDeAccion(registra: Bool) -> String? {
@@ -168,6 +182,45 @@ struct HojaMinimo: View {
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo actualizar el mínimo de stock")
         }
+    }
+}
+
+/// Para qué está apartado y quién lo apartó: la cuenta «Apartado 80» sola no decía de quién era.
+private struct ApartadosDeLaFicha: View {
+    let lista: [ApartadoDeAlmacen]
+
+    var body: some View {
+        NxFormGroup(header: "Apartado para") {
+            ForEach(Array(lista.enumerated()), id: \.offset) { indice, apartado in
+                if indice > 0 { NxInsetDivider() }
+                renglon(apartado)
+            }
+        }
+    }
+
+    private func renglon(_ a: ApartadoDeAlmacen) -> some View {
+        let detalle: String? = ApartadoReglas.quienYHasta(a, vence: a.expiresAt.map { FlotillaRules.fechaCorta($0) })
+        return HStack(alignment: .center, spacing: NxSpacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ApartadoReglas.paraQue(a))
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                if let detalle {
+                    Text(detalle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(AlmacenReglas.cantidad(a.cantidad))
+                .font(NxType.titleSmall)
+                .monospacedDigit()
+                .foregroundStyle(NxColors.fg)
+        }
+        .padding(.horizontal, NxSpacing.m)
+        .padding(.vertical, NxSpacing.xs)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 }
 

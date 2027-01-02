@@ -46,7 +46,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
-private fun vencimiento(a: ApartadoDto): String? =
+internal fun vencimiento(a: ApartadoDto): String? =
     a.expiresAt?.take(10)?.let { dia -> runCatching { NxFormat.fechaCorta(LocalDate.parse(dia)) }.getOrNull() }
 
 /** Aparta material para un trabajo sin sacarlo, y enseña lo que ya está apartado para poder liberarlo. */

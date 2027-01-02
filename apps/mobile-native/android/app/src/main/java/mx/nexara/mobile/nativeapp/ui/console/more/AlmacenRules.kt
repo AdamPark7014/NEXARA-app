@@ -118,7 +118,7 @@ object AlmacenRules {
      * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 libre · Bodega central». El mínimo y lo
      * reservado solo salen cuando los hay (iOS `AlmacenReglas.detalleExistencia`).
      */
-    fun detalleTexto(nivel: StockLevelDto): String {
+    fun detalleTexto(nivel: StockLevelDto, avisaSinMinimo: Boolean = false): String {
         val existencia = existenciaTexto(nivel)
         val partes = mutableListOf(
             when {
@@ -127,7 +127,9 @@ object AlmacenRules {
                 else -> "Hay $existencia"
             },
         )
-        puntoDeReorden(nivel)?.takeIf { it > 0.0 }?.let { partes += "mínimo ${formato(it)}" }
+        val minimo = puntoDeReorden(nivel)?.takeIf { it > 0.0 }
+        // A quien lo puede poner: sin mínimo, «Bajo mínimo» nunca avisa de este producto.
+        if (minimo != null) partes += "mínimo ${formato(minimo)}" else if (avisaSinMinimo) partes += "sin mínimo"
         // Lo que se puede usar, no lo apartado: la resta la hacía la persona.
         reservado(nivel)?.takeIf { it > 0.0 }?.let {
             val libres = disponible(nivel) ?: 0.0
@@ -199,6 +201,17 @@ object AlmacenRules {
     /** Abre en lo que falta; si no falta nada, en el inventario y no en una pestaña vacía. */
     fun vistaInicial(bajoMinimo: Int, existencias: Int): Vista =
         if (bajoMinimo == 0 && existencias > 0) Vista.TODO else Vista.BAJO_MINIMO
+
+    /** Sin ningún mínimo puesto, «Nada bajo mínimo» sería una falsa calma. */
+    fun hayMinimos(niveles: List<StockLevelDto>): Boolean = niveles.any { (puntoDeReorden(it) ?: 0.0) > 0.0 }
+
+    /** El renglón de «Bajo mínimo» cuando no hay nada que listar: el título y su explicación. */
+    fun nadaBajoMinimo(perfil: Perfil, hayMinimos: Boolean): Pair<String, String> = when {
+        hayMinimos -> "Nada bajo mínimo" to "Ningún producto está por acabarse. Toca para ver el inventario."
+        perfil == Perfil.OPERA ->
+            "Ningún producto tiene mínimo" to "Ponle mínimo a lo que no debe faltar y aquí avisa cuando se esté acabando. Toca para ver el inventario."
+        else -> "Ningún producto tiene mínimo" to "Almacén todavía no fija mínimos, así que aquí no sale nada. Toca para ver el inventario."
+    }
 
     // ── Movimientos ──────────────────────────────────────────────────────────
 

@@ -113,8 +113,14 @@ struct AlmacenView: View {
         estado.datos?.bajoMinimo.filter(\.agotado).count ?? 0
     }
 
-    private var vistaSeleccionada: Binding<AlmacenReglas.Vista> {
-        Binding(get: { vista }, set: { cambiarVista($0) })
+    /// Sin leer todavía no se sabe en cuál abre: ninguna va marcada, y así no brinca de «Bajo mínimo» a «Inventario».
+    private var vistaSeleccionada: Binding<AlmacenReglas.Vista?> {
+        Binding(
+            get: { vistaElegida ? vista : nil },
+            set: { nueva in
+                if let nueva { cambiarVista(nueva) }
+            }
+        )
     }
 
     /// Christian, Getzemani y Adam. El servidor lo vuelve a revisar.
@@ -122,13 +128,14 @@ struct AlmacenView: View {
 
     private var corrigeArticulos: Bool { AlmacenReglas.corrigeArticulos(session.currentUser) }
 
-    private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
+    private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista?>] {
         // Lo que está por acabarse se ve sin entrar a la pestaña.
         let faltan = conteo(de: .bajoMinimo) ?? 0
-        return AlmacenReglas.vistas(perfil).map { (v: AlmacenReglas.Vista) -> NxUnderlineTab<AlmacenReglas.Vista> in
+        return AlmacenReglas.vistas(perfil).map { (v: AlmacenReglas.Vista) -> NxUnderlineTab<AlmacenReglas.Vista?> in
             let conCuenta = v == .bajoMinimo && faltan > 0
             let titulo: String = conCuenta ? "\(v.etiqueta) \(faltan)" : v.etiqueta
-            return NxUnderlineTab(id: v, title: titulo)
+            let clave: AlmacenReglas.Vista? = v
+            return NxUnderlineTab<AlmacenReglas.Vista?>(id: clave, title: titulo)
         }
     }
 
@@ -376,7 +383,8 @@ struct AlmacenView: View {
                 FilaDeExistencia(
                     nivel: nivel,
                     onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
-                    onAbrir: nivel.id > 0 ? { abierto = .existencia(nivel) } : nil
+                    onAbrir: nivel.id > 0 ? { abierto = .existencia(nivel) } : nil,
+                    avisaSinMinimo: conMinimo
                 )
                 .nxRenglonAbierto(nivel.id)
             }
@@ -527,13 +535,15 @@ struct AlmacenView: View {
                 onAction: { consulta = "" }
             )
         } else if vista == .bajoMinimo && total > 0 {
-            // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra.
+            // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra. Sin mínimos puestos no es
+            // buena noticia: se dice, para que no parezca que todo alcanza.
+            let nada = AlmacenReglas.nadaBajoMinimo(perfil, hayMinimos: AlmacenReglas.hayMinimos(estado.datos?.niveles ?? []))
             NxFormGroup {
                 NxFila(
-                    titulo: "Nada bajo mínimo",
-                    subtitulo: "Ningún producto está por acabarse. Toca para ver el inventario.",
+                    titulo: nada.titulo,
+                    subtitulo: nada.explicacion,
                     chevron: true,
-                    onClick: { vista = .todo }
+                    onClick: { cambiarVista(.todo) }
                 )
             }
         } else {
@@ -645,6 +655,8 @@ private struct FilaDeExistencia: View {
     let nivel: StockNivel
     var onBorrar: (() -> Void)? = nil
     var onAbrir: (() -> Void)? = nil
+    /// A quien puede ponerlo se le dice cuál no tiene mínimo: de ese, «Bajo mínimo» nunca avisa.
+    var avisaSinMinimo = false
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
@@ -659,7 +671,7 @@ private struct FilaDeExistencia: View {
                             .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
-                        Text(AlmacenReglas.detalleExistencia(nivel))
+                        Text(AlmacenReglas.detalleExistencia(nivel, avisaSinMinimo: avisaSinMinimo))
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)

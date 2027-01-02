@@ -129,6 +129,26 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(AlmacenReglas.vistaInicial(bajoMinimo: 0, existencias: 0), .bajoMinimo)
     }
 
+    func testAlmacen_sinMinimosPuestosNoSeDiceQueNadaFalta() throws {
+        let sinMinimo = try nivel("""
+        {"id":1,"quantity":6,"product":{"id":1,"name":"Cámara","sku":"CAM"},"warehouse":{"id":1,"name":"Bodega central"}}
+        """)
+        let conMinimo = try nivel("""
+        {"id":2,"quantity":10,"reorderPoint":5,"product":{"id":2,"name":"Cable","sku":"CBL"},"warehouse":{"id":1,"name":"Bodega central"}}
+        """)
+        XCTAssertFalse(AlmacenReglas.hayMinimos([sinMinimo]))
+        XCTAssertTrue(AlmacenReglas.hayMinimos([sinMinimo, conMinimo]))
+        XCTAssertEqual(AlmacenReglas.nadaBajoMinimo(.opera, hayMinimos: true).titulo, "Nada bajo mínimo")
+        let sinNinguno = AlmacenReglas.nadaBajoMinimo(.opera, hayMinimos: false)
+        XCTAssertEqual(sinNinguno.titulo, "Ningún producto tiene mínimo")
+        XCTAssertTrue(sinNinguno.explicacion.hasPrefix("Ponle mínimo"))
+        XCTAssertTrue(AlmacenReglas.nadaBajoMinimo(.consulta, hayMinimos: false).explicacion.hasPrefix("Almacén todavía no fija mínimos"))
+        // Solo a quien puede ponerlo se le dice en el renglón.
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(sinMinimo, avisaSinMinimo: true), "Hay 6 · sin mínimo · Bodega central")
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(sinMinimo), "Hay 6 · Bodega central")
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(conMinimo, avisaSinMinimo: true), "Hay 10 · mínimo 5 · Bodega central")
+    }
+
     func testHerramientas_laCuentaDePrestamosEsUnaSolaParaDireccionYQuienAdministra() {
         // El «Por aprobar» de quien administra vive arriba de «Préstamos»; «Kits» es solo suyo.
         XCTAssertEqual(

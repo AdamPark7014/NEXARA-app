@@ -43,4 +43,22 @@ class ApartadoRulesTest {
         assertEquals("COT-12 · vence 30 dic · Iván", ApartadoRules.detalle(apartado, "30 dic"))
         assertEquals("COT-12 · Iván", ApartadoRules.detalle(apartado, null))
     }
+
+    @Test
+    fun enLaFichaSeLeeParaQueYQuienLoAparto() {
+        val deMatriz = ApartadoDto(
+            id = 1, quantity = "80.0000", reason = "Material para Marco Ruiz", warehouse = StockAlmacenDto(id = 1, name = "Matriz"),
+            createdBy = StockPersonaDto(nombre = "Iván"),
+        )
+        val deObra = ApartadoDto(id = 2, quantity = "5", reason = "  ", warehouse = StockAlmacenDto(id = 2, name = "Obra"))
+        val sinAlmacen = ApartadoDto(id = 3, quantity = "1", reason = "COT-9")
+        val todos = listOf(deMatriz, deObra, sinAlmacen)
+        assertEquals(listOf(deMatriz, sinAlmacen), ApartadoRules.deEsteAlmacen(todos, 1L))
+        assertEquals(todos, ApartadoRules.deEsteAlmacen(todos, null))
+        assertEquals("Material para Marco Ruiz", ApartadoRules.paraQue(deMatriz))
+        assertEquals("Sin motivo escrito", ApartadoRules.paraQue(deObra))
+        assertEquals("Lo apartó Iván · vence 30 dic", ApartadoRules.quienYHasta(deMatriz, "30 dic"))
+        assertEquals("Lo apartó Iván", ApartadoRules.quienYHasta(deMatriz, null))
+        assertNull(ApartadoRules.quienYHasta(deObra, null))
+    }
 }

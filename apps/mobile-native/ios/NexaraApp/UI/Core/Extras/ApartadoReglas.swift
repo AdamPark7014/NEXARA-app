@@ -41,4 +41,26 @@ enum ApartadoReglas {
             .compactMap { $0 }
             .joined(separator: " · ")
     }
+
+    /// Los apartados de esta existencia: los de su almacén. Sin almacén en alguno de los dos lados se queda, para no esconder nada.
+    static func deEsteAlmacen(_ apartados: [ApartadoDeAlmacen], almacenId: Int?) -> [ApartadoDeAlmacen] {
+        guard let almacenId, almacenId > 0 else { return apartados }
+        return apartados.filter { a in
+            let suyo: Int = a.warehouse?.id ?? 0
+            return suyo <= 0 || suyo == almacenId
+        }
+    }
+
+    /// «Material para Marco Ruiz»: para qué se apartó.
+    static func paraQue(_ a: ApartadoDeAlmacen) -> String {
+        a.reason?.nilSiVacio ?? "Sin motivo escrito"
+    }
+
+    /// «Lo apartó Iván · vence 30 dic»: quién y hasta cuándo.
+    static func quienYHasta(_ a: ApartadoDeAlmacen, vence: String?) -> String? {
+        var partes: [String] = []
+        if let quien = a.createdBy?.nombre?.nilSiVacio { partes.append("Lo apartó \(quien)") }
+        if let vence { partes.append("vence \(vence)") }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
 }

@@ -331,14 +331,16 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
         if (_movimientos.value.hayDatos || _movimientos.value.error != null) cargarMovimientos()
         val leido = repo.almacen()
         // Solo la primera vez: abre donde hay algo que ver, y después manda la persona.
-        if (!vistaElegida) {
-            vistaElegida = true
+        if (!_vistaElegida.value) {
             _vista.value = AlmacenRules.vistaInicial(leido.bajoMinimo.size, leido.niveles.size)
+            _vistaElegida.value = true
         }
         return leido
     }
 
-    private var vistaElegida = false
+    /** Hasta la primera lectura ninguna pestaña va marcada: marcar «Bajo mínimo» y brincar a «Inventario» parecía un error. */
+    private val _vistaElegida = MutableStateFlow(false)
+    val vistaElegida: StateFlow<Boolean> = _vistaElegida
 
     private val _vista = MutableStateFlow(AlmacenRules.Vista.BAJO_MINIMO)
     val vista: StateFlow<AlmacenRules.Vista> = _vista
@@ -350,7 +352,7 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     val movimientos: StateFlow<CargaUiState<List<MovimientoStockDto>>> = _movimientos
 
     fun cambiarVista(nueva: AlmacenRules.Vista) {
-        vistaElegida = true
+        _vistaElegida.value = true
         _vista.value = nueva
         // Cada pestaña busca en lo suyo: una búsqueda vieja escondería filas sin caja a la vista.
         _consulta.value = ""

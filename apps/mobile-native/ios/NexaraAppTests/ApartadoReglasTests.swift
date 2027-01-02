@@ -34,6 +34,23 @@ final class ApartadoReglasTests: XCTestCase {
         XCTAssertEqual(ApartadoReglas.detalle(apartado, vence: nil), "COT-12 · Iván")
     }
 
+    func testEnLaFichaSeLeeParaQueYQuienLoAparto() throws {
+        let lista = try decodificar([ApartadoDeAlmacen].self, """
+        [{"id":1,"quantity":"80.0000","reason":"Material para Marco Ruiz","warehouse":{"id":1,"name":"Matriz"},"createdBy":{"id":2,"nombre":"Iván"}},
+         {"id":2,"quantity":5,"reason":"  ","warehouse":{"id":2,"name":"Obra"}},
+         {"id":3,"quantity":1,"reason":"COT-9"}]
+        """)
+        let deMatriz: [Int] = ApartadoReglas.deEsteAlmacen(lista, almacenId: 1).map(\.id)
+        XCTAssertEqual(deMatriz, [1, 3])
+        let todos: [Int] = ApartadoReglas.deEsteAlmacen(lista, almacenId: nil).map(\.id)
+        XCTAssertEqual(todos, [1, 2, 3])
+        XCTAssertEqual(ApartadoReglas.paraQue(lista[0]), "Material para Marco Ruiz")
+        XCTAssertEqual(ApartadoReglas.paraQue(lista[1]), "Sin motivo escrito")
+        XCTAssertEqual(ApartadoReglas.quienYHasta(lista[0], vence: "30 dic"), "Lo apartó Iván · vence 30 dic")
+        XCTAssertEqual(ApartadoReglas.quienYHasta(lista[0], vence: nil), "Lo apartó Iván")
+        XCTAssertNil(ApartadoReglas.quienYHasta(lista[1], vence: nil))
+    }
+
     func testAUnaSalidaSeLeDiceLoQueLeFalta() throws {
         let vacia = try decodificar(MovimientoDeAlmacen.self, #"{"id":4,"type":"DISPATCH","fotos":null,"series":null}"#)
         XCTAssertEqual(EvidenciaSalidaReglas.pendientes(vacia), ["Sin foto", "Sin responsable", "Sin actividad"])

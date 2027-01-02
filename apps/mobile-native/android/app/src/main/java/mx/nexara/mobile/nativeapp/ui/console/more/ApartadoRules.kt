@@ -36,4 +36,21 @@ object ApartadoRules {
             vence?.let { "vence $it" },
             a.createdBy?.nombre?.trim()?.ifEmpty { null },
         ).joinToString(" · ")
+
+    /** Los apartados de esta existencia: los de su almacén. Sin almacén en alguno de los dos lados se queda, para no esconder nada. */
+    fun deEsteAlmacen(apartados: List<ApartadoDto>, almacenId: Long?): List<ApartadoDto> =
+        apartados.filter { a ->
+            val suyo = a.warehouse?.id
+            almacenId == null || suyo == null || suyo == almacenId
+        }
+
+    /** «Material para Marco Ruiz»: para qué se apartó. */
+    fun paraQue(a: ApartadoDto): String = a.reason?.trim()?.ifEmpty { null } ?: "Sin motivo escrito"
+
+    /** «Lo apartó Iván · vence 30 dic»: quién y hasta cuándo. */
+    fun quienYHasta(a: ApartadoDto, vence: String?): String? =
+        listOfNotNull(
+            a.createdBy?.nombre?.trim()?.ifEmpty { null }?.let { "Lo apartó $it" },
+            vence?.let { "vence $it" },
+        ).joinToString(" · ").ifEmpty { null }
 }

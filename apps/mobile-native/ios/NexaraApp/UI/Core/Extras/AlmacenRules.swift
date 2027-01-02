@@ -81,6 +81,25 @@ enum AlmacenReglas {
         bajoMinimo == 0 && existencias > 0 ? .todo : .bajoMinimo
     }
 
+    /// Sin ningún mínimo puesto, «Nada bajo mínimo» sería una falsa calma.
+    static func hayMinimos(_ niveles: [StockNivel]) -> Bool {
+        niveles.contains { ($0.puntoDeReorden ?? 0) > 0 }
+    }
+
+    /// El renglón de «Bajo mínimo» cuando no hay nada que listar: el título y su explicación.
+    static func nadaBajoMinimo(_ perfil: Perfil, hayMinimos: Bool) -> (titulo: String, explicacion: String) {
+        if hayMinimos {
+            return ("Nada bajo mínimo", "Ningún producto está por acabarse. Toca para ver el inventario.")
+        }
+        if perfil == .opera {
+            return (
+                "Ningún producto tiene mínimo",
+                "Ponle mínimo a lo que no debe faltar y aquí avisa cuando se esté acabando. Toca para ver el inventario."
+            )
+        }
+        return ("Ningún producto tiene mínimo", "Almacén todavía no fija mínimos, así que aquí no sale nada. Toca para ver el inventario.")
+    }
+
     /// El vacío de una empresa sin existencias, dicho con lo que sigue para quien mira.
     static func vacioExistencias(_ perfil: Perfil) -> String {
         switch perfil {
@@ -140,7 +159,7 @@ enum AlmacenReglas {
     /// El renglón de datos de una existencia, en una sola línea:
     /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 80 libres · Bodega central».
     /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
-    static func detalleExistencia(_ nivel: StockNivel) -> String {
+    static func detalleExistencia(_ nivel: StockNivel, avisaSinMinimo: Bool = false) -> String {
         var partes: [String] = []
         let existencia = Self.existencia(nivel)
         if nivel.agotado {
@@ -152,6 +171,9 @@ enum AlmacenReglas {
         }
         if let punto = nivel.puntoDeReorden, punto > 0 {
             partes.append("mínimo \(cantidad(punto))")
+        } else if avisaSinMinimo {
+            // A quien lo puede poner: sin mínimo, «Bajo mínimo» nunca avisa de este producto.
+            partes.append("sin mínimo")
         }
         if let apartado = nivel.reservado, apartado > 0 {
             // Lo que se puede usar, no lo apartado: la resta la hacía la persona.
