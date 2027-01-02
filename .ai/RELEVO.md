@@ -20,6 +20,18 @@
   - Trampa: `recompila-clon.sh` levanta un servidor temporal en 3017 para sus 60 cargas y lo apaga; no encadenar una ronda a «en cuanto responda el puerto» (la ronda «blog4» salió en 3.9 por eso, no por la página).
   - Falta: decisión de Adam sobre el largo de las guías en teléfono (`pagina-larga`), repaso de todo el sitio con revisores aparte, los once tamaños y su sí para publicar. Para publicar solo la web: partir de lo desplegado y reemplazar las carpetas de la web pública (main lleva API, panel y apps sin publicar).
   - Web en curso · API no aplica · Android no aplica · iOS no aplica (solo web pública).
+- **2027-01-02 04:49 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 35: «Asistencia de hoy» en el Inicio de quien lleva gente.** SIN DESPLEGAR. Sin migraciones. Android e iOS (API y web sin cambios).
+  - Quien lleva gente y no es dirección (Recursos Humanos, mandos) ve en su Inicio la tira «Asistencia de hoy»: con entrada, sin entrada, tarde y en comida, las mismas cifras del módulo (`AsistenciaEquipoListas.cifrasDeHoy`, sin «Ya salieron»). Al pie, «Aún sin entrada: Ana Solís e Irene Cano» cuando faltan tres o menos y ya entró alguien (`quienFalta`).
+  - Tocar una cifra abre Asistencia › Equipo ya filtrada por esa cifra (`filtroPedido` en Android; `AsistenciasPestanaPedida.pedir(.equipo, filtro:)` en iOS). Se toma una sola vez.
+  - Lugar: arriba, después de la jornada, para quien no checa o no tiene actividades (RH); encima del mapa del equipo para quien también checa. En día de descanso no sale.
+  - Un fallo de lectura deja las últimas cifras de ese día; el esqueleto solo sale antes de la primera lectura. iOS: `AttendanceVM.loadTeamDeHoy` no deja la lista de ayer bajo «de hoy».
+  - Tableta y iPad: la pastilla «N / M con entrada» del encabezado se quita solo a quien ya trae la tira arriba del panel (`asistenciaAlLado`); dirección y quien checa la conservan.
+  - Robot de tareas: Tere, «Ver quién llegó hoy» (al final de su lista).
+  - GitHub ya compiló y probó en verde los bloques 33 y 34 (`303c34edf`): Android, iPhone (compilar y pruebas unitarias), tipos y web.
+  - Plataformas: Web sin cambios (su Inicio ya dice quién está sin entrada en el bloque de campo; no revisé el perfil de RH en web). API sin cambios. Android hecho. iOS hecho.
+  - Verificado: importaciones de Kotlin, revisión estática de iOS, guardia del listón limpia. **Apps sin compilar aquí (lo hace GitHub) y sin ver en pantalla.**
+  - Notado, no tocado: «Sin entrada» sale en rojo temprano y en fin de semana, igual que en el módulo; la rama del Inicio de Android sin Actividades enseña menos que iOS.
+  - Sigue: Almacén (abre en su pestaña sin brincar, entrada y salida a la mano, quién apartó, menú en vez del acordeón «Pedir, comprar y más»); después la ronda 27 de capturas.
 - **2027-01-02 04:26 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 34: fechas de vehículos con las mismas palabras y el vehículo se elige como la persona.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS (web sin cambios de código).
   - Las fechas de un préstamo se leían en cuatro formatos. Ahora todas salen de `PrestamosRules.periodo` (Android) y `PrestamosReglas.periodo` (iOS): «Hoy, de 19:48 a 23:42», «De vie 18 dic, 09:00 a sáb 19 dic, 18:00». Cambió la tarjeta de «Mi vehículo», las solicitudes de Flotilla (Android) y `FlotillaRules.rango` (iOS).
   - La API escribe igual el renglón de vehículo de «Te toca decidir» y Aprobaciones (`horarioDeVehiculo` en `me/decisiones-extra.ts`, con «hoy / mañana / ayer» según la hora en que se consulta). La web pinta ese texto tal cual. Las apps no parten la fecha en dos renglones (`sinPartirFechas` ya cubre «vie 18»).
