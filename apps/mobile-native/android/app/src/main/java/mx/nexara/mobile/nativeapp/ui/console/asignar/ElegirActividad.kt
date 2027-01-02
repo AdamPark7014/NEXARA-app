@@ -80,6 +80,7 @@ fun CampoActividadDelGasto(
             NxFila(
                 principal = if (elegidas.isEmpty()) "Elige la actividad" else "Agregar otra actividad",
                 negrita = false,
+                colorPrincipal = if (elegidas.isEmpty()) NxColors.Muted else NxColors.Slate,
                 onClick = abrir,
                 separador = false,
             )

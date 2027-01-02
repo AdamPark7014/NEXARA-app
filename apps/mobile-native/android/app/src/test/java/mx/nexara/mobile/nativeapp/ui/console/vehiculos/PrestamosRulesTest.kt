@@ -146,6 +146,25 @@ class PrestamosRulesTest {
     }
 
     @Test
+    fun `el vehiculo se elige de una lista con lo libre aparte`() {
+        val libre = VehiculoPedibleDto(id = 2, nombre = "Tornado", placas = "TSK-77", disponible = true)
+        val afuera = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
+        val taller = VehiculoPedibleDto(id = 3, nombre = "Aveo", disponible = true, enRevision = true)
+        val (libres, otros) = PrestamosRules.paraElegir(listOf(afuera, taller, libre), "")
+        assertEquals(listOf(2L), libres.map { it.id })
+        // En revisión no cuenta como libre aunque nadie la traiga.
+        assertEquals(listOf(3L, 1L), otros.map { it.id })
+        // Se busca por nombre o por placas, sin importar mayúsculas.
+        assertEquals(listOf(1L), PrestamosRules.paraElegir(listOf(afuera, taller, libre), " txa ").second.map { it.id })
+        assertTrue(PrestamosRules.paraElegir(listOf(afuera, libre), "torn").second.isEmpty())
+        // Sin elegir, la fila dice en qué va la lista.
+        assertEquals("Cargando…", PrestamosRules.sinVehiculo(null, fallo = false))
+        assertEquals("No cargaron", PrestamosRules.sinVehiculo(null, fallo = true))
+        assertEquals("Sin vehículos", PrestamosRules.sinVehiculo(emptyList(), fallo = false))
+        assertEquals("Elige el vehículo", PrestamosRules.sinVehiculo(listOf(libre), fallo = false))
+    }
+
+    @Test
     fun `pedir avisa si la unidad no habra vuelto`() {
         val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
         assertEquals("Frontier · TXA · afuera hasta hoy, 18:00", PrestamosRules.opcion(v, ahora))

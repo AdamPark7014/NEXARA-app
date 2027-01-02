@@ -112,6 +112,7 @@ fun CampoAQuien(q: ParaQuien, habilitado: Boolean) {
             secundario = persona?.puesto?.trim()?.takeIf { it.isNotEmpty() },
             inicio = persona?.let { { NxAvatar(it.nombre, fotoUrl = it.avatarUrl, lado = 40.dp) } },
             negrita = persona != null,
+            colorPrincipal = if (persona != null) NxColors.Slate else NxColors.Muted,
             onClick = { eligiendo = true }.takeIf { habilitado },
             separador = false,
         )
@@ -187,6 +188,7 @@ fun CampoActividad(
             },
             secundario = elegida?.let(AsignarRules::detalleDe),
             negrita = elegida != null,
+            colorPrincipal = if (elegida != null) NxColors.Slate else NxColors.Muted,
             onClick = { eligiendo = true }.takeIf { sePuede },
             separador = false,
         )

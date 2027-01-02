@@ -222,6 +222,26 @@ object PrestamosRules {
 
     fun nombreDe(v: VehiculoPedibleDto): String = v.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo ${v.id}"
 
+    const val LIBRES = "Libres"
+    const val NO_LIBRES = "Afuera, apartados o en revisión"
+
+    /** Lo que dice la fila del vehículo mientras no hay uno elegido (web: `rotuloDeApoyo`). [flotilla] es `null` mientras carga. */
+    fun sinVehiculo(flotilla: List<VehiculoPedibleDto>?, fallo: Boolean): String = when {
+        flotilla == null -> if (fallo) "No cargaron" else "Cargando…"
+        flotilla.isEmpty() -> "Sin vehículos"
+        else -> "Elige el vehículo"
+    }
+
+    /**
+     * La lista para elegir, en dos grupos: lo libre y lo demás, que también se puede apartar para después. [consulta] busca por
+     * nombre o placas.
+     */
+    fun paraElegir(flotilla: List<VehiculoPedibleDto>, consulta: String): Pair<List<VehiculoPedibleDto>, List<VehiculoPedibleDto>> {
+        val q = llano(consulta)
+        val visibles = if (q.isEmpty()) flotilla else flotilla.filter { llano("${it.nombre.orEmpty()} ${it.placas.orEmpty()}").contains(q) }
+        return ordenar(visibles).partition { it.disponible == true && it.enRevision != true }
+    }
+
     /** Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué. */
     fun noDisponibles(
         flotilla: List<VehiculoPedibleDto>,

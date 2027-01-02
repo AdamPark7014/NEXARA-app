@@ -116,6 +116,24 @@ final class PrestamosReglasTests: XCTestCase {
         XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora, regresa: en("2026-12-26T00:00:00Z")))
     }
 
+    func testElVehiculoSeEligeDeUnaListaConLoLibreAparte() {
+        let libre = VehiculoPedible(id: 2, nombre: "Tornado", placas: "TSK-77", disponible: true)
+        let afuera = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
+        let taller = VehiculoPedible(id: 3, nombre: "Aveo", disponible: true, enRevision: true)
+        let grupos = R.paraElegir([afuera, taller, libre], "")
+        XCTAssertEqual(grupos.libres.map(\.id), [2])
+        // En revisión no cuenta como libre aunque nadie la traiga.
+        XCTAssertEqual(grupos.otros.map(\.id), [3, 1])
+        // Se busca por nombre o por placas, sin importar mayúsculas.
+        XCTAssertEqual(R.paraElegir([afuera, taller, libre], " txa ").otros.map(\.id), [1])
+        XCTAssertTrue(R.paraElegir([afuera, libre], "torn").otros.isEmpty)
+        // Sin elegir, la fila dice en qué va la lista.
+        XCTAssertEqual(R.sinVehiculo(nil, fallo: false), "Cargando…")
+        XCTAssertEqual(R.sinVehiculo(nil, fallo: true), "No cargaron")
+        XCTAssertEqual(R.sinVehiculo([], fallo: false), "Sin vehículos")
+        XCTAssertEqual(R.sinVehiculo([libre], fallo: false), "Elige el vehículo")
+    }
+
     func testPedirAvisaSiLaUnidadNoHabraVuelto() {
         let v = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
         XCTAssertEqual(R.opcion(v, ahora: ahora), "Frontier · TXA · afuera hasta hoy, 18:00")

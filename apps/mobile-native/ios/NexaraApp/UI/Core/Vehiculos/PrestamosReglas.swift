@@ -218,6 +218,25 @@ enum PrestamosReglas {
 
     static func nombre(_ v: VehiculoPedible) -> String { conTexto(v.nombre) ?? "Vehículo \(v.id)" }
 
+    static let libres = "Libres"
+    static let noLibres = "Afuera, apartados o en revisión"
+
+    /// Lo que dice la fila del vehículo mientras no hay uno elegido (web: `rotuloDeApoyo`). `flotilla` es `nil` mientras carga.
+    static func sinVehiculo(_ flotilla: [VehiculoPedible]?, fallo: Bool) -> String {
+        guard let flotilla else { return fallo ? "No cargaron" : "Cargando…" }
+        return flotilla.isEmpty ? "Sin vehículos" : "Elige el vehículo"
+    }
+
+    /// La lista para elegir, en dos grupos: lo libre y lo demás, que también se puede apartar para después. `consulta` busca por
+    /// nombre o placas.
+    static func paraElegir(_ flotilla: [VehiculoPedible], _ consulta: String) -> (libres: [VehiculoPedible], otros: [VehiculoPedible]) {
+        let q = llano(consulta)
+        let visibles = q.isEmpty ? flotilla : flotilla.filter { llano("\($0.nombre ?? "") \($0.placas ?? "")").contains(q) }
+        let orden = ordenar(visibles)
+        let esLibre: (VehiculoPedible) -> Bool = { $0.disponible == true && $0.enRevision != true }
+        return (orden.filter(esLibre), orden.filter { !esLibre($0) })
+    }
+
     /// Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué.
     /// `yaArriba`: las que quien gestiona ya ve en «Prestados y apartados»; cada unidad sale una vez.
     static func noDisponibles(_ flotilla: [VehiculoPedible], disponibles: [Int], activa: Int?, yaArriba: Set<Int> = []) -> [VehiculoPedible] {

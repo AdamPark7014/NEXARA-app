@@ -112,6 +112,7 @@ internal fun ElegirPiezas(
             NxFila(
                 principal = if (elegidas.isEmpty()) tipo.elegir else tipo.agregar,
                 negrita = false,
+                colorPrincipal = if (elegidas.isEmpty()) NxColors.Muted else NxColors.Slate,
                 inicio = if (elegidas.isEmpty()) null else {
                     { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, null, tint = NxTheme.colors.brandText) } }
                 },

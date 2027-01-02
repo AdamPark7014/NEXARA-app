@@ -38,6 +38,7 @@ struct CampoActividadDelGasto: View {
                     chevron: habilitado,
                     onClick: abrir
                 )
+                .comoInvitacion(elegidas.isEmpty)
             }
         }
         .task {

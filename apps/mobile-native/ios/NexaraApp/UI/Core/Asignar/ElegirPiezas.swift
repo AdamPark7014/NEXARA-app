@@ -78,7 +78,7 @@ struct ElegirPiezas<Extra: View>: View {
             }
             if elegidas.count < maximo {
                 if elegidas.isEmpty {
-                    NxFila(titulo: tipo.elegir, chevron: habilitado, onClick: abrir)
+                    NxFila(titulo: tipo.elegir, chevron: habilitado, onClick: abrir).comoInvitacion(true)
                 } else {
                     NxInsetDivider()
                     NxFila(

@@ -318,10 +318,18 @@ struct NxFila<Leading: View, Trailing: View>: View {
     let trailing: Trailing
     /// Una tercera línea en ámbar: lo que va tarde o pide atención (`extra` en Android).
     private var aviso: String?
+    /// Aún no hay nada elegido: el texto invita («Elige a la persona»), no es un valor. Va en gris y sin negrita, como en Android.
+    private var invitacion = false
 
     func conAviso(_ texto: String?) -> Self {
         var copia = self
         copia.aviso = texto
+        return copia
+    }
+
+    func comoInvitacion(_ si: Bool) -> Self {
+        var copia = self
+        copia.invitacion = si
         return copia
     }
 
@@ -358,8 +366,8 @@ struct NxFila<Leading: View, Trailing: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
                     // Seminegrita, igual que `NxFila` de Android.
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(tituloColor)
+                    .font(invitacion ? NxV2Type.cuerpo : NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(invitacion ? NxColors.muted : tituloColor)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitulo, !subtitulo.isEmpty {

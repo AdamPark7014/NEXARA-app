@@ -20,7 +20,6 @@ import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
-import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividad
@@ -206,14 +205,14 @@ private fun FormularioVehiculo(
                 quien.persona?.let { Aviso("${AsignarRules.nombreDe(it)} ya trae $otra.") }
             }
         }
-        PickerField(
-            label = "Vehículo",
-            value = vehiculo?.let { PrestamosRules.opcion(it, ahora) },
-            placeholder = if (flotilla == null && errorDeCarga == null) "Cargando…" else "Elige el vehículo",
-            options = orden,
-            optionText = { PrestamosRules.opcion(it, ahora) },
-            onPick = { vehiculoId = it?.id },
-            allowClear = false,
+        // La misma fila que «A quién» y «Actividad»: abre la lista con lo libre separado de lo que anda afuera.
+        CampoVehiculoAPedir(
+            flotilla = flotilla,
+            fallo = errorDeCarga != null,
+            elegido = vehiculo,
+            ahora = ahora,
+            habilitado = !enviando,
+            onElegir = { vehiculoId = it.id },
         )
         if (fija != null) {
             CampoActividad(actividades = null, elegida = actividad, onElegir = {}, habilitado = false, fija = true)

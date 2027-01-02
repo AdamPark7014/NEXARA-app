@@ -79,6 +79,82 @@ private struct DatosDeVehiculo {
     let nota: String
 }
 
+/// El vehículo, como fila que abre su lista: igual que «A quién» y «Actividad» en el mismo formulario. Antes era un menú con contorno y
+/// flecha hacia abajo, el único distinto de los tres. Espejo: `ElegirVehiculo.kt`.
+private struct CampoVehiculoAPedir: View {
+    typealias Reglas = PrestamosReglas
+
+    /// `nil` mientras carga.
+    let flotilla: [VehiculoPedible]?
+    /// La lista no se pudo leer.
+    let fallo: Bool
+    let elegido: VehiculoPedible?
+    let habilitado: Bool
+    let onElegir: (VehiculoPedible) -> Void
+
+    @State private var eligiendo = false
+
+    var body: some View {
+        let sePuede = habilitado && !(flotilla ?? []).isEmpty
+        NxFormGroup(header: "Vehículo") {
+            NxFila(
+                titulo: elegido.map { Reglas.nombre($0) } ?? Reglas.sinVehiculo(flotilla, fallo: fallo),
+                subtitulo: elegido.map { Reglas.porQueNo($0, ahora: NxClock.now) },
+                chevron: sePuede,
+                onClick: sePuede ? { eligiendo = true } : nil
+            )
+            .comoInvitacion(elegido == nil)
+        }
+        .sheet(isPresented: $eligiendo) {
+            HojaElegirVehiculo(flotilla: flotilla ?? [], elegidoId: elegido?.id, onElegir: onElegir)
+        }
+    }
+}
+
+/// La lista separa lo libre de lo que anda afuera, apartado o en revisión, que también se puede elegir: se aparta para después.
+private struct HojaElegirVehiculo: View {
+    typealias Reglas = PrestamosReglas
+
+    let flotilla: [VehiculoPedible]
+    let elegidoId: Int?
+    let onElegir: (VehiculoPedible) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var consulta = ""
+
+    var body: some View {
+        NxSheet(title: "¿Qué vehículo?", size: .completa, onCancel: { dismiss() }) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if flotilla.count > 8 { NxSearchField(text: $consulta, placeholder: "Buscar por nombre o placas") }
+                let grupos = Reglas.paraElegir(flotilla, consulta)
+                if grupos.libres.isEmpty && grupos.otros.isEmpty { SinNada(texto: "Ninguno coincide con «\(consulta)».") }
+                grupo(Reglas.libres, grupos.libres)
+                grupo(Reglas.noLibres, grupos.otros)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func grupo(_ titulo: String, _ filas: [VehiculoPedible]) -> some View {
+        if !filas.isEmpty {
+            NxFormGroup(header: titulo) {
+                ForEach(Array(filas.enumerated()), id: \.element.id) { i, v in
+                    if i > 0 { NxInsetDivider() }
+                    NxFila(
+                        titulo: Reglas.nombre(v),
+                        subtitulo: Reglas.porQueNo(v, ahora: NxClock.now),
+                        onClick: {
+                            onElegir(v)
+                            dismiss()
+                        },
+                        trailing: { if v.id == elegidoId { PalomaDeElegida() } }
+                    )
+                }
+            }
+        }
+    }
+}
+
 /// Un solo formulario para los dos caminos; «A quién» solo sale al asignar. Web: `FormularioVehiculo.tsx`.
 private struct FormularioVehiculo: View {
     typealias Reglas = PrestamosReglas
@@ -165,13 +241,8 @@ private struct FormularioVehiculo: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if asigna { aQuien }
-                ElegirEnMenu(
-                    etiqueta: "Vehículo",
-                    valor: vehiculo.map { Reglas.opcion($0, ahora: NxClock.now) },
-                    vacio: flotilla == nil && error == nil ? "Cargando…" : "Elige el vehículo"
-                ) {
-                    ForEach(flotilla ?? []) { v in Button(Reglas.opcion(v, ahora: NxClock.now)) { vehiculoId = v.id } }
-                }
+                // La misma fila que «A quién» y «Actividad»: abre la lista con lo libre separado de lo que anda afuera.
+                CampoVehiculoAPedir(flotilla: flotilla, fallo: error != nil, elegido: vehiculo, habilitado: !enviando) { vehiculoId = $0.id }
                 campoActividad
                 NxFechaHoraCampo(label: "Sale", fecha: tocando($sale), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 NxFechaHoraCampo(label: "Regresa", fecha: tocando($regresa), fondoEtiqueta: NxColors.elevada).disabled(enviando)

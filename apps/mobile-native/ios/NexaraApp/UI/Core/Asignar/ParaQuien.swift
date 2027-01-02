@@ -75,6 +75,7 @@ struct CampoAQuien: View {
                 leading: { if let persona { RetratoDePersona(persona: persona) } },
                 trailing: { EmptyView() }
             )
+            .comoInvitacion(persona == nil)
         }
         .sheet(isPresented: $eligiendo) { HojaElegirPersona(q: q) }
     }
@@ -163,6 +164,7 @@ struct CampoActividad: View {
                 chevron: sePuede,
                 onClick: sePuede ? { eligiendo = true } : nil
             )
+            .comoInvitacion(elegida == nil)
         }
         .sheet(isPresented: $eligiendo) {
             HojaElegirActividad(actividades: actividades ?? [], elegida: elegida, onElegir: onElegir)
