@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-02 04:38 UTC · claude-code · hilo «Mostrar todas las cotizaciones por sección» · «Enviar por correo» con su cliente: visto en las apps, y pie de la cotización en tableta Android.** Web y API ya publicadas (252c35a0b incluye 07188d651). **Apps SIN PUBLICAR** (piden el OK de Adam).
+  - Visto en capturas con datos de ejemplo: iPad (53221741428), teléfono Android (53237418287) y iPhone (53237421271). Abre con «Enviar» encendido y sin pedir el cliente. En Android el «¿Para qué es?» va en la ficha, no en la hoja. No se mandó ningún correo.
+  - El robot tiene la tarea «Llegar a enviar una cotización» (daniela.hernandez, `scripts/perfiles/tareas.py`): el recorrido de teléfono no abría la ficha. La versión ajustada de 322ff7228 no se ha corrido en Android; la primera se atoraba ahí por pedir un título que vive en la ficha.
+  - 322ff7228: el pie de la cotización en tableta Android usa `NxLosaInferior` (tarjeta, ya no franja recta). CI 53244954324 en verde; visto en 53244976063.
+  - Web: el cambio no se ha visto en pantalla en producción; capataz no corrido en este bloque.
 - **2027-01-02 04:40 UTC · claude-code · hilo «Web pública hiper profesional» · candidato 2, bloques 1 a 3: servicio por ciudad, guía del blog y NEXARA Ingenieros rehechos.** SIN PUBLICAR (la web pública en producción sigue como en `953b7618`/`252c35a0b`). Solo `apps/web/components/sitio` y `apps/web/app/(sitio)`. Adam (02-01 01:01 UTC): «Como vas continúa mejorándola punto por punto»; (03:11 UTC, al ver el antes y después del bloque 1): «Mejóralo todo aún más.»
   - Bloque 1, `/cobertura/<ciudad>/<servicio>`: portada con foto, mosaico de trabajo real por servicio y pasos con foto (`cobertura-visual.ts` + prueba). Capataz 0 → 8.2 → 9.3 → 9.5 → 10 automático a 390 y 1536 (informe `C:\dev\datos\capataz\nexara-sitio-pro-cob\2027-01-01_2055`).
   - Bloque 2, `/blog/<guía>`: portada con foto, índice al costado, capítulos con emblema y «Parte N de 4», figuras reales por capítulo, puente (simulador o siguiente paso con foto y el mismo emblema), una obra real y «Más guías» (`guias-visual.ts` + prueba; `ObraFicha` y `ObraDestacada` salen de `ObrasReales`).
