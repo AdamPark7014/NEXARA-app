@@ -565,22 +565,33 @@ export class UsersController {
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.PEOPLE_VIEW] })
   async updateMyProfile(@CurrentUser() user: any, @Body() body: any) {
-    return this.usersService.upsertProfile(user.id, {
-      telefono: body.telefono || null,
-      fechaNacimiento: body.fechaNacimiento ? new Date(body.fechaNacimiento) : null,
-      direccion: body.direccion || null,
-      colonia: body.colonia || null,
-      ciudad: body.ciudad || null,
-      estado: body.estado || null,
-      codigoPostal: body.codigoPostal || null,
-      pais: body.pais || null,
-      curp: body.curp || null,
-      rfc: body.rfc || null,
-      ineNumero: body.ineNumero || null,
-      nss: body.nss || null,
-      contactoEmergenciaNombre: body.contactoEmergenciaNombre || null,
-      contactoEmergenciaTelefono: body.contactoEmergenciaTelefono || null,
-    });
+    const datos: Record<string, unknown> = {
+      telefono: body?.telefono || null,
+      fechaNacimiento: body?.fechaNacimiento ? new Date(body.fechaNacimiento) : null,
+      direccion: body?.direccion || null,
+      colonia: body?.colonia || null,
+      ciudad: body?.ciudad || null,
+      estado: body?.estado || null,
+      codigoPostal: body?.codigoPostal || null,
+      pais: body?.pais || null,
+      curp: body?.curp || null,
+      rfc: body?.rfc || null,
+      ineNumero: body?.ineNumero || null,
+      nss: body?.nss || null,
+      contactoEmergenciaNombre: body?.contactoEmergenciaNombre || null,
+      contactoEmergenciaTelefono: body?.contactoEmergenciaTelefono || null,
+    };
+    // Una app que manda el formulario sin haberlo leído llega con los catorce campos vacíos (Android hasta la 1.5.9,
+    // cuando «Mi perfil» no cargaba). Sobre un perfil con datos eso no es una edición: se rechaza para no borrarlos.
+    if (Object.values(datos).every((valor) => valor === null)) {
+      const guardado = (await this.usersService.getProfile(user.id))?.perfil as Record<string, unknown> | null | undefined;
+      if (guardado && Object.keys(datos).some((campo) => guardado[campo] != null && guardado[campo] !== '')) {
+        throw new BadRequestException(
+          'No se guardó: tu perfil llegó vacío y se habrían borrado tus datos. Cierra Mi perfil, vuelve a abrirlo y revisa que aparezcan antes de guardar.',
+        );
+      }
+    }
+    return this.usersService.upsertProfile(user.id, datos);
   }
 
   @Post('profile/me/documents')

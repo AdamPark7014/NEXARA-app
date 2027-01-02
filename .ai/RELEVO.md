@@ -5,6 +5,15 @@
 
 
 
+- **2027-01-02 08:42 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 39, servidor: un guardado de «Mi perfil» que llega vacío ya no borra un perfil con datos.** SIN DESPLEGAR. Sin migraciones. Solo API.
+  - Por qué: el arreglo de las apps (`366505597`) no protege a quien siga con la app de Android publicada (1.5.9 y anteriores) hasta que salga la siguiente versión. Es el caso «versión vieja de la app contra API nueva».
+  - `PATCH users/profile/me` (`updateMyProfile` en `users.controller.ts`): si los catorce campos llegan vacíos y el perfil guardado tiene alguno, contesta 400 «No se guardó: tu perfil llegó vacío y se habrían borrado tus datos…» y no toca nada. Sin nada que perder (sin perfil, o uno vacío) pasa como antes. Con un solo dato escrito se guarda como antes: lo que no llega queda vacío (así se borra un campo suelto).
+  - Límites, dichos: no detecta a quien escribe un solo dato sobre el formulario vacío de la app vieja (los demás se borran; eso solo lo arregla la app nueva). Y desde ahora nadie deja su perfil completamente vacío desde las apps o la web: tiene que quedar al menos un dato.
+  - Prueba nueva `apps/api/src/users/users-perfil-vacio.spec.ts` (3 casos: rechaza sobre un perfil con datos, pasa sin nada que perder, un dato escrito se guarda sin releer).
+  - Producción, solo lectura (02-01-2027): 26 perfiles y 11 guardados de perfil desde septiembre (6 desde Android, 5 desde la web). Ninguno borró datos. Uno de Android (06-10-2026) llegó totalmente vacío sobre alguien que aún no tenía perfil: creó uno vacío y no se perdió nada. Los otros 6 perfiles vacíos vienen de la importación de RH del 28-10 y nadie los ha llenado. La auditoría no guarda el antes y el después de estos guardados (`changes` y `previousData` vacíos).
+  - La web no tiene el problema: su formulario solo sale cuando el perfil cargó (`erp/my-profile/page.tsx`).
+  - Plataformas: API hecho. Web no aplica. Android e iOS sin cambio en este commit (su parte va en `366505597`).
+  - Verificado: jest de la prueba nueva y de `users-edicion-protegida` (10 de 10), tipos del servidor sin errores, guardia del listón limpia.
 - **2027-01-02 08:31 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 39: Mi perfil se lee de corrido, un solo aviso sin señal y «Guardar perfil» ya no puede borrar datos.** SIN DESPLEGAR. Sin migraciones. Solo las apps (Android e iOS); el servidor no se tocó.
   - Antes: el bloque 38 (`76dfd4d38`) pasó completo en GitHub (corrida 53266899587): iPhone compila y pasa pruebas, Android, tipos y pruebas, web.
   - Qué se veía (revisores de la ronda 26): «15 min horas», «0 de 1 puntualidad a tiempo», «15 min» en «Mis números» y «14 min» en «Tu semana» para el mismo rato, y sin señal dos o tres avisos con su «Reintentar» cada uno.
