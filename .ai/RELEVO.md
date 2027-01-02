@@ -5,6 +5,11 @@
 
 
 
+- **2027-01-02 03:55 UTC · claude-code · hilo «Guardar lo dicho y lo interpretado por IA» · DESPLEGADO: API y web en `252c35a0b`.** OK de Adam en el hilo (03:42 UTC: «Sí, despliégala.»), con la lista completa de lo que salía a la vista.
+  - Con `/root/desplegar-cuando-libre.sh` (sin corte), 03:47 a 03:55 UTC. CI del commit en verde antes de lanzar. Sin migraciones; respaldo diario 2027-01-01 en `/root/db-backups/nexara`.
+  - Verificado: `/api/health/live` dice versión 252c35a0, login 200, `POST vehicles/:id/cambiar-hora` ya existe (pide sesión), contenedores arriba.
+  - Salieron también, de otros hilos: cambiar hora de vehículo, «Mi plan», hora límite única y recordatorio de mediodía, Desempeño «Por revisar», correo de cotización con su cliente, nómina y facturación. Todo lo de API y web hasta 252c35a0b está en producción.
+  - Sin probar con una actividad real en producción (no se crean datos de prueba ahí). Falta medir en unos días con `ia_interpretaciones`: altas sin fotos, cambios de nivel y llamadas por alta. Apps sin publicar.
 - **2027-01-02 03:31 UTC · claude-code · hilo «Guardar lo dicho y lo interpretado por IA» · tres arreglos de la IA al crear actividades.** SIN DESPLEGAR. Sin migraciones. API, web, Android e iOS. OK de Adam (02-01 03:10 UTC, «Sí» a «¿corrijo esos tres, sin publicar?»).
   - De dónde sale: análisis de los 197 registros de `ia_interpretaciones` (`C:\dev\datos\proyectos-claude\nexara\analisis-ia-2027-01-01\FALLOS-IA.md`, no va al repo).
   - Fotos propuestas que no se guardaban (5 de 13 altas desde Android): Guardar ahora espera la lectura de la IA si el texto cambió (`OpsActivityForm.tsx`, `CoreActivityFormScreen.kt`, `CoreActivityFormView.swift`; regla `EvidenciaIARules.faltaLeer`). Y red en la API para las apps ya instaladas: si el alta no trae `camposEvidencia` y la IA ya leyó ese texto, `activities.create` usa los que propuso (`camposDeRespaldo` en `ai/evidencia/evidencia-sugerida.ts`). Lista vacía = sin campos a propósito (la web de quien los define la manda así).
