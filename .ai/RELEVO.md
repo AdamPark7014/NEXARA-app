@@ -5,6 +5,15 @@
 
 
 
+- **2027-01-02 04:26 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 34: fechas de vehículos con las mismas palabras y el vehículo se elige como la persona.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS (web sin cambios de código).
+  - Las fechas de un préstamo se leían en cuatro formatos. Ahora todas salen de `PrestamosRules.periodo` (Android) y `PrestamosReglas.periodo` (iOS): «Hoy, de 19:48 a 23:42», «De vie 18 dic, 09:00 a sáb 19 dic, 18:00». Cambió la tarjeta de «Mi vehículo», las solicitudes de Flotilla (Android) y `FlotillaRules.rango` (iOS).
+  - La API escribe igual el renglón de vehículo de «Te toca decidir» y Aprobaciones (`horarioDeVehiculo` en `me/decisiones-extra.ts`, con «hoy / mañana / ayer» según la hora en que se consulta). La web pinta ese texto tal cual. Las apps no parten la fecha en dos renglones (`sinPartirFechas` ya cubre «vie 18»).
+  - «Pedir vehículo» y «Asignar vehículo»: el vehículo ya no es un desplegable distinto; es un renglón que abre una hoja con buscador, lo libre arriba y «Afuera, apartados o en revisión» abajo con su motivo (`vehiculos/ElegirVehiculo.kt`, `CampoVehiculoAPedir` en `FormularioVehiculo.swift`, reglas `paraElegir` y `sinVehiculo`).
+  - Los renglones sin elegir («Elige a la persona», «Elige la actividad», «Elige el vehículo») van en gris y sin negrita, para que no parezcan un dato ya puesto (`NxFila.comoInvitacion` en iOS; `colorPrincipal` en Android).
+  - Robot de tareas: «Asignar vehículo» toca «Elige el vehículo» y luego la unidad.
+  - Notado, no tocado: el renglón «Proyecto / Elegir» de `DestinoGasto` (del hilo de cotizaciones) sigue con otro estilo; la web de Vehículos usa hora de 12 h.
+  - Verificado: tipos de API, 24 pruebas de `decisiones.spec`, importaciones de Kotlin y revisión estática de iOS. **Apps sin compilar aquí (lo hace GitHub) y sin ver en pantalla.**
+  - Sigue: Inicio de RH con «Asistencia de hoy» (con entrada, sin entrada, tarde y quién falta; decidido, en curso), Almacén; después la ronda 27 de capturas.
 - **2027-01-02 03:55 UTC · claude-code · hilo «Guardar lo dicho y lo interpretado por IA» · DESPLEGADO: API y web en `252c35a0b`.** OK de Adam en el hilo (03:42 UTC: «Sí, despliégala.»), con la lista completa de lo que salía a la vista.
   - Con `/root/desplegar-cuando-libre.sh` (sin corte), 03:47 a 03:55 UTC. CI del commit en verde antes de lanzar. Sin migraciones; respaldo diario 2027-01-01 en `/root/db-backups/nexara`.
   - Verificado: `/api/health/live` dice versión 252c35a0, login 200, `POST vehicles/:id/cambiar-hora` ya existe (pide sesión), contenedores arriba.
