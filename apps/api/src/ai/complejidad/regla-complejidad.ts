@@ -71,3 +71,31 @@ export function complejidadPorRegla(a: ActividadParaRegla): SugerenciaComplejida
     destino: destinoDelTitulo(a.titulo),
   };
 }
+
+/** Lugares distintos a los que hay que ir o que hay que trabajar por separado. */
+const SITIO = 'bodegas?|sitios?|sucursales|sucursal|tiendas?|sedes?|plantas?|edificios?|inmuebles?|oficinas?|locales|ubicaciones|escuelas?|planteles|plantel|clinicas?|almacenes';
+const NUMERO_CON_LETRA: Record<string, number> = { tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
+const SITIOS_CON_NUMERO = new RegExp(`\\b(\\d{1,3}|${Object.keys(NUMERO_CON_LETRA).join('|')})\\s+(?:(?!(?:en|de|del|para|por|a|con|y)\\b)[a-z]+\\s+)?(?:${SITIO})\\b`, 'g');
+/** Desde cuántos sitios el trabajo es COMPLEJA («varios sitios o áreas» del prompt, dicho con número). */
+export const SITIOS_PARA_COMPLEJA = 3;
+
+/** Cuántos sitios dice el texto («las 8 bodegas», «cinco sucursales»): el mayor que nombre; null si no dice. */
+export function sitiosEnTexto(texto: string | null | undefined): number | null {
+  let mayor: number | null = null;
+  for (const m of sinAcentos(texto).matchAll(SITIOS_CON_NUMERO)) {
+    const n = NUMERO_CON_LETRA[m[1]] ?? Number(m[1]);
+    if (Number.isInteger(n) && n > 0 && n <= 500 && (mayor == null || n > mayor)) mayor = n;
+  }
+  return mayor;
+}
+
+/**
+ * Piso por cantidad de sitios (02-01-2027). En producción, con «8 bodegas» escrito, la IA dio ESTANDAR y COMPLEJA
+ * según la última tecla (10 cambios en 42 lecturas). Con 3 sitios o más el nivel es al menos COMPLEJA; CRITICA se respeta.
+ */
+export function pisoPorSitios<T extends SugerenciaComplejidad | null>(sugerencia: T, texto: string | null | undefined): T {
+  if (!sugerencia || sugerencia.complejidad === 'COMPLEJA' || sugerencia.complejidad === 'CRITICA') return sugerencia;
+  const sitios = sitiosEnTexto(texto);
+  if (sitios == null || sitios < SITIOS_PARA_COMPLEJA) return sugerencia;
+  return { ...sugerencia, complejidad: 'COMPLEJA', motivo: `Son ${sitios} sitios: más volumen de lo normal.` };
+}

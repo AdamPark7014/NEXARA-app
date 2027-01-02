@@ -24,8 +24,8 @@ object Complejidad {
         ),
     )
 
-    /** Espera tras la última tecla antes de pedir la sugerencia (una llamada por título, no por letra). */
-    const val ESPERA_SUGERENCIA_MS = 900L
+    /** Espera tras la última tecla antes de pedir la sugerencia: con 900 ms cada pausa al escribir era una llamada. */
+    const val ESPERA_SUGERENCIA_MS = 3_000L
 
     /** Con menos letras en el título no se pregunta a la IA. */
     const val MIN_TITULO = 6

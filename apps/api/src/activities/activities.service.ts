@@ -1,4 +1,6 @@
 import { normalizarCampos } from './evidence/evidence-fields.helpers.js';
+import { esPorEquipo } from './equipos/mantenimiento-por-equipo.js';
+import { camposDeRespaldo } from '../ai/evidencia/evidencia-sugerida.js';
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { completarClientesDeServicios, EN_SERVICIOS } from '../servicios/clientes-de-servicios.js';
 import { esDeEscritorio, tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.js';
@@ -709,7 +711,13 @@ export class ActivitiesService {
 
     // Evidencia por campos (Adam, 21-12-2026): lo que la IA propuso a partir del título y la descripción, ya revisado
     // por quien crea la actividad («Foto de inicio del curso», «Primeras 2 horas»…). Sin campos, flujo de fotos libres.
-    const campos = normalizarCampos(camposEvidencia);
+    // El alta no dice nada de campos (apps ya instaladas que guardaron antes de recibir la respuesta) y la IA ya leyó
+    // ese mismo texto: se usan los que propuso (`camposDeRespaldo`). Una lista vacía es «sin campos» a propósito.
+    // Mantenimiento e inventario no: sus fotos salen de la lista de equipos.
+    const propios = normalizarCampos(camposEvidencia);
+    const campos = camposEvidencia != null || esPorEquipo(activity.tipoClave)
+      ? propios
+      : normalizarCampos(camposDeRespaldo(resolvedCompanyId, activity));
     if (campos.length) {
       await db.activityEvidenceField.createMany({
         data: campos.map((c) => ({

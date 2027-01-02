@@ -8,7 +8,23 @@ import mx.nexara.mobile.nativeapp.data.api.EvidenciaSugeridaDto
  */
 object EvidenciaIARules {
     const val MIN_DESCRIPCION = 20
-    const val ESPERA_MS = 1_200L
+    /**
+     * Espera sin teclear antes de preguntar a la IA. Con 1.2 s, en producción cada pausa al escribir en el teléfono era
+     * una llamada (175 de 197 en dos días). Guardar no espera esto: pide la lectura en ese momento si falta.
+     */
+    const val ESPERA_MS = 3_500L
+
+    /** Con título y descripción así ya vale la pena leerla. */
+    fun seLee(titulo: String?, descripcion: String?): Boolean =
+        titulo.orEmpty().trim().length >= 4 && !descripcionCorta(descripcion)
+
+    /** El texto que se le manda a la IA, para saber si su respuesta es de lo que está escrito ahora. */
+    fun clave(tipoClave: String?, titulo: String?, descripcion: String?): String =
+        listOf(tipoClave.orEmpty().trim(), titulo.orEmpty().trim(), descripcion.orEmpty().trim()).joinToString("|")
+
+    /** Al guardar: ¿lo escrito todavía no lo lee la IA? [leida] es la clave de su última respuesta. */
+    fun faltaLeer(tipoClave: String?, titulo: String?, descripcion: String?, leida: String): Boolean =
+        seLee(titulo, descripcion) && clave(tipoClave, titulo, descripcion) != leida
 
     /** Menos de 20 letras o de 4 palabras no describe nada (misma regla que la API). */
     fun descripcionCorta(descripcion: String?): Boolean {

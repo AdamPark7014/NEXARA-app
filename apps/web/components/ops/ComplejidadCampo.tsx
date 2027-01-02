@@ -26,7 +26,8 @@ const COMPLEJIDAD_NIVEL_TITULO: Record<Complejidad, string> = {
 };
 
 /** Espera tras la última tecla antes de pedir la sugerencia (una llamada por título, no por letra). */
-const ESPERA_SUGERENCIA_MS = 900;
+// 900 ms disparaba una lectura en cada pausa al escribir; la sugerencia no urge (02-01-2027).
+export const ESPERA_SUGERENCIA_MS = 3000;
 
 /** Si la consulta falla sin que la API diga nada (red, sesión): igual se dice, no se calla. */
 const AVISO_SIN_SUGERENCIA = "Sugerencia no disponible por ahora: elige tú el nivel.";

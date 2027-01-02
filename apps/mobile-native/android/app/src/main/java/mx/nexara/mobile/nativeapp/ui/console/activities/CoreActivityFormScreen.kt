@@ -839,13 +839,18 @@ internal fun ActivityFormPanel(
     // Evidencia a la medida con IA (Adam, 21-12-2026): la descripción es obligatoria y la IA nombra cada foto.
     var evidenciaIA by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.EvidenciaSugeridaDto?>(null) }
     var revisandoIA by remember { mutableStateOf(false) }
+    // El texto que la IA ya leyó: al guardar se compara con el de ese momento (EvidenciaIARules.faltaLeer).
+    var evidenciaDe by remember { mutableStateOf("") }
     LaunchedEffect(form.titulo, form.indicaciones, form.tipoClave) {
         val titulo = form.titulo.trim()
         val descripcion = form.indicaciones.trim()
-        if (titulo.length < 4 || EvidenciaIARules.descripcionCorta(descripcion)) {
+        if (!EvidenciaIARules.seLee(titulo, descripcion)) {
             evidenciaIA = null
+            evidenciaDe = ""
             return@LaunchedEffect
         }
+        val clave = EvidenciaIARules.clave(form.tipoClave, titulo, descripcion)
+        if (clave == evidenciaDe) return@LaunchedEffect
         kotlinx.coroutines.delay(EvidenciaIARules.ESPERA_MS)
         revisandoIA = true
         val r = withContext(Dispatchers.IO) {
@@ -856,6 +861,7 @@ internal fun ActivityFormPanel(
             }.getOrNull()
         }
         evidenciaIA = r
+        evidenciaDe = clave
         revisandoIA = false
     }
     var trasladoTodos by remember { mutableStateOf(false) }
@@ -895,6 +901,31 @@ internal fun ActivityFormPanel(
         SistemaActividadRules.validar(sistema)?.let {
             error = it
             onSistemaIncompleto()
+            return
+        }
+        // Guardar espera a la IA (02-01-2027): si el texto cambió y su lectura aún no llega, se pide ahora y se vuelve
+        // a intentar. Guardando antes, la actividad se quedaba sin sus fotos con nombre y sin el aviso de «falta detalle».
+        if (EvidenciaIARules.faltaLeer(current.tipoClave, current.titulo, current.indicaciones, evidenciaDe)) {
+            val titulo = current.titulo.trim()
+            val descripcion = current.indicaciones.trim()
+            val clave = EvidenciaIARules.clave(current.tipoClave, titulo, descripcion)
+            saving = true
+            revisandoIA = true
+            scope.launch {
+                val r = withContext(Dispatchers.IO) {
+                    runCatching {
+                        repo.sugerirEvidencia(
+                            mx.nexara.mobile.nativeapp.data.api.SugerirEvidenciaRequest(current.tipoClave.takeIf { it.isNotBlank() }, titulo, descripcion),
+                        )
+                    }.getOrNull()
+                }
+                evidenciaIA = r
+                // Aunque falle se marca como leído: sin respuesta no se frena a nadie ni se pregunta en círculo.
+                evidenciaDe = clave
+                revisandoIA = false
+                saving = false
+                submit()
+            }
             return
         }
         EvidenciaIARules.motivoDeBloqueo(current.indicaciones, evidenciaIA)?.let {

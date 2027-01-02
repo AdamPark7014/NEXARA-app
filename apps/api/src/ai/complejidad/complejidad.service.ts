@@ -7,7 +7,8 @@ import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { limpiarComplejidad, peticionComplejidad, type SugerenciaComplejidad } from './complejidad-ia.js';
 import { reglaDe } from '../estandar/tabla-estandar.js';
 import { estandarPorPartidas, usarPartidas } from '../estandar/partidas-trabajo.js';
-import { complejidadPorRegla } from './regla-complejidad.js';
+import { complejidadPorRegla, pisoPorSitios } from './regla-complejidad.js';
+import { firmaDeTexto } from '../firma-texto.js';
 import {
   SIN_TIEMPOS,
   agruparTiempos,
@@ -50,7 +51,10 @@ export type RespuestaSugerencia = {
 const MEMORIA_MS = 12 * 60 * 60 * 1000;
 const MEMORIA_MAX = 2000;
 
-/** Mismo texto = misma pregunta: sin mayúsculas, acentos ni espacios de más. */
+/**
+ * Mismo texto = misma pregunta: sin mayúsculas, acentos ni espacios de más. De las indicaciones solo cuenta su firma
+ * (`firmaDeTexto`): corregir una letra de una palabra corta o agregar un espacio ya no cambia el nivel sugerido.
+ */
 export function claveDeMemoria(companyId: number, coreKind?: string | null, tipo?: string | null, titulo?: string | null, indicaciones?: string | null): string {
   const n = (s?: string | null) =>
     String(s ?? '')
@@ -59,7 +63,7 @@ export function claveDeMemoria(companyId: number, coreKind?: string | null, tipo
       .toLowerCase()
       .replace(/\s+/g, ' ')
       .trim();
-  return [companyId, n(coreKind), n(tipo), n(titulo), n(indicaciones)].join('|');
+  return [companyId, n(coreKind), n(tipo), n(titulo), firmaDeTexto(indicaciones)].join('|');
 }
 
 export const MENSAJE_SIN_IA = 'Sugerencia no disponible por ahora: elige tú el nivel.';
@@ -138,7 +142,8 @@ export class ComplejidadService {
         },
       });
       this.avisarVuelta();
-      const sugerencia = limpiarComplejidad(datos);
+      // Varios sitios es COMPLEJA siempre: lo cuenta el código, no depende de cómo lo lea la IA cada vez.
+      const sugerencia = pisoPorSitios(limpiarComplejidad(datos), `${titulo}\n${body.indicaciones ?? ''}`);
       // Varios trabajos en el texto: la suma con la tabla va lista para el formulario (Adam, 18-12-2026).
       if (sugerencia?.partidas && usarPartidas(sugerencia.partidas, regla?.unidades.map((x) => x.clave) ?? []) && !regla?.agenda) {
         sugerencia.porTrabajos = estandarPorPartidas(sugerencia.partidas);

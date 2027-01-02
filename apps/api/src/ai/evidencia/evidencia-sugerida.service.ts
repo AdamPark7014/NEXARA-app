@@ -5,7 +5,10 @@ import { tipoPorClave } from '../../activities/tipos-actividad.js';
 import { ClaudeService } from '../claude/claude.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import {
+  claveDeEvidencia,
   descripcionCorta,
+  evidenciaRecordada,
+  recordarEvidencia,
   evidenciaPorRegla,
   limpiarEvidencia,
   peticionEvidencia,
@@ -21,7 +24,6 @@ export type RespuestaEvidencia = EvidenciaSugerida & {
 @Injectable()
 export class EvidenciaSugeridaService {
   private readonly logger = new Logger(EvidenciaSugeridaService.name);
-  private readonly memoria = new Map<string, { hasta: number; r: RespuestaEvidencia }>();
 
   constructor(private readonly claude: ClaudeService) {}
 
@@ -47,9 +49,10 @@ export class EvidenciaSugeridaService {
     const corta = descripcionCorta(descripcion);
     // Sin descripción que leer no se paga a la IA: la regla ya dice qué falta.
     if (corta || titulo.length < 4) return { ...evidenciaPorRegla(body.tipoClave, titulo, true), origen: 'regla' };
-    const clave = `${tenantId}|${body.tipoClave ?? ''}|${titulo}|${descripcion}`.toLowerCase();
-    const recordada = this.memoria.get(clave);
-    if (recordada && recordada.hasta > Date.now()) return recordada.r;
+    // El mismo texto (o el mismo con una letra o un espacio de diferencia) no se vuelve a preguntar: misma respuesta.
+    const clave = claveDeEvidencia(tenantId, body.tipoClave, titulo, descripcion);
+    const recordada = evidenciaRecordada(clave);
+    if (recordada) return { ...recordada, origen: 'ia' };
     if (!this.claude.disponible()) return { ...evidenciaPorRegla(body.tipoClave, titulo, false), origen: 'regla' };
     try {
       const { datos } = await this.claude.json<EvidenciaSugerida>({
@@ -60,10 +63,8 @@ export class EvidenciaSugeridaService {
       });
       const limpia = limpiarEvidencia(datos);
       if (!limpia || !limpia.campos.length) return { ...evidenciaPorRegla(body.tipoClave, titulo, false), origen: 'regla' };
-      const r: RespuestaEvidencia = { ...limpia, origen: 'ia' };
-      if (this.memoria.size > 1000) this.memoria.delete(this.memoria.keys().next().value as string);
-      this.memoria.set(clave, { hasta: Date.now() + 6 * 3600_000, r });
-      return r;
+      recordarEvidencia(clave, limpia);
+      return { ...limpia, origen: 'ia' };
     } catch (error) {
       if (!(error instanceof IaNoDisponibleException)) this.logger.warn(`sin evidencia sugerida: ${(error as Error).message}`);
       return { ...evidenciaPorRegla(body.tipoClave, titulo, false), origen: 'regla' };

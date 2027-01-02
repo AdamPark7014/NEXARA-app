@@ -117,7 +117,7 @@ import { fechaCorta, periodoPorOmision, resumenDelRango } from "@/lib/actividad-
 import coreCss from "./OpsActivityFormCore.module.css";
 import ComplejidadCampo from "./ComplejidadCampo";
 import EvidenciaConIA from "./EvidenciaConIA";
-import { aBorradores, descripcionCorta, motivoDeBloqueo, sugerirEvidencia, type EvidenciaSugerida } from "@/lib/evidencia-ia";
+import { ESPERA_EVIDENCIA_MS, aBorradores, descripcionCorta, motivoDeBloqueo, sugerirEvidencia, type EvidenciaSugerida } from "@/lib/evidencia-ia";
 import SistemaCampo from "./SistemaCampo";
 import { validarSistema } from "@/lib/sistemas-actividad";
 import TiempoEstandarCampo from "./TiempoEstandarCampo";
@@ -369,21 +369,28 @@ export default function OpsActivityForm({
   /** Los últimos campos que puso la IA: si la persona no los ha tocado, una nueva lectura los reemplaza. */
   const camposDeIARef = useRef<string>("");
   const leerEvidenciaIA = tone === "core" && !isEdit && Boolean(token);
+  /** El texto (tipo, título y descripción) que la IA ya leyó: al guardar se compara con el de ese momento. */
+  const evidenciaDeRef = useRef<string>("");
+  const claveEvidencia = (titulo: string, descripcion: string) => `${tipoClave ?? ""}|${titulo}|${descripcion}`;
   useEffect(() => {
     if (!leerEvidenciaIA) return;
     const titulo = form.titulo.trim();
     const descripcion = form.indicaciones.trim();
     if (titulo.length < 4 || descripcionCorta(descripcion)) {
       setEvidenciaIA(null);
+      evidenciaDeRef.current = "";
       return;
     }
+    const clave = claveEvidencia(titulo, descripcion);
+    if (clave === evidenciaDeRef.current) return;
     let vigente = true;
-    // Espera a que deje de escribir: una lectura por descripción, no una por tecla.
+    // Espera a que deje de escribir: una lectura por descripción, no una por tecla ni por pausa corta.
     const t = window.setTimeout(() => {
       setRevisandoIA(true);
       sugerirEvidencia(token, { tipoClave: tipoClave ?? null, titulo, descripcion })
         .then((r) => {
           if (!vigente) return;
+          evidenciaDeRef.current = clave;
           setEvidenciaIA(r);
           if (puedeDefinirCampos && r.campos.length) {
             setCampos((prev) => {
@@ -402,7 +409,7 @@ export default function OpsActivityForm({
         .finally(() => {
           if (vigente) setRevisandoIA(false);
         });
-    }, 1200);
+    }, ESPERA_EVIDENCIA_MS);
     return () => {
       vigente = false;
       window.clearTimeout(t);
@@ -935,8 +942,22 @@ export default function OpsActivityForm({
       setError(errorSistema);
       return;
     }
+    // Guardar espera a la IA (02-01-2027): si el texto cambió y su lectura aún no llega, se pide ahora. Guardando
+    // antes, la actividad se quedaba sin sus fotos con nombre y sin el aviso de «falta detalle».
+    let evidencia = evidenciaIA;
+    if (leerEvidenciaIA) {
+      const titulo = form.titulo.trim();
+      const descripcion = form.indicaciones.trim();
+      if (titulo.length >= 4 && !descripcionCorta(descripcion) && claveEvidencia(titulo, descripcion) !== evidenciaDeRef.current) {
+        setRevisandoIA(true);
+        evidencia = await sugerirEvidencia(token, { tipoClave: tipoClave ?? null, titulo, descripcion }).catch(() => null);
+        evidenciaDeRef.current = claveEvidencia(titulo, descripcion);
+        setEvidenciaIA(evidencia);
+        setRevisandoIA(false);
+      }
+    }
     if (tone === "core" && !isEdit) {
-      const bloqueo = motivoDeBloqueo(form.indicaciones, evidenciaIA);
+      const bloqueo = motivoDeBloqueo(form.indicaciones, evidencia);
       if (bloqueo) {
         setError(bloqueo);
         return;
@@ -948,7 +969,13 @@ export default function OpsActivityForm({
       sistema: pideSistema ? sistemaElegido : undefined,
     });
     // Quien no define campos (auto-asignarse) igual se lleva la evidencia a la medida: la API la guarda al crear.
-    if (!isEdit && !puedeDefinirCampos && evidenciaIA?.campos.length) payload.camposEvidencia = evidenciaIA.campos;
+    // Quien sí los define los manda aparte (o los quitó a propósito): lista vacía, para que la API no ponga los de la IA.
+    // Si la IA nunca alcanzó a llenarlos en pantalla, van los que acaba de proponer.
+    if (!isEdit && !puedeDefinirCampos) {
+      if (evidencia?.campos.length) payload.camposEvidencia = evidencia.campos;
+    } else if (!isEdit && leerEvidenciaIA) {
+      payload.camposEvidencia = camposFinales.length === 0 && camposDeIARef.current === "" ? (evidencia?.campos ?? []) : [];
+    }
     // Traslado sin proyecto en el formulario: el proyecto que propuso el título o el que la persona eligió, un
     // cliente de servicio o «De oficina» (Adam, 17-12-2026).
     const trasladoDestino = !isEdit && form.projectMode !== "with_project" && (!tipoClave || tipoClave === "proyectos.traslado") && pareceTraslado(form.titulo)

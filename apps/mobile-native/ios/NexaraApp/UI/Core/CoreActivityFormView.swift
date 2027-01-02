@@ -122,6 +122,8 @@ struct CoreActivityFormView: View {
     @State private var evidenciaTarea: Task<Void, Never>?
     /// Tipo + título + descripción de la última pregunta a la IA (una vez por combinación).
     @State private var evidenciaPara = ""
+    /// El texto que la IA ya leyó (se pone al llegar su respuesta): al guardar se compara con lo escrito.
+    @State private var evidenciaLeida = ""
     /// Combinación tipo + título + indicaciones para la que se programó la última espera.
     @State private var sugerenciaPara = ""
     /// Última combinación que ya se le preguntó a la IA (una sola vez por combinación).
@@ -1155,7 +1157,7 @@ struct CoreActivityFormView: View {
         let tipo = tipoComplejidad
         let notas = coreClean(indicaciones)
         sugerenciaTarea = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            try? await Task.sleep(nanoseconds: EvidenciaIARules.esperaSugerenciaNanos)
             guard !Task.isCancelled else { return }
             ultimaPregunta = pregunta
             pensandoSugerencia = true
@@ -1322,7 +1324,7 @@ struct CoreActivityFormView: View {
     private func refrescarEvidencia() {
         let tituloLimpio = coreClean(titulo)
         let descripcion = coreClean(indicaciones)
-        let pregunta = "\(tipoModelo?.clave ?? "")|\(tituloLimpio)|\(descripcion)"
+        let pregunta = EvidenciaIARules.clave(tipoModelo?.clave, tituloLimpio, descripcion)
         guard pregunta != evidenciaPara else { return }
         evidenciaTarea?.cancel()
         evidenciaTarea = nil
@@ -1343,6 +1345,7 @@ struct CoreActivityFormView: View {
             guard !Task.isCancelled, evidenciaPara == pregunta else { return }
             revisandoEvidencia = false
             evidenciaIA = resultado
+            evidenciaLeida = pregunta
         }
     }
 
@@ -1441,6 +1444,22 @@ struct CoreActivityFormView: View {
         if let aviso = avisoSistema {
             error = aviso
             return
+        }
+
+        // Guardar espera a la IA (02-01-2027, igual que web y Android): si el texto cambió y su lectura aún no llega,
+        // se pide ahora. Guardando antes, la actividad se quedaba sin sus fotos con nombre y sin el aviso de detalle.
+        let claveEvidencia = EvidenciaIARules.clave(tipoModelo?.clave, coreClean(titulo), coreClean(indicaciones))
+        if EvidenciaIARules.faltaLeer(tipoModelo?.clave, coreClean(titulo), coreClean(indicaciones), leida: evidenciaLeida) {
+            evidenciaTarea?.cancel()
+            evidenciaTarea = nil
+            evidenciaPara = claveEvidencia
+            revisandoEvidencia = true
+            evidenciaIA = try? await CoreRepository.shared.sugerirEvidencia(
+                tipoClave: tipoModelo?.clave, titulo: coreClean(titulo), descripcion: coreClean(indicaciones)
+            )
+            // Aunque falle se marca como leído: sin respuesta no se frena a nadie.
+            evidenciaLeida = claveEvidencia
+            revisandoEvidencia = false
         }
 
         // Descripción obligatoria y con el detalle que pidió la IA (21-12-2026, igual que web y Android).
@@ -1672,7 +1691,7 @@ struct CoreTiempoCalculadoSection: View {
         }
         // La fila volvió a aparecer al desplazarse: ya está calculado para esta pregunta.
         if pedido == calculadoPara, dato != nil { return }
-        try? await Task.sleep(nanoseconds: 900_000_000)
+        try? await Task.sleep(nanoseconds: EvidenciaIARules.esperaSugerenciaNanos)
         guard !Task.isCancelled else { return }
         pensando = true
         // `try?` aplana el opcional: nil = falló o la respuesta no sirvió.

@@ -6,6 +6,7 @@
  * Las fotos de entrada y salida ya las pide el flujo: aquí nunca se repiten.
  */
 import { tipoPorClave, type TipoActividad } from '../../activities/tipos-actividad.js';
+import { firmaDeTexto } from '../firma-texto.js';
 
 export type MomentoSugerido = 'ANTES' | 'EN_PROGRESO' | 'DESPUES';
 export type CampoSugerido = { nombre: string; momentos: MomentoSugerido[]; notas: string };
@@ -129,4 +130,47 @@ export function evidenciaPorRegla(tipoClave: string | null | undefined, titulo: 
     campos,
     archivo: escritorio ? tipo?.cierre ?? null : null,
   };
+}
+
+// ── Lo que la IA ya propuso, por texto ────────────────────────────────────────────────────────────
+
+const MEMORIA_MS = 6 * 3600_000;
+const MEMORIA_MAX = 1000;
+const memoria = new Map<string, { hasta: number; r: EvidenciaSugerida }>();
+
+/** Misma empresa, mismo tipo y mismo texto (por su firma: una letra o un espacio no lo hacen otro). */
+export function claveDeEvidencia(companyId: number, tipoClave: string | null | undefined, titulo: string, descripcion: string): string {
+  return [companyId, String(tipoClave ?? '').toLowerCase(), firmaDeTexto(titulo), firmaDeTexto(descripcion)].join('|');
+}
+
+export function recordarEvidencia(clave: string, r: EvidenciaSugerida, ahora = Date.now()): void {
+  if (memoria.size >= MEMORIA_MAX) memoria.delete(memoria.keys().next().value as string);
+  memoria.set(clave, { hasta: ahora + MEMORIA_MS, r });
+}
+
+/** Lo que la IA propuso para ese texto en las últimas 6 h, o null. */
+export function evidenciaRecordada(clave: string, ahora = Date.now()): EvidenciaSugerida | null {
+  const e = memoria.get(clave);
+  return e && e.hasta > ahora ? e.r : null;
+}
+
+/** Solo para pruebas. */
+export function olvidarEvidencias(): void {
+  memoria.clear();
+}
+
+/**
+ * Red al crear (02-01-2027): en producción, 5 de 13 actividades creadas desde la app llegaron sin las fotos que la IA
+ * ya había propuesto (se guardó antes de que la app recibiera la respuesta) y quedaron con fotos sueltas. Si el alta no
+ * trae campos y la IA ya leyó ese mismo texto, se usan los que propuso. Con campos en el alta, mandan los del alta.
+ */
+export function camposDeRespaldo(
+  companyId: number,
+  a: { tipoClave?: string | null; titulo?: string | null; indicaciones?: string | null },
+  ahora = Date.now(),
+): CampoSugerido[] {
+  const titulo = String(a.titulo ?? '').trim();
+  const descripcion = String(a.indicaciones ?? '').trim();
+  if (!titulo || descripcionCorta(descripcion)) return [];
+  return evidenciaRecordada(claveDeEvidencia(companyId, a.tipoClave, titulo, descripcion), ahora)?.campos ?? [];
 }

@@ -25,7 +25,7 @@ vi.mock("@/lib/complejidad", async (importOriginal) => {
   };
 });
 
-import ComplejidadCampo from "./ComplejidadCampo";
+import ComplejidadCampo, { ESPERA_SUGERENCIA_MS } from "./ComplejidadCampo";
 
 describe("tiempo típico", () => {
   it("usa el del nivel si junta 3 anteriores; si no, el del tipo", () => {
@@ -76,7 +76,7 @@ describe("ComplejidadCampo", () => {
     const { onChange } = montar();
     expect(sugerir).not.toHaveBeenCalled();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(950);
+      await vi.advanceTimersByTimeAsync(ESPERA_SUGERENCIA_MS + 50);
     });
     expect(sugerir).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith({ complejidad: "COMPLEJA", sugerida: "COMPLEJA" });
@@ -89,7 +89,7 @@ describe("ComplejidadCampo", () => {
     fireEvent.click(screen.getByRole("button", { name: /Básica/ }));
     expect(onChange).toHaveBeenLastCalledWith({ complejidad: "BASICA" });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(950);
+      await vi.advanceTimersByTimeAsync(ESPERA_SUGERENCIA_MS + 50);
     });
     expect(onChange).toHaveBeenLastCalledWith({ sugerida: "CRITICA" });
   });
@@ -99,7 +99,7 @@ describe("ComplejidadCampo", () => {
 
     async function pasarEspera() {
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(950);
+        await vi.advanceTimersByTimeAsync(ESPERA_SUGERENCIA_MS + 50);
       });
     }
 

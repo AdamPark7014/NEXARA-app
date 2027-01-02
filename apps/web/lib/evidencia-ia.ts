@@ -38,6 +38,13 @@ export function aBorradores(campos: CampoSugerido[], semilla = Date.now()): Camp
   return campos.map((c, i) => ({ key: `ia-${semilla}-${i}`, id: null, nombre: c.nombre, momentos: [...c.momentos], notas: c.notas }));
 }
 
+/**
+ * Cuánto se espera sin teclear antes de preguntarle a la IA. Con 1.2 s, en producción cada pausa al escribir era una
+ * llamada (175 de 197 en dos días) y las fotos propuestas cambiaban frente a la persona. Guardar no espera esto: pide
+ * la lectura en ese momento si falta.
+ */
+export const ESPERA_EVIDENCIA_MS = 3500;
+
 /** El motivo que frena el guardado, o null si se puede guardar. Sin respuesta todavía solo cuenta el largo. */
 export function motivoDeBloqueo(descripcion: string, sugerida: EvidenciaSugerida | null): string | null {
   if (descripcionCorta(descripcion)) return "Describe la actividad: qué vas a hacer, dónde y cuánto (piezas, horas o entregable).";

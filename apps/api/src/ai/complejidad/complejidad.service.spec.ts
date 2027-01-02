@@ -139,4 +139,13 @@ describe('ComplejidadService.sugerir', () => {
     expect(r).toMatchObject({ disponible: true, sugerencia: { complejidad: 'BASICA', destino: 'Plaza Norte' } });
     expect(claude.json).not.toHaveBeenCalled();
   });
+  it('varios sitios con número: COMPLEJA aunque la IA diga ESTANDAR, y una letra corregida no vuelve a preguntar', async () => {
+    const { svc, claude } = armar();
+    claude.json.mockResolvedValue({ datos: { complejidad: 'ESTANDAR', motivo: 'Lo normal del tipo', cantidad: null, destino: null } });
+    const a = await svc.sugerir(1, { coreKind: 'tarea', tipo: 'Planos', titulo: 'Planos:', indicaciones: 'Realizacion de modelos de las 8 bodegas VDM enn el diseñador' });
+    expect(a.sugerencia).toMatchObject({ complejidad: 'COMPLEJA', motivo: 'Son 8 sitios: más volumen de lo normal.' });
+    const b = await svc.sugerir(1, { coreKind: 'tarea', tipo: 'Planos', titulo: 'Planos:', indicaciones: 'Realizacion de modelos de las 8 bodegas VDM en el diseñador pdf' });
+    expect(b).toEqual(a);
+    expect(claude.json).toHaveBeenCalledTimes(1);
+  });
 });
