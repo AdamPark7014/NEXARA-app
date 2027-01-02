@@ -83,10 +83,14 @@ describe('«Lo que me toca decidir»', () => {
     expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');
     const [, compras] = deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina' }, { quantity: '1', description: 'Rack' }], _count: { items: 5 } }]);
     expect(compras[0]!.detalle).toBe('2 × Bobina, 1 × Rack y 3 más · Sin costo estimado');
+    // Sin estimado ni compra anterior se avisa en ámbar y se pregunta antes de aprobar: de un toque se aprobaba a ciegas.
+    expect(compras[0]).toMatchObject({ alerta: 'Sin costo estimado', confirmar: expect.stringContaining('¿Aprobarla así?') });
     // Del catálogo: lo que ya hay libre en almacén y lo que costó la última vez, para no aprobar a ciegas.
     const bobina = { quantity: '2', description: 'Bobina', product: { stockLevels: [{ quantity: '5', reservedQty: '2' }], purchaseOrderItems: [{ unitPrice: '950' }] } };
     const rack = { quantity: '1', description: 'Rack', product: { stockLevels: [], purchaseOrderItems: [] } };
     expect(deRequisiciones([{ id: 1, items: [bobina] }])[1][0]!.detalle).toBe('2 × Bobina (hay 3) · La última vez costó $1,900.00');
+    expect(deRequisiciones([{ id: 1, items: [bobina] }])[1][0]).not.toHaveProperty('confirmar');
+    expect(deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina', estimatedCost: '900' }] }])[1][0]).not.toHaveProperty('alerta');
     expect(deRequisiciones([{ id: 1, items: [bobina, rack] }])[1][0]!.detalle).toBe('2 × Bobina (hay 3) y 1 × Rack (no hay) · Sin costo estimado');
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: '100.5' }])).toBe(1900.5);
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: null }])).toBeNull();

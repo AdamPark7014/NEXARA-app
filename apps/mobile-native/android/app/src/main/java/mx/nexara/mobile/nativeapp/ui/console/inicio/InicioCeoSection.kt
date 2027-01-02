@@ -586,15 +586,17 @@ private fun CifrasFilas(ceo: CeoInicio, onEquipo: () -> Unit, onDesempeno: (() -
         }
         if (aTiempo != null && entregas != null) {
             if (equipo != null || indice != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            val pocas = (entregas.medidas ?: 0) < InicioV2Rules.MEDIDAS_PARA_PORCENTAJE
             NxFilaMaqueta(
                 titulo = "Actividades a tiempo",
                 modifier = aDesempeno,
-                subtitulo = "${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0} a tiempo",
+                subtitulo = if (pocas) "Aún son pocas para sacar porcentaje" else "${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0} a tiempo",
                 izquierda = { NxIconoTintado("actividades") },
                 derecha = {
                     val pct = aTiempo.roundToInt()
-                    // Verde solo si va bien: un 33 % en verde decía lo contrario.
-                    NxValorFila("$pct %", color = if (pct >= 90) c.successText else if (pct >= 70) c.fg else c.dangerText)
+                    // Verde solo si va bien: un 33 % en verde decía lo contrario. Y con una o dos medidas, la cuenta: «1 de 1» no es un «100 %».
+                    if (pocas) NxValorFila("${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0}", nota = "a tiempo")
+                    else NxValorFila("$pct %", color = if (pct >= 90) c.successText else if (pct >= 70) c.fg else c.dangerText)
                 },
             )
         }

@@ -492,6 +492,9 @@ export function cotizacionesDelPeriodo(
   };
 }
 
+/** Con menos medidas no se saca porcentaje: el mismo mínimo que pide el ranking. */
+export const MEDIDAS_PARA_PORCENTAJE = 3;
+
 /** «Actividades a tiempo»: el % de entregas a tiempo del equipo, contra el periodo anterior en puntos. */
 export function cifraATiempo(
   actual: KpisEquipoResponse | null | undefined,
@@ -501,12 +504,14 @@ export function cifraATiempo(
   const e = actual?.equipo?.totales?.entregas;
   const pct = e?.pctATiempo ?? null;
   const pctAnterior = anterior?.equipo?.totales?.entregas?.pctATiempo ?? null;
+  // Con una o dos medidas se dice la cuenta: «1 de 1» no es un «100 %».
+  const pocas = !!e && e.medidas > 0 && e.medidas < MEDIDAS_PARA_PORCENTAJE;
   return {
     clave: "aTiempo",
     etiqueta: "Actividades a tiempo",
-    valor: pct != null ? `${Math.round(pct)}${NBSP}%` : "—",
-    pie: e && e.medidas > 0 ? `${e.aTiempo} de ${e.medidas} terminadas a tiempo` : "Sin actividades medidas en el periodo",
-    delta: compararPuntos(pct, pctAnterior, contra),
+    valor: pocas ? `${e.aTiempo} de ${e.medidas}` : pct != null ? `${Math.round(pct)}${NBSP}%` : "—",
+    pie: pocas ? "Aún son pocas para sacar porcentaje" : e && e.medidas > 0 ? `${e.aTiempo} de ${e.medidas} terminadas a tiempo` : "Sin actividades medidas en el periodo",
+    delta: pocas ? null : compararPuntos(pct, pctAnterior, contra),
     href: "/erp/asistencias/indicadores",
   };
 }

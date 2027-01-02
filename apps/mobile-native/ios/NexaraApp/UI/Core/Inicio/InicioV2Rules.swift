@@ -284,6 +284,9 @@ enum InicioV2Rules {
         enum Tono: Equatable { case bien, normal, mal }
     }
 
+    /// Con menos medidas no se saca porcentaje («1 de 1» no es un «100 %»): el mismo mínimo que pide el ranking.
+    static let medidasParaPorcentaje = 3
+
     /// Verde solo si va bien: un 33 % en verde decía lo contrario.
     static func tonoATiempo(_ pct: Double) -> Cifra.Tono { pct >= 90 ? .bien : pct >= 70 ? .normal : .mal }
 
@@ -308,13 +311,14 @@ enum InicioV2Rules {
            let pct = KpisEquipoRules.pctATiempo(entregas),
            pct.isFinite {
             let previo = KpisEquipoRules.pctATiempo(anterior?.equipo?.totales?.entregas)
+            let pocas = entregas.medidas < medidasParaPorcentaje
             salida.append(Cifra(
                 clave: "a-tiempo",
                 etiqueta: "Actividades a tiempo",
-                valor: NxFormat.percent(redondear(pct)),
-                pie: "\(entregas.aTiempo) de \(entregas.medidas) a tiempo",
-                comparacion: compararPuntos(pct, previo),
-                tono: tonoATiempo(pct)
+                valor: pocas ? "\(entregas.aTiempo) de \(entregas.medidas)" : NxFormat.percent(redondear(pct)),
+                pie: pocas ? "Aún son pocas para sacar porcentaje" : "\(entregas.aTiempo) de \(entregas.medidas) a tiempo",
+                comparacion: pocas ? nil : compararPuntos(pct, previo),
+                tono: pocas ? .normal : tonoATiempo(pct)
             ))
         }
         return salida

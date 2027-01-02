@@ -25,6 +25,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
  */
 object InicioV2Rules {
 
+    /** Con menos medidas no se saca porcentaje («1 de 1» no es un «100 %»): el mismo mínimo que pide el ranking. */
+    const val MEDIDAS_PARA_PORCENTAJE = 3
+
     /** Deslizar para aprobar solo bajo $5,000 (en centavos). Lo de dinero grande siempre pasa por la hoja. */
     const val UMBRAL_DESLIZAR_CENTAVOS = 5_000_00L
 

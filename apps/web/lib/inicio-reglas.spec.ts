@@ -270,6 +270,10 @@ describe("tres cifras", () => {
     expect(c.valor).toBe("91 %");
     expect(c.pie).toBe("49 de 54 terminadas a tiempo");
     expect(c.delta).toEqual({ texto: "3 pts", sube: true, contra: "semana pasada" });
+    const pocas = cifraATiempo(kpi(100, 1, 1), kpi(88, 40, 35), "semana pasada");
+    expect(pocas.valor).toBe("1 de 1");
+    expect(pocas.pie).toBe("Aún son pocas para sacar porcentaje");
+    expect(pocas.delta).toBeNull();
     const vacia = cifraATiempo(kpi(null, 0, 0), null, "ayer");
     expect(vacia.valor).toBe("—");
     expect(vacia.pie).toBe("Sin actividades medidas en el periodo");

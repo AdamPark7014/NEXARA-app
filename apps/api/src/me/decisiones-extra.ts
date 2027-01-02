@@ -540,10 +540,19 @@ export function resumenDeArticulos(cosas: string[], total: number): string | nul
   return cuantos > vistas.length ? `${vistas.join(', ')} y ${cuantos - vistas.length} más` : vistas.join(' y ');
 }
 
+export const SIN_COSTO_ESTIMADO = 'Sin costo estimado';
+/** Lo que se pregunta antes de aprobar una compra de la que nadie sabe el costo: de un toque se aprobaba a ciegas. */
+export const AL_APROBAR_SIN_COSTO = 'No trae costo estimado ni hay una compra anterior de estos artículos para comparar. ¿Aprobarla así?';
+
 function sinCostoEstimado(items: any[]): string | null {
   if (costoEstimado(items) != null) return null;
   const antes = costoDeLaUltimaCompra(items);
-  return antes == null ? 'Sin costo estimado' : `La última vez costó ${pesos(antes)}`;
+  return antes == null ? SIN_COSTO_ESTIMADO : `La última vez costó ${pesos(antes)}`;
+}
+
+/** Ni estimado ni compra anterior: es lo único que cambia la decisión, así que va como alerta y se confirma. */
+function aCiegas(items: any[]): boolean {
+  return sinCostoEstimado(items) === SIN_COSTO_ESTIMADO;
 }
 
 export function deRequisiciones(filas: any[]): GrupoExtra {
@@ -561,10 +570,11 @@ export function deRequisiciones(filas: any[]): GrupoExtra {
       ),
       ...datosDe(
         ['Qué se compra', resumenDeArticulos((r.items ?? []).map(articuloPedido), r._count?.items ?? 0)],
-        ['Costo', sinCostoEstimado(r.items ?? [])],
+        ['Costo', aCiegas(r.items ?? []) ? null : sinCostoEstimado(r.items ?? [])],
         ['Para cuándo', dia(r.requiredDate)],
         ['Nota', r.description],
       ),
+      ...(aCiegas(r.items ?? []) ? { alerta: SIN_COSTO_ESTIMADO, confirmar: AL_APROBAR_SIN_COSTO } : {}),
       ...quien(r.requestedBy),
       fecha: iso(r.createdAt),
       href: '/erp/procurement',

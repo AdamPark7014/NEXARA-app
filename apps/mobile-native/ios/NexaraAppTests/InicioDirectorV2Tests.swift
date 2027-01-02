@@ -196,6 +196,15 @@ final class InicioDirectorV2Tests: XCTestCase {
         XCTAssertEqual(cifras[1].valor, "94\(nbsp)%")
         XCTAssertEqual(cifras[1].pie, "17 de 18 a tiempo")
         XCTAssertEqual(cifras[1].comparacion?.texto, "▲ 4\(nbsp)pts vs semana pasada")
+        // Con una sola medida se dice la cuenta: «1 de 1» no es un «100 %» en verde.
+        let una = try decodificar(KpisEquipoResumen.self, """
+        {"equipo":{"totales":{"entregas":{"medidas":1,"aTiempo":1,"pctATiempo":100}}}}
+        """)
+        let pocas = InicioV2Rules.cifrasDelEquipo(actual: una, anterior: anterior).first { $0.clave == "a-tiempo" }
+        XCTAssertEqual(pocas?.valor, "1 de 1")
+        XCTAssertEqual(pocas?.pie, "Aún son pocas para sacar porcentaje")
+        XCTAssertEqual(pocas?.tono, .normal)
+        XCTAssertNil(pocas?.comparacion)
         // Sin la semana anterior las cifras salen, sin flecha.
         let sinAnterior = InicioV2Rules.cifrasDelEquipo(actual: actual, anterior: nil)
         XCTAssertEqual(sinAnterior.count, 2)
