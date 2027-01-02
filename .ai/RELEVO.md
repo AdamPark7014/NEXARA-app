@@ -5,6 +5,12 @@
 
 
 
+- **2027-01-02 02:42 UTC · claude-code · hilo «Sucursales de Venteks»: web cerrada y publicada.** Sin cambios de código en este bloque.
+  - Las sucursales en la web (buscar, mapa, llamar, «Ticket» desde la sucursal) están en producción desde bfb0deb49 (OK de Adam para esa versión, 01-01-2027).
+  - Vuelto a medir antes de publicar, 11 tamaños, claro y oscuro, sobre datos de ejemplo: ticket **10**, sucursales **9.8** (antes 7.6), sin bloqueos ni graves. Informes: `C:\dev\datos\capataz\nexara-ticket\2027-01-01_0415` y `...\nexara-sucursales\2027-01-01_0409`. Lo único que resta es el título grande de la maqueta aprobada. Cierra el «FALTA volver a medir» del 30-12 21:50.
+  - A ojo (360, 390, 820 y 1366): corregidos la ciudad pegada al nombre y el teléfono separado de su contacto. La hoja de «Nuevo ticket» cortada a 360 y 390 es de la captura de página completa (el corte coincide con alto de página menos alto de ventana).
+  - Queda, compartido y del panel: el botón de Nexi tapa «Corregir» del último renglón a 820.
+  - Apps: compilan y pasan pruebas; sin publicar (otro OK de Adam). Esta parte de Android no la he visto en pantalla.
 - **2027-01-02 01:25 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Desempeño en la web: «Por revisar» en azul, igual que en las apps.** SIN DESPLEGAR. Solo web.
   - Lo entregado a tiempo que su jefe no ha revisado ya no va en verde en «Día por día», y la cifra dice «entregadas a tiempo». El cálculo no cambió.
   - El bloque 31 quedó en verde en GitHub (Android, iPhone, tipos y web). Corren las capturas de la ronda 26 (Android 53229124372, tableta 53229127065, iPhone 53229129737) y el iPad de la 25 (53221741428).
