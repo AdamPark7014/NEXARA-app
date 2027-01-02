@@ -531,6 +531,46 @@ final class AsistenciaPremiumTests: XCTestCase {
 
     // MARK: Equipo en listas (maqueta v4, 24-12-2026)
 
+    func testEnInicioVanLasCifrasDeHoyYQuienFalta() {
+        let estados: [AttendanceEstado] = [.presente, .sinSalida, .completo, .ausente, .ausente, .justificada]
+        // Las mismas cifras del módulo, sin «ya salieron»; la de retardos solo si hubo.
+        let cifras = AsistenciaEquipoListas.cifrasDeHoy(estados, tarde: 1)
+        XCTAssertEqual(cifras.map(\.etiqueta), ["Con entrada", "Sin entrada", "Tarde"])
+        XCTAssertEqual(cifras.map(\.valor), ["3", "2", "1"])
+        XCTAssertEqual(cifras.map(\.clave), [AsistenciaEquipoListas.conEntrada, AsistenciaEquipoListas.sinEntrada, AsistenciaEquipoListas.conRetardo])
+        XCTAssertEqual(AsistenciaEquipoListas.cifrasDeHoy(estados).map(\.etiqueta), ["Con entrada", "Sin entrada"])
+        XCTAssertTrue(AsistenciaEquipoListas.cifrasDeHoy([]).isEmpty)
+        // Quién falta: nombre corto, en orden y con «e» antes de «Irene».
+        XCTAssertEqual(
+            AsistenciaEquipoListas.quienFalta(sinEntrada: ["Irene Cano Ruiz", "Ana Solís"], conEntrada: 3),
+            "Aún sin entrada: Ana Solís e Irene Cano"
+        )
+        XCTAssertEqual(AsistenciaEquipoListas.quienFalta(sinEntrada: ["Ana Solís"], conEntrada: 3), "Aún sin entrada: Ana Solís")
+        // Nadie falta, faltan demasiados para nombrarlos o todavía no llega nadie: no se nombra a nadie.
+        XCTAssertNil(AsistenciaEquipoListas.quienFalta(sinEntrada: [], conEntrada: 3))
+        XCTAssertNil(AsistenciaEquipoListas.quienFalta(sinEntrada: ["Ana Solís", "Irene Cano", "Uno Más", "Otro Más"], conEntrada: 3))
+        XCTAssertNil(AsistenciaEquipoListas.quienFalta(sinEntrada: ["Ana Solís", "Irene Cano"], conEntrada: 0))
+    }
+
+    @MainActor
+    func testLaCifraTocadaEnInicioSeTomaUnaVez() {
+        let pedida = AsistenciasPestanaPedida.shared
+        pedida.pedir(.equipo, filtro: AsistenciaEquipoListas.sinEntrada)
+        let pestana: AsistenciasTab? = pedida.consumir()
+        let cifra: String? = pedida.consumirFiltro()
+        let otraVez: String? = pedida.consumirFiltro()
+        XCTAssertEqual(pestana, .equipo)
+        XCTAssertEqual(cifra, AsistenciaEquipoListas.sinEntrada)
+        XCTAssertNil(otraVez)
+        // Pedir solo la pestaña no arrastra una cifra vieja.
+        pedida.pedir(.equipo, filtro: AsistenciaEquipoListas.conRetardo)
+        pedida.pedir(.comidas)
+        let sinCifra: String? = pedida.consumirFiltro()
+        let comidas: AsistenciasTab? = pedida.consumir()
+        XCTAssertNil(sinCifra)
+        XCTAssertEqual(comidas, .comidas)
+    }
+
     func testCifrasDelEquipoYFiltro() {
         let estados: [AttendanceEstado] = [.presente, .presente, .completo, .sinSalida, .ausente, .justificada]
         let conComida = AsistenciaEquipoListas.cifras(estados, enComida: 1)

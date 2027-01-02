@@ -38,6 +38,33 @@ class AsistenciaListasTest {
     )
 
     @Test
+    fun `en Inicio van las cifras de hoy y quien falta`() {
+        fun p(estado: AttendanceEstado, nombre: String, tarde: Int? = null) = persona(estado).copy(nombre = nombre, minutosTarde = tarde)
+        val equipo = listOf(
+            p(AttendanceEstado.PRESENTE, "Pablo Nieto", tarde = 25), p(AttendanceEstado.PRESENTE, "Luz Mora"), p(AttendanceEstado.COMPLETO, "Rosa Gil"),
+            p(AttendanceEstado.AUSENTE, "Irene Cano Ruiz"), p(AttendanceEstado.AUSENTE, "Ana Solís"), p(AttendanceEstado.JUSTIFICADA, "Marco Ruiz"),
+        )
+        // Las mismas cifras del módulo, sin «ya salieron»; la de retardos solo si hubo.
+        val cifras = AsistenciaEquipoListas.cifrasDeHoy(equipo)
+        assertEquals(listOf("Con entrada", "Sin entrada", "Tarde"), cifras.map { it.etiqueta })
+        assertEquals(listOf("3", "2", "1"), cifras.map { it.valor })
+        assertEquals(listOf(AsistenciaEquipoListas.CON_ENTRADA, AsistenciaEquipoListas.SIN_ENTRADA, AsistenciaEquipoListas.TARDE), cifras.map { it.clave })
+        assertEquals(listOf("Con entrada", "Sin entrada"), AsistenciaEquipoListas.cifrasDeHoy(equipo.filter { it.minutosTarde == null }).map { it.etiqueta })
+        assertTrue(AsistenciaEquipoListas.cifrasDeHoy(emptyList()).isEmpty())
+        // Quién falta: nombre corto, en orden y con «e» antes de «Irene».
+        assertEquals("Aún sin entrada: Ana Solís e Irene Cano", AsistenciaEquipoListas.quienFalta(equipo))
+        assertEquals("Aún sin entrada: Ana Solís", AsistenciaEquipoListas.quienFalta(equipo.filter { it.nombre != "Irene Cano Ruiz" }))
+        // Nadie falta, faltan demasiados para nombrarlos o todavía no llega nadie: no se nombra a nadie.
+        assertNull(AsistenciaEquipoListas.quienFalta(equipo.filter { it.estado != AttendanceEstado.AUSENTE }))
+        assertNull(AsistenciaEquipoListas.quienFalta(equipo + p(AttendanceEstado.AUSENTE, "Uno Más") + p(AttendanceEstado.AUSENTE, "Otro Más")))
+        assertNull(AsistenciaEquipoListas.quienFalta(equipo.filter { it.estado == AttendanceEstado.AUSENTE }))
+        // La cifra tocada en Inicio se toma una sola vez.
+        AsistenciaEquipoListas.filtroPedido = AsistenciaEquipoListas.SIN_ENTRADA
+        assertEquals(AsistenciaEquipoListas.SIN_ENTRADA, AsistenciaEquipoListas.tomarFiltroPedido())
+        assertNull(AsistenciaEquipoListas.tomarFiltroPedido())
+    }
+
+    @Test
     fun `cifras del equipo y filtro`() {
         val equipo = listOf(
             persona(AttendanceEstado.PRESENTE), persona(AttendanceEstado.PRESENTE), persona(AttendanceEstado.PRESENTE),

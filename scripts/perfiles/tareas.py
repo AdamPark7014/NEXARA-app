@@ -120,6 +120,9 @@ TAREAS = {
         ("Dar de alta a una persona", PERFIL + [
             # El correo primero: con el teclado arriba, el campo de abajo queda tapado.
             ("escribe", r"^Correo$", "raul.peralta@example.test"), ("escribe", r"^Nombre completo$", "Raul Peralta"), ("ve", r"No verá: Diseños de cámaras"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
+        # Al final, para no cambiarle a las demás la falla que les toca en `fallas.py` (va por su lugar en la lista). Desde Inicio: la
+        # cifra abre la lista del equipo en Asistencia, que además dice cuántos comen o ya salieron (Inicio no).
+        ("Ver quién llegó hoy", [("toca", r"^Inicio(,|$)"), ("toca", r"^Con entrada, \d+"), ("ve", r"^(En comida|Ya salieron), \d+")]),
     ],
     "administracion.ventas": [
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^(Aprobar|Deshacer) Escalera")]),

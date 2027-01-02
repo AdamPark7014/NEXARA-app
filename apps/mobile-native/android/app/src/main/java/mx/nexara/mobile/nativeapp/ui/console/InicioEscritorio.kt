@@ -662,6 +662,14 @@ internal fun InicioDeEscritorio(
     val zona = java.time.ZoneId.of("America/Mexico_City")
     val ahora = remember { java.time.ZonedDateTime.now(zona) }
     val contexto = LocalContext.current
+    // Con tu día al lado, a quien no checa (Recursos Humanos) ese panel le abre con «Asistencia de hoy»
+    // ([mx.nexara.mobile.nativeapp.ui.console.inicio.InicioScreen]) y las mismas cifras: aquí no se repiten en otro formato. Dirección
+    // lleva su tablero, y quien también checa la lleva más abajo, junto al mapa: a ellos la cifra de aquí les sigue sirviendo.
+    val asistenciaAlLado = remember(contexto, conPanel, tieneActividades) {
+        val sesion = AuthRepository(contexto).loadSession()
+        conPanel && !mx.nexara.mobile.nativeapp.access.PlatformAccounts.esDireccion(sesion?.email, sesion?.roleKey) &&
+            (!attendanceViewMode(sesion).canRegisterSelf || !tieneActividades)
+    }
     val visibles = remember(extras) {
         ModulosRules.visibles(extras, false, soloMiPlan = AuthRepository(contexto).loadSession()?.navSoloMiPlan == true)
     }
@@ -695,7 +703,7 @@ internal fun InicioDeEscritorio(
             val falta = valor == "Registrar" || valor == "Cerrar"
             add(ChipDeInicio("mi-jornada", valor, etiqueta, Icons.Outlined.Schedule, if (falta) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL) { onPestana(ConsoleRoutes.Attendance) })
         }
-        asistencia.equipo?.let { a ->
+        asistencia.equipo?.takeIf { !asistenciaAlLado }?.let { a ->
             add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", a.etiqueta, Icons.Outlined.Schedule, if (a.tarde > 0) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->

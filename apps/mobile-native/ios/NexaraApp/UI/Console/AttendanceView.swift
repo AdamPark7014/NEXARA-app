@@ -114,8 +114,11 @@ final class AttendanceVM: ObservableObject {
     /// Inicio usa este mismo modelo y pinta las horas cerradas del día
     /// (`attendance/day`); Asistencias no las necesita y no las pide.
     private let cargaResumenDelDia: Bool
-    /// El equipo ya se pidió alguna vez (Inicio nunca lo pide: no se recarga tras checar).
+    /// El equipo ya se pidió alguna vez con `loadTeam` (Inicio no lo usa: lee solo las entradas de hoy con `loadTeamDeHoy` y no se
+    /// recarga tras checar).
     private var equipoPedido = false
+    /// El día de las entradas que leyó `loadTeamDeHoy`: un fallo deja lo que ya se veía solo si es de ese mismo día.
+    private var diaDelEquipoDeHoy: String?
 
     init(cargaResumenDelDia: Bool = true) {
         self.cargaResumenDelDia = cargaResumenDelDia
@@ -358,6 +361,22 @@ final class AttendanceVM: ObservableObject {
                 teamError = error.toUserMessage(fallback: "No se pudo cargar el equipo")
             }
         }
+    }
+
+    /// Inicio, «Asistencia de hoy»: solo las entradas de hoy del equipo, para sus cifras. Sin la pizarra ni los permisos de corrección,
+    /// que son de la pantalla de Asistencia. Un fallo deja lo que ya se veía de ese día (con mala señal no se queda en blanco), nunca lo
+    /// de ayer bajo el título «de hoy».
+    func loadTeamDeHoy() async {
+        guard canManageTeam else { return }
+        let fecha = dateString
+        guard let lista = try? await AsistenciasRepository.shared.teamDay(date: fecha, companyWide: AsistenciasAccess.companyWide(user)) else {
+            if diaDelEquipoDeHoy != fecha { members = [] }
+            return
+        }
+        guard fecha == dateString, !Task.isCancelled else { return }
+        members = lista
+        diaDelEquipoDeHoy = fecha
+        equipoCargado = true
     }
 
     // MARK: Correcciones (poner o cambiar una checada, deshacer una salida, quitar una entrada)

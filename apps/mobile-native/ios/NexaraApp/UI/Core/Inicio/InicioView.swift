@@ -81,6 +81,11 @@ struct InicioView: View {
 
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
     private var muestraJornada: Bool { tieneAsistencia && attendance.canRegisterSelf }
+    /// «Asistencia de hoy»: quien lleva gente y no es dirección (su tablero ya la trae) ve cómo va su equipo, con las cifras del módulo.
+    private var conAsistenciaDelEquipo: Bool { tieneAsistencia && attendance.canManageTeam && !esDireccion }
+    /// Quien no checa (Recursos Humanos) abre con ella, donde los demás llevan su jornada; quien también checa la lleva junto al mapa
+    /// de su equipo.
+    private var equipoArriba: Bool { conAsistenciaDelEquipo && (!attendance.canRegisterSelf || !tieneActividades) }
     private var festivoDeHoy: FestivoRules.Estado {
         FestivoRules.estado(store.festivos, hoyMexico: AttendanceClock.today())
     }
@@ -149,6 +154,8 @@ struct InicioView: View {
                     // Quien no checa solo necesita saberlo si le pusieron horario.
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
+                // En un día de descanso no se checa: la asistencia del equipo no sale.
+                if equipoArriba, festivo != .descansa { asistenciaDeHoy }
                 // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien
                 // pidió el dinero o el permiso espera igual.
                 if festivo == .descansa { teTocaDecidir }
@@ -360,6 +367,35 @@ struct InicioView: View {
         )
     }
 
+    /// Cómo va hoy la asistencia del equipo: las cifras del módulo de Asistencia (con entrada, sin entrada, tarde) y, si faltan pocos,
+    /// quiénes. Tocar una cifra abre la lista del equipo ya filtrada. Sin gente a cargo, o sin respuesta, no sale nada.
+    @ViewBuilder
+    private var asistenciaDeHoy: some View {
+        let filas: [AttendanceDayRow] = attendance.rows.filter { !$0.isMe }
+        let tarde: Int = filas.filter { ($0.member.minutosTarde ?? 0) > 0 }.count
+        let cifras: [NxMetric] = AsistenciaEquipoListas.cifrasDeHoy(filas.map { $0.estado }, tarde: tarde)
+        if !cifras.isEmpty {
+            let sinEntrada: [String] = filas.filter { $0.estado == .ausente }.map { $0.member.displayName }
+            let conEntrada: Int = filas.filter { $0.estado != .ausente && $0.estado != .justificada }.count
+            VStack(alignment: .leading, spacing: 8) {
+                NxSectionHeader(title: "Asistencia de hoy").padding(.horizontal, 4)
+                ActividadesTiraDeCifras(
+                    items: cifras,
+                    seleccion: nil,
+                    pie: AsistenciaEquipoListas.quienFalta(sinEntrada: sinEntrada, conEntrada: conEntrada)
+                ) { clave in
+                    abrirAsistenciaDelEquipo(clave)
+                }
+            }
+        }
+    }
+
+    /// Abre Asistencia en «Equipo» con esa cifra ya elegida.
+    private func abrirAsistenciaDelEquipo(_ clave: String) {
+        AsistenciasPestanaPedida.shared.pedir(.equipo, filtro: clave)
+        onOpenAsistencia()
+    }
+
     /// «Tu día»: la meta y la jornada en la misma lista (maqueta v4).
     @ViewBuilder
     private var tuDia: some View {
@@ -478,6 +514,8 @@ struct InicioView: View {
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(modelo: miLugar, refreshToken: refreshToken, onAbrir: onOpenDesempeno)
                 recorrido
+                // Quien también checa lleva la asistencia de su gente junto al mapa de su equipo.
+                if conAsistenciaDelEquipo, !equipoArriba { asistenciaDeHoy }
                 mapaDelEquipo
                 tuDia
                 // Sin lugar todavía no hay nada que presumir: va después de «Tu día».
@@ -603,6 +641,8 @@ struct InicioView: View {
         // La primera vez todo va a la par y se enseña junto.
         let jornada = attendance
         let miJornada: Task<Void, Never>? = tieneAsistencia ? Task { await jornada.loadMine() } : nil
+        // «Asistencia de hoy»: las entradas del equipo, a la par de lo demás.
+        let equipoDeHoy: Task<Void, Never>? = conAsistenciaDelEquipo ? Task { await jornada.loadTeamDeHoy() } : nil
         if !listo, !esDireccion {
             let tope = Task {
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
@@ -613,6 +653,7 @@ struct InicioView: View {
             let pendiente = Task { await QueSigueSection.precargar() }
             await store.load(enabled: tieneActividades)
             await miJornada?.value
+            await equipoDeHoy?.value
             await porDecidir.value
             await lugar.value
             await pendiente.value
@@ -627,6 +668,7 @@ struct InicioView: View {
         }
         await festivos.value
         await porDecidir.value
+        await equipoDeHoy?.value
     }
 
     /// Un renglón de «Requiere tu atención» de dirección: aprobaciones y pagos abren su pantalla

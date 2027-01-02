@@ -28,6 +28,8 @@ struct AsistenciasEquipoTab: View {
     @State private var completas: Set<String> = []
     /// Cuántos están comiendo ahora; nil mientras no se sabe.
     @State private var enComida: Int?
+    /// La cifra tocada en Inicio («2 sin entrada»): la lista abre ya filtrada.
+    @ObservedObject private var pedida = AsistenciasPestanaPedida.shared
     @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
 
     private var soloLoMio: Bool { vm.canRegisterSelf && (vm.tab == .mia || !vm.canManageTeam) }
@@ -55,6 +57,9 @@ struct AsistenciasEquipoTab: View {
         .task(id: "\(vm.tab.rawValue)|\(vm.dateString)") {
             if !soloLoMio && vm.canManageTeam { await cargarComidas() }
         }
+        // Se toma una vez: al abrir la pantalla o, si ya estaba abierta, cuando llega el pedido.
+        .onAppear { tomarFiltroPedido() }
+        .onChange(of: pedida.filtro) { _, _ in tomarFiltroPedido() }
         .sheet(item: $justificando) { target in
             JustificarFaltaSheet(
                 nombre: target.nombre,
@@ -118,6 +123,11 @@ struct AsistenciasEquipoTab: View {
                 onAction: { if vm.canRegisterSelf { vm.tab = .mia } else { Task { await vm.loadTeam(initial: true) } } }
             )
         }
+    }
+
+    private func tomarFiltroPedido() {
+        guard let clave = pedida.consumirFiltro() else { return }
+        filtro = clave
     }
 
     /// `lunch-breaks/equipo` solo para la cifra «en comida»; sin respuesta se queda «ya salieron».

@@ -786,6 +786,8 @@ fun ConsoleAttendanceScreen(
     LaunchedEffect(initialTab) {
         if (initialTab == TAB_COMIDAS || initialTab == TAB_EQUIPO) tab = initialTab
     }
+    // Desde Inicio («2 sin entrada»): abre en «Equipo»; la lista toma ahí esa cifra.
+    LaunchedEffect(Unit) { if (AsistenciaEquipoListas.filtroPedido != null && vm.viewMode.canManageTeam) tab = TAB_EQUIPO }
 
     // «Equipo» sin nadie a cargo no dice nada: quien también checa abre en «Mía». Se decide una vez, con la primera lectura.
     var pestanaDecidida by rememberSaveable { mutableStateOf(initialTab == TAB_EQUIPO) }
@@ -1118,6 +1120,8 @@ private fun EquipoTab(
     LaunchedEffect(state.personas) { correcciones.cargarPermisos() }
     /** Cifra tocada de la tira ([AsistenciaEquipoListas]); null = todos. */
     var filtro by rememberSaveable { mutableStateOf<String?>(null) }
+    // La cifra tocada en Inicio: se toma una vez, al abrir la lista del equipo.
+    LaunchedEffect(soloLoMio) { if (!soloLoMio) AsistenciaEquipoListas.tomarFiltroPedido()?.let { filtro = it } }
     /** Secciones que ya se pidieron completas («Ver los N»). */
     var completas by remember { mutableStateOf(emptySet<String>()) }
     // «Esta semana» y mi comida: se vuelven a pedir al registrar.

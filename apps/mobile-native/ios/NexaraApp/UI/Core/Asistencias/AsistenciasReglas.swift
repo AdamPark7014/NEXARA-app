@@ -590,11 +590,21 @@ enum AttendanceUx {
 final class AsistenciasPestanaPedida: ObservableObject {
     static let shared = AsistenciasPestanaPedida()
     @Published private(set) var pendiente: AsistenciasTab?
+    /// La cifra de la tira con la que abre «Equipo» (desde Inicio: «2 sin entrada»); la lista la toma una vez.
+    @Published private(set) var filtro: String?
 
     private init() {}
 
-    func pedir(_ tab: AsistenciasTab) {
+    func pedir(_ tab: AsistenciasTab, filtro cifra: String? = nil) {
+        filtro = cifra
         pendiente = tab
+    }
+
+    /// La cifra pedida (si la hay), y se olvida.
+    func consumirFiltro() -> String? {
+        let cifra = filtro
+        if cifra != nil { filtro = nil }
+        return cifra
     }
 
     /// La pestaña pedida (si la hay), y se olvida.

@@ -29,6 +29,8 @@ import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.ComidaMiDiaDto
 import mx.nexara.mobile.nativeapp.ui.console.comidas.ComidasRules
+import mx.nexara.mobile.nativeapp.ui.console.incidencias.IncidenciasRhRules
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
@@ -60,6 +62,15 @@ internal object AsistenciaEquipoListas {
 
     /** Cuántas personas se ven por sección antes de «Ver los N». */
     const val LIMITE = 6
+
+    /** A cuántos de los que faltan se nombra en Inicio; con más, la cifra «sin entrada» abre la lista. */
+    const val NOMBRES_DE_QUIEN_FALTA = 3
+
+    /** Desde Inicio («2 sin entrada»): la cifra con la que abre la lista del equipo. */
+    var filtroPedido: String? = null
+
+    /** La cifra pedida desde Inicio, y se olvida. */
+    fun tomarFiltroPedido(): String? = filtroPedido.also { filtroPedido = null }
 
     /** El orden de las secciones: primero lo que pide atención. */
     enum class Seccion(val titulo: String) {
@@ -104,6 +115,24 @@ internal object AsistenciaEquipoListas {
                 NxMetric(clave = SALIERON, etiqueta = "Ya salieron", valor = "${equipo.count { it.estado == AttendanceEstado.COMPLETO }}")
             },
         )
+    }
+
+    /**
+     * «Asistencia de hoy» en Inicio: las cifras que dicen cómo va el día (con entrada, sin entrada y tarde si hubo). Son las mismas
+     * de [cifras]; tocar una abre esta lista ya filtrada.
+     */
+    fun cifrasDeHoy(equipo: List<AttendancePersona>): List<NxMetric> = cifras(equipo, enComida = null).filter { it.clave != SALIERON }
+
+    /**
+     * Quién falta, sin abrir nada: «Aún sin entrada: Ana Solís y Marco Ruiz». Con más de [NOMBRES_DE_QUIEN_FALTA], o mientras no
+     * llega nadie (temprano, un domingo), no se nombra a nadie: esa lista se abre al tocar la cifra.
+     */
+    fun quienFalta(equipo: List<AttendancePersona>): String? {
+        val sin = equipo.filter { it.estado == AttendanceEstado.AUSENTE }
+        val con = equipo.count { it.estado == AttendanceEstado.PRESENTE || it.estado == AttendanceEstado.COMPLETO }
+        if (sin.isEmpty() || sin.size > NOMBRES_DE_QUIEN_FALTA || con == 0) return null
+        val nombres = sin.map { InicioV2Rules.nombreCorto(it.nombre) }.sortedBy { it.lowercase() }
+        return "Aún sin entrada: " + IncidenciasRhRules.enLista(nombres)
     }
 
     /** Las horas a la derecha de cada persona («4 h 33 min»); null si no hay nada que contar o la jornada quedó sin salida. */

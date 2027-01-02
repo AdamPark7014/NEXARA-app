@@ -18,6 +18,9 @@ enum AsistenciaEquipoListas {
     /// Cuántas personas se ven por sección antes de «Ver los N».
     static let limite = 6
 
+    /// A cuántos de los que faltan se nombra en Inicio; con más, la cifra «sin entrada» abre la lista.
+    static let nombresDeQuienFalta = 3
+
     struct Seccion: Identifiable, Equatable {
         let estado: AttendanceEstado
         let titulo: String
@@ -63,6 +66,20 @@ enum AsistenciaEquipoListas {
         if tarde > 0 { cifras.append(NxMetric(clave: conRetardo, etiqueta: "Tarde", valor: "\(tarde)", color: NxColors.warningText)) }
         cifras.append(tercera)
         return cifras
+    }
+
+    /// «Asistencia de hoy» en Inicio: las cifras que dicen cómo va el día (con entrada, sin entrada y tarde si hubo). Son las mismas
+    /// de `cifras`; tocar una abre la lista del equipo ya filtrada.
+    static func cifrasDeHoy(_ estados: [AttendanceEstado], tarde: Int = 0) -> [NxMetric] {
+        cifras(estados, tarde: tarde, enComida: nil).filter { $0.clave != salieron }
+    }
+
+    /// Quién falta, sin abrir nada: «Aún sin entrada: Ana Solís y Marco Ruiz». Con más de `nombresDeQuienFalta`, o mientras no llega
+    /// nadie (temprano, un domingo), no se nombra a nadie: esa lista se abre al tocar la cifra.
+    static func quienFalta(sinEntrada nombres: [String], conEntrada: Int) -> String? {
+        guard !nombres.isEmpty, nombres.count <= nombresDeQuienFalta, conEntrada > 0 else { return nil }
+        let cortos: [String] = nombres.map { InicioV2Rules.nombreCorto($0) }.sorted { $0.lowercased() < $1.lowercased() }
+        return "Aún sin entrada: " + IncidenciasRhReglas.enLista(cortos)
     }
 }
 

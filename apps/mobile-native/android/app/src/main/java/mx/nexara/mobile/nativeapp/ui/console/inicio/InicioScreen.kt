@@ -130,6 +130,7 @@ import mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules
 import mx.nexara.mobile.nativeapp.ui.console.cifrasDeInicio
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesTiraDeCifras
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
@@ -138,6 +139,8 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.NxChip
 import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.categoryColor
+import mx.nexara.mobile.nativeapp.ui.console.screens.AsistenciaEquipoListas
+import mx.nexara.mobile.nativeapp.ui.console.screens.AttendancePersona
 import mx.nexara.mobile.nativeapp.ui.console.screens.AttendanceUiState
 import mx.nexara.mobile.nativeapp.ui.console.screens.ChecadaRechazadaDialog
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceViewModel
@@ -220,6 +223,19 @@ fun InicioScreen(
     }
     val decidirVm: TeTocaDecidirViewModel = viewModel()
     val decidir by decidirVm.state.collectAsState()
+    // «Asistencia de hoy»: quien lleva gente y no es dirección (su tablero ya la trae) ve cómo va su equipo, con las cifras del módulo.
+    val conAsistenciaDelEquipo = attendanceVm?.viewMode?.canManageTeam == true && !state.esDireccion
+    val genteLeida = remember(attendance?.personas, user?.id) { attendance?.personas.orEmpty().filter { it.userId != user?.id } }
+    // Un fallo de lectura deja las últimas cifras de ese día, igual que la jornada propia: con mala señal no se queda en blanco.
+    val genteSabida = remember(user?.id, attendance?.fecha) { mutableStateOf(emptyList<AttendancePersona>()) }
+    LaunchedEffect(genteLeida) { if (genteLeida.isNotEmpty()) genteSabida.value = genteLeida }
+    val genteDeHoy = if (genteLeida.isEmpty() && attendance?.error != null) genteSabida.value else genteLeida
+    val asistenciaDeHoy: @Composable () -> Unit = {
+        AsistenciaDeHoy(equipo = genteDeHoy) { clave ->
+            AsistenciaEquipoListas.filtroPedido = clave
+            onOpenAsistencia()
+        }
+    }
 
     // Las tres áreas bajo el saludo, igual que iOS y la web. Sin Clientes: ya no es un módulo del menú (13-12).
     val areas = remember(extras, conVertientes, user?.email) {
@@ -369,6 +385,18 @@ fun InicioScreen(
             } else if (festivo == FestivoRules.Estado.LABORA) {
                 // Quien no checa solo necesita saberlo si le pusieron horario: «te toca tu jornada completa» no le dice nada.
                 festivos?.festivoHoy?.takeIf { FestivoRules.cifras(it).isNotEmpty() }?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
+            }
+
+            // Quien no checa (Recursos Humanos) abre con la asistencia de su gente, donde los demás llevan su jornada; quien también checa
+            // la lleva junto al mapa de su equipo. En un día de descanso no se checa: no sale.
+            val equipoArriba = conAsistenciaDelEquipo && festivo != FestivoRules.Estado.DESCANSA && (!puedeChecar || !state.tieneActividades)
+            if (equipoArriba) {
+                if (genteDeHoy.isNotEmpty()) {
+                    item(key = "asistencia-de-hoy") { asistenciaDeHoy() }
+                } else if ((attendance?.isLoading == true || attendance?.isRefreshing == true) && attendance?.miDiaLeido != attendance?.fecha) {
+                    // Solo antes de la primera lectura: quien no tiene a nadie a cargo no ve un hueco cada vez que vuelve a la app.
+                    item(key = "asistencia-de-hoy") { NxSkeletonList(itemCount = 1, itemHeight = 92.dp) }
+                }
             }
 
             // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien pidió el dinero o el
@@ -533,6 +561,8 @@ fun InicioScreen(
                 // quede el hueco.
                 item(key = "mapa-y-dia") {
                     Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+                        // Quien también checa lleva la asistencia de su gente junto al mapa de su equipo.
+                        if (conAsistenciaDelEquipo && !equipoArriba && festivo != FestivoRules.Estado.DESCANSA) asistenciaDeHoy()
                         InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
                         // La meta y la jornada en la misma lista.
                         if ((jornadaHero != null && conEntrada) || meta != null) {
@@ -609,6 +639,20 @@ fun InicioScreen(
     }
     attendance?.checkInBloqueo?.let { mensaje ->
         ChecadaRechazadaDialog(mensaje = mensaje, onDismiss = { attendanceVm?.clearBloqueo() })
+    }
+}
+
+/**
+ * Cómo va hoy la asistencia del equipo: las cifras del módulo de Asistencia (con entrada, sin entrada, tarde) y, si faltan pocos,
+ * quiénes. Tocar una cifra abre la lista del equipo ya filtrada. Sin gente a cargo no sale nada.
+ */
+@Composable
+private fun AsistenciaDeHoy(equipo: List<AttendancePersona>, onAbrir: (String) -> Unit) {
+    val cifras = remember(equipo) { AsistenciaEquipoListas.cifrasDeHoy(equipo) }
+    if (cifras.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxSectionTitle("Asistencia de hoy")
+        ActividadesTiraDeCifras(items = cifras, seleccion = null, onSelect = onAbrir, pie = AsistenciaEquipoListas.quienFalta(equipo))
     }
 }
 

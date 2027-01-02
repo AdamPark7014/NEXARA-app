@@ -326,6 +326,19 @@ struct InicioEscritorioView<Resumen: View>: View {
     @State private var camino: [EscritorioDestino] = []
     @State private var anchoCuadricula: CGFloat = 900
 
+    private var esDireccion: Bool {
+        DemoMode.isActive
+            ? DemoMode.inicioDireccion
+            : CoreOrg.esDireccion(email: session.currentUser?.email, roleKey: session.currentUser?.roleKey)
+    }
+
+    /// Con tu día al lado, a quien no checa (Recursos Humanos) ese panel le abre con «Asistencia de hoy» (`InicioView.equipoArriba`) y
+    /// las mismas cifras: aquí no se repiten en otro formato. Dirección lleva su tablero, y quien también checa la lleva más abajo,
+    /// junto al mapa: a ellos la cifra de aquí les sigue sirviendo.
+    private func asistenciaAlLado(conPanel: Bool) -> Bool {
+        conPanel && !esDireccion && (!jornada.canRegisterSelf || !tieneActividades)
+    }
+
     private var visibles: [ModulosRules.Modulo] {
         ModulosRules.visibles(extras: extras, tieneClientes: showClientes, soloMiPlan: session.currentUser?.navSoloMiPlan == true)
     }
@@ -514,7 +527,7 @@ struct InicioEscritorioView<Resumen: View>: View {
             if !conPanel, let mia = miJornada {
                 chip("mi-jornada", mia.valor, mia.etiqueta, icono: "clock", color: mia.falta ? NxColors.warningText : NxColors.brandText, abrir: onAsistencia)
             }
-            if let a = modelo.asistencia {
+            if let a = modelo.asistencia, !asistenciaAlLado(conPanel: conPanel) {
                 chip("asistencia", "\(a.presentes) / \(a.total)", a.etiqueta, icono: "clock", color: a.tarde > 0 ? NxColors.warningText : NxColors.brandText, abrir: tieneAsistencia ? onAsistencia : nil)
             }
             if modelo.evidenciasPorRevisar > 0 {
