@@ -219,7 +219,7 @@ object FlotillaRules {
                 PrestamosRules.instante(v.apartadaDesde)?.takeIf { !it.isBefore(ahora) || sinRecoger(it, ahora) }?.let { " · ${if (it.isBefore(ahora)) "debía salir" else "sale"} ${PrestamosRules.momento(it, ahora)}" }
                     ?: PrestamosRules.instante(v.apartadaHasta)?.let { " · hasta ${PrestamosRules.momento(it, ahora)}" }
                 ).orEmpty()
-            !v.pedidaPor.isNullOrBlank() -> "La pidió ${v.pedidaPor}"
+            !v.pedidaPor.isNullOrBlank() -> "La pidió ${v.pedidaPor}" + periodoPedido(v, ahora)?.let { " · $it" }.orEmpty()
             v.disponible == true -> "Libre"
             else -> v.estatus?.takeIf { it.isNotBlank() } ?: "Sin asignar"
         }
@@ -231,6 +231,22 @@ object FlotillaRules {
         !v.apartadaPara.isNullOrBlank() -> "Sin recoger".takeIf { sinRecoger(PrestamosRules.instante(v.apartadaDesde), ahora) }
         else -> null
     }
+
+    /** Para cuándo la pidieron: «hoy, de 19:34 a 23:28». Null si no llegan las fechas (un servidor anterior no las manda en la flotilla). */
+    private fun periodoPedido(v: VehiculoFlotaDto, ahora: java.time.Instant): String? =
+        if (PrestamosRules.instante(v.pedidaDesde) == null && PrestamosRules.instante(v.pedidaHasta) == null) {
+            null
+        } else {
+            PrestamosRules.periodo(v.pedidaDesde, v.pedidaHasta, ahora)
+        }
+
+    /** La unidad pedida y sin decidir cuya hora ya pasó: el mismo aviso de su solicitud. Null si alguien la trae o está apartada: eso manda. */
+    fun avisoDePedida(v: VehiculoFlotaDto, ahora: java.time.Instant = NxReloj.ahora()): String? =
+        if (!v.conductor?.nombre.isNullOrBlank() || !v.apartadaPara.isNullOrBlank() || v.pedidaPor.isNullOrBlank()) {
+            null
+        } else {
+            fechasVencidas(v.pedidaDesde, v.pedidaHasta, ahora)
+        }
 
     // ── A dónde se fue el dinero ────────────────────────────────────────────
 

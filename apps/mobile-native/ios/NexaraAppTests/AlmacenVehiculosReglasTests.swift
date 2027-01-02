@@ -266,6 +266,25 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(FlotillaRules.quienLoTrae(sinDato), "Sin asignar")
     }
 
+    func testLaUnidadPedidaDiceParaCuandoYAvisaSiEsaHoraYaPaso() throws {
+        let ahora = ISO8601DateFormatter().date(from: "2026-12-29T18:00:00Z")!
+        let pedida = try vehiculo(#"{"id":16,"nombre":"Chevrolet Tornado","placas":"DEM-9","estatus":"Disponible","disponible":true,"pedidaPor":"Eva","pedidaDesde":"2026-12-29T17:00:00.000Z","pedidaHasta":"2026-12-29T23:00:00.000Z"}"#)
+        XCTAssertEqual(FlotillaRules.quienLoTrae(pedida, ahora: ahora), "La pidió Eva · hoy, de 11:00 a 17:00")
+        XCTAssertEqual(FlotillaRules.avisoDePedida(pedida, ahora: ahora), "La hora de salida que pide ya pasó")
+        XCTAssertNil(FlotillaRules.avisoDePedida(pedida, ahora: ISO8601DateFormatter().date(from: "2026-12-29T16:00:00Z")!))
+        XCTAssertEqual(
+            FlotillaRules.avisoDePedida(pedida, ahora: ISO8601DateFormatter().date(from: "2026-12-30T01:00:00Z")!),
+            "Las fechas que pide ya pasaron"
+        )
+        // Un servidor anterior no manda las fechas en la flotilla: se queda en el nombre y no avisa.
+        let sinFechas = try vehiculo(#"{"id":17,"nombre":"Chevrolet Tornado","placas":"DEM-9","estatus":"Disponible","disponible":true,"pedidaPor":"Eva"}"#)
+        XCTAssertEqual(FlotillaRules.quienLoTrae(sinFechas, ahora: ahora), "La pidió Eva")
+        XCTAssertNil(FlotillaRules.avisoDePedida(sinFechas, ahora: ahora))
+        // Apartada manda sobre pedida: su aviso es «Sin recoger», no el de la solicitud.
+        let apartada = try vehiculo(#"{"id":18,"nombre":"Nissan NP300","placas":"DEM-4","estatus":"Disponible","disponible":false,"apartadaPara":"Ana","apartadaDesde":"2026-12-29T17:00:00.000Z","pedidaPor":"Eva","pedidaDesde":"2026-12-29T17:00:00.000Z"}"#)
+        XCTAssertNil(FlotillaRules.avisoDePedida(apartada, ahora: ahora))
+    }
+
     func testLaUnidadEnUsoDiceAQueActividadVa() throws {
         let completa = try JSONDecoder().decode(
             ActividadDeViaje.self,

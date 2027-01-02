@@ -132,6 +132,10 @@ struct HojaDelPrestamo: View {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Reglas.resumen(v, ahora: NxClock.now)).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg)
+                    // La lista ya dice el atraso; la ficha no lo calla.
+                    if let tarde = Reglas.tardeDeSalida(v) {
+                        Text(tarde).font(NxV2Type.secundario).foregroundStyle(NxColors.warningText)
+                    }
                     Text([Reglas.placas(v) ?? "Sin placas", v.destinoNombre?.nilSiVacio].compactMap { $0 }.joined(separator: " · "))
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)

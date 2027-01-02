@@ -162,3 +162,18 @@ describe('misVehiculos · cómo va lo que pedí', () => {
     expect((await service.misVehiculos(5, 1)).solicitudes[0]).toMatchObject({ respuesta: 'Ese día va a servicio', espera: null, puedeCancelar: false });
   });
 });
+
+describe('listarFlotilla · la unidad que alguien pidió', () => {
+  it('dice quién la pidió y para cuándo; la que nadie pidió va sin nada', async () => {
+    const solicitud = {
+      estatusAprobacion: 'Pendiente',
+      fechaInicioSolicitada: new Date('2099-01-01T13:00:00Z'),
+      fechaFinSolicitada: new Date('2099-01-01T20:00:00Z'),
+      solicitante: { nombre: 'Persona Uno' },
+    };
+    const { service } = build([], [{ id: 11, controles: [solicitud] }, { id: 12, controles: [] }]);
+    const { vehiculos } = await service.listarFlotilla(1);
+    expect(vehiculos[0]).toMatchObject({ pedidaPor: 'Persona Uno', pedidaDesde: solicitud.fechaInicioSolicitada, pedidaHasta: solicitud.fechaFinSolicitada });
+    expect(vehiculos[1]).toMatchObject({ pedidaPor: null, pedidaDesde: null, pedidaHasta: null });
+  });
+});

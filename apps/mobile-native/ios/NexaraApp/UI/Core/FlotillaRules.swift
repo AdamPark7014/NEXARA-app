@@ -124,7 +124,10 @@ enum FlotillaRules {
             if let hasta = instante(v.apartadaHasta) { return "Apartada para \(para) · hasta \(PrestamosReglas.momento(hasta, ahora: ahora))" }
             return "Apartada para \(para)"
         }
-        if let quien = v.pedidaPor, !quien.isEmpty { return "La pidió \(quien)" }
+        if let quien = v.pedidaPor, !quien.isEmpty {
+            guard let para = periodoPedido(v, ahora: ahora) else { return "La pidió \(quien)" }
+            return "La pidió \(quien) · \(para)"
+        }
         if v.disponible { return textoDisponible }
         return v.estatus.isEmpty ? "Sin asignar" : v.estatus
     }
@@ -143,6 +146,19 @@ enum FlotillaRules {
             return sinRecoger(inicio: instante(v.apartadaDesde), ahora: ahora) ? "Sin recoger" : nil
         }
         return nil
+    }
+
+    /// Para cuándo la pidieron: «hoy, de 19:34 a 23:28». `nil` si no llegan las fechas (un servidor anterior no las manda en la flotilla).
+    private static func periodoPedido(_ v: VehiculoFlota, ahora: Date) -> String? {
+        if PrestamosReglas.instante(v.pedidaDesde) == nil, PrestamosReglas.instante(v.pedidaHasta) == nil { return nil }
+        return PrestamosReglas.periodo(v.pedidaDesde, v.pedidaHasta, ahora: ahora)
+    }
+
+    /// La unidad pedida y sin decidir cuya hora ya pasó: el mismo aviso de su solicitud. `nil` si alguien la trae o está apartada: eso manda.
+    static func avisoDePedida(_ v: VehiculoFlota, ahora: Date = NxClock.now) -> String? {
+        if v.conductor?.nombre.isEmpty == false || v.apartadaPara?.isEmpty == false { return nil }
+        guard v.pedidaPor?.isEmpty == false else { return nil }
+        return fechasVencidas(inicio: v.pedidaDesde, fin: v.pedidaHasta, ahora: ahora)
     }
 
     // MARK: Glosario de Vehículos

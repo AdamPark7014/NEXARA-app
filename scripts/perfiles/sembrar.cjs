@@ -59,8 +59,11 @@ async function cuentas() {
   for (const [cuenta, , , , jefe] of PERSONAS) {
     if (jefe) await p.user.update({ where: { id: id[cuenta] }, data: { managerId: id[jefe] } });
   }
-  for (const [nombre, placas] of [['Nissan NP300 blanca', 'TRB-41-08'], ['Chevrolet Tornado', 'TSK-77-20'], ['Toyota Hilux gris', 'TPD-52-31']]) {
-    if (!(await p.vehicleAsset.findFirst({ where: { placas } }))) await p.vehicleAsset.create({ data: { nombre, placas, companyId: empresa.id } });
+  // Con su último regreso (kilometraje y gasolina): así la lista y la hoja de cada unidad enseñan su estado, como una unidad con historia.
+  for (const [nombre, placas, odometroKm, combustiblePct] of [['Nissan NP300 blanca', 'TRB-41-08', 88240, 60], ['Chevrolet Tornado', 'TSK-77-20', 63120, 50], ['Toyota Hilux gris', 'TPD-52-31', 41870, 75]]) {
+    if (!(await p.vehicleAsset.findFirst({ where: { placas } }))) {
+      await p.vehicleAsset.create({ data: { nombre, placas, companyId: empresa.id, devolucionFotos: { odometroKm, combustiblePct } } });
+    }
   }
   const almacen = await p.warehouse.upsert({
     where: { companyId_code: { companyId: empresa.id, code: 'CENTRAL' } },

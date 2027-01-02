@@ -155,6 +155,22 @@ class FlotillaYPermisoTest {
     }
 
     @Test
+    fun `la unidad pedida dice para cuando y avisa si esa hora ya paso`() {
+        val ahora = java.time.Instant.parse("2026-12-29T18:00:00Z")
+        val pedida = VehiculoFlotaDto(disponible = true, pedidaPor = "Eva", pedidaDesde = "2026-12-29T17:00:00.000Z", pedidaHasta = "2026-12-29T23:00:00.000Z")
+        assertEquals("La pidió Eva · hoy, de 11:00 a 17:00", FlotillaRules.quienLoTrae(pedida, ahora))
+        assertEquals("La hora de salida que pide ya pasó", FlotillaRules.avisoDePedida(pedida, ahora))
+        assertEquals(null, FlotillaRules.avisoDePedida(pedida, java.time.Instant.parse("2026-12-29T16:00:00Z")))
+        assertEquals("Las fechas que pide ya pasaron", FlotillaRules.avisoDePedida(pedida, java.time.Instant.parse("2026-12-30T01:00:00Z")))
+        // Un servidor anterior no manda las fechas en la flotilla: se queda en el nombre y no avisa.
+        assertEquals("La pidió Eva", FlotillaRules.quienLoTrae(VehiculoFlotaDto(pedidaPor = "Eva"), ahora))
+        assertEquals(null, FlotillaRules.avisoDePedida(VehiculoFlotaDto(pedidaPor = "Eva"), ahora))
+        // Apartada manda sobre pedida: su aviso es «Sin recoger», no el de la solicitud.
+        val apartada = VehiculoFlotaDto(apartadaPara = "Ana", apartadaDesde = "2026-12-29T17:00:00.000Z", pedidaPor = "Eva", pedidaDesde = "2026-12-29T17:00:00.000Z")
+        assertEquals(null, FlotillaRules.avisoDePedida(apartada, ahora))
+    }
+
+    @Test
     fun `el reparto no pinta lo que vale cero y saca porcentajes`() {
         val r = FlotillaRules.repartoDelMes(
             RepartoMesDto(

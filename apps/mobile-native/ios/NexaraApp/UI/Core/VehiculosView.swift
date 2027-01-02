@@ -102,8 +102,18 @@ struct VehiculosView: View {
                 vehiculo.titulo,
                 isPresented: Binding(get: { elegida?.id == vehiculo.id }, set: { if !$0 { elegida = nil } }),
                 titleVisibility: .visible
-            ) { opcionesDe(vehiculo) }
+            ) {
+                opcionesDe(vehiculo)
+            } message: {
+                avisoDeQueYaTengo
+            }
         }
+    }
+
+    /// Sacar otra teniendo una: se avisa, no se impide (lo mismo que al pedir).
+    @ViewBuilder
+    private var avisoDeQueYaTengo: some View {
+        if let yaTengo = PrestamosReglas.yaTengo(datos.activa, solicitudes: datos.solicitudes) { Text(yaTengo) }
     }
 
     private func salir(en vehiculo: VehiculoFlota) {
@@ -995,6 +1005,8 @@ struct FilaDeVehiculo<Pie: View>: View {
     var lineasPorDetalle: Int?
     /// La fila abre algo: lo dice con su flecha, igual que en Android.
     var conFlecha: Bool
+    /// Lo que pide atención ya, en ámbar bajo los detalles. Se pone con `conAviso(_:)`; nil = nada.
+    var aviso: String?
     let pie: Pie
 
     init(
@@ -1019,6 +1031,12 @@ struct FilaDeVehiculo<Pie: View>: View {
         self.pie = pie()
     }
 
+    func conAviso(_ texto: String?) -> Self {
+        var copia = self
+        copia.aviso = texto
+        return copia
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: NxSpacing.m) {
@@ -1038,6 +1056,13 @@ struct FilaDeVehiculo<Pie: View>: View {
                             .foregroundStyle(NxColors.muted)
                             .multilineTextAlignment(.leading)
                             .lineLimit(lineasPorDetalle)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let aviso, !aviso.isEmpty {
+                        Text(aviso)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.warningText)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let combustiblePct {

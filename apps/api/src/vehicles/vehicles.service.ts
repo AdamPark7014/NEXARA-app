@@ -1735,6 +1735,9 @@ export class VehiclesService {
           apartadaDesde: (apartado?.fechaInicioAprobada ?? null) as Date | null,
           apartadaHasta: (apartado?.fechaFinAprobada ?? null) as Date | null,
           pedidaPor: pedido?.solicitante?.nombre ?? null,
+          // Para cuándo la pidió: la flotilla lo dice junto al nombre y avisa si esa hora ya pasó.
+          pedidaDesde: (pedido?.fechaInicioSolicitada ?? null) as Date | null,
+          pedidaHasta: (pedido?.fechaFinSolicitada ?? null) as Date | null,
         };
       }),
     };

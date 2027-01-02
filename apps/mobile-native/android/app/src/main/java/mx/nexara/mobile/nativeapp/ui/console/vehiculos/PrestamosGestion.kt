@@ -306,7 +306,13 @@ private fun HojaDelPrestamo(
             )
         }),
     ) {
-        Text(PrestamosRules.resumenDeFila(v, ahora), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(PrestamosRules.resumenDeFila(v, ahora), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+            // La lista ya dice el atraso; la ficha no lo calla.
+            PrestamosRules.tardeDeSalida(v, ahora)?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText)
+            }
+        }
         NxPersonaAcciones(personaId = v.conQuien?.id, yoId = yoId, nombre = v.conQuien?.nombre, telefono = v.conQuien?.telefono, alAbrir = onCerrar)
         v.extension?.let { e ->
             NxGrupo(titulo = "Pide más tiempo") {

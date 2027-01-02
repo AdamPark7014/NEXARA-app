@@ -5,6 +5,21 @@
 
 
 
+- **2027-01-02 07:32 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 38: Vehículos dice el atraso en la ficha, para cuándo pidieron la unidad y avisa al sacar otra.** SIN DESPLEGAR. Sin migraciones. API (un dato más en una lista), Android e iOS.
+  - Antes: el bloque 37 (`e66ed7fe3`) pasó en GitHub: web, tipos y pruebas, Android y iPhone en verde (corrida 53263683511).
+  - Qué se veía (revisores de la ronda 26, tableta): «Vehículos panel: el detalle calla el retraso; el Chevrolet solo dice «La pidió Pablo Nieto»» y ««Registrar salida» de otra unidad teniendo una apartada, sin aviso».
+  - La ficha del préstamo ahora repite el aviso que ya daba su renglón («No ha salido: 35 min tarde», ámbar): `HojaDelPrestamo` (Android, `PrestamosGestion.kt`) y la hoja de `PrestamosGestionView.swift` (iOS), con la misma regla `tardeDeSalida`.
+  - La unidad que alguien pidió y falta decidir, en la flotilla de dirección: «La pidió Pablo Nieto · hoy, de 19:34 a 23:28» y, si esa hora ya pasó, el mismo aviso de su solicitud («La hora de salida que pide ya pasó» / «Las fechas que pide ya pasaron») en el renglón y en el encabezado de la ficha.
+    - API: `listarFlotilla` (`GET vehicles/flotilla`) manda además `pedidaDesde` y `pedidaHasta` de esa solicitud; antes solo `pedidaPor`. Prueba nueva en `mis-vehiculos.spec.ts`. Un servidor anterior no las manda y la app se queda en «La pidió …» sin aviso (probado en las dos apps).
+    - Reglas con prueba: `FlotillaRules.quienLoTrae` y `FlotillaRules.avisoDePedida` en Android (`FlotillaYPermisoTest`) y en iOS (`AlmacenVehiculosReglasTests`). Alguien que la trae o la tiene apartada manda sobre la pedida.
+    - iOS: `FilaDeVehiculo` aprende `conAviso(_:)` (una línea ámbar bajo los detalles), igual que `NxFila`.
+  - Sacar otra unidad teniendo una: la hoja de la unidad disponible enseña el mismo aviso que ya daba «Pedir vehículo» («Ya tienes apartado: …», «Ya traes: …», «Ya pediste: …»): `DisponibleRow`/`HojaDeUnidad`/`ContenidoDeUnidad` en Android y el mensaje del menú de la unidad en iOS (`VehiculosView.swift`). Se avisa, no se impide: el servidor tampoco lo impide (`exigirQueSePuedaTomar` solo mira la unidad).
+  - Siembra del robot de capturas (`scripts/perfiles/sembrar.cjs`): las tres unidades de prueba nacen con su último kilometraje y gasolina, para que la lista y la hoja enseñen el estado de la unidad como una con historia. Los robots no registran salidas con kilometraje, así que no les cambia nada.
+  - Referencias: ninguna aplica (textos y avisos sobre reglas que ya existían en el módulo).
+  - Plataformas: Web no aplica (su flotilla no usa ese texto ni esa lista). API hecho. Android hecho. iOS hecho.
+  - Verificado: la prueba del servidor (15 de 15), importaciones de Kotlin, revisión estática de iOS, guardia del listón limpia. Android e iOS se compilan y prueban al subir (GitHub). **Sin ver en pantalla: falta la ronda 27 de capturas.**
+  - Pregunta para Adam (por el coordinador, sin cambiar nada): a quien pide un vehículo y no los administra, el servidor le esconde a propósito el nombre de quien ya lo pidió («Otra persona lo pidió…»). ¿Se queda así o se enseña el nombre?
+  - Sigue: Mi perfil («15 min horas», «0 de 1 puntualidad a tiempo», dos avisos de error) y la ronda 27 de capturas.
 - **2027-01-02 07:00 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 37: Vehículos se pinta de una vez y sin tarjetas sueltas.** SIN DESPLEGAR. Sin migraciones. Android e iOS (API y web sin cambios).
   - Antes: la tercera parte de Almacén (`f289a274f`, bloque 36) pasó en GitHub: web, Android, iPhone y sus pruebas en verde (corrida 53259302892).
   - Qué se veía (revisores de la ronda 26, iPhone): «Vehículos se reordena al cargar… lo que ibas a tocar se mueve» y «sale en tarjetas sueltas».

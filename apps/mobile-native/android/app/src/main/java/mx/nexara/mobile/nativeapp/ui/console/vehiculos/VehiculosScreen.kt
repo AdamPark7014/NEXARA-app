@@ -607,6 +607,7 @@ fun VehiculosScreen(
                             DisponibleRow(
                                 vehiculo = v,
                                 yaSolicitada = PrestamosRules.tieneSolicitudPendiente(v, state.solicitudes),
+                                yaTengo = PrestamosRules.yaTengo(state.activa, state.solicitudes),
                                 separador = i < unidades.lastIndex,
                                 onSolicitar = { pidiendo = PedirVehiculo(v.id) },
                                 onSalida = {
@@ -1108,6 +1109,8 @@ internal fun DisponibleRow(
     onSalida: () -> Unit,
     separador: Boolean = true,
     yaSolicitada: Boolean = false,
+    /** «Ya tienes apartado: …»: su hoja lo avisa antes de sacar otra. */
+    yaTengo: String? = null,
 ) {
     var abierta by remember { mutableStateOf(false) }
     val pedida = PrestamosRules.pedidaPorOtro(vehiculo, NxReloj.ahora())
@@ -1138,6 +1141,7 @@ internal fun DisponibleRow(
         HojaDeUnidad(
             vehiculo = vehiculo,
             yaSolicitada = yaSolicitada,
+            yaTengo = yaTengo,
             onCerrar = { abierta = false },
             onSalida = { abierta = false; onSalida() },
             onSolicitar = { abierta = false; onSolicitar() },
@@ -1159,6 +1163,7 @@ internal fun HojaDeUnidad(
     onSalida: () -> Unit,
     onSolicitar: () -> Unit,
     yaSolicitada: Boolean = false,
+    yaTengo: String? = null,
 ) {
     NxSheet(
         onDismiss = onCerrar,
@@ -1168,13 +1173,15 @@ internal fun HojaDeUnidad(
         onAccion = onSalida,
         etiquetaCancelar = "Cancelar",
     ) {
-        ContenidoDeUnidad(vehiculo, onSolicitar, yaSolicitada)
+        ContenidoDeUnidad(vehiculo, onSolicitar, yaSolicitada, yaTengo)
     }
 }
 
 /** El cuerpo de la hoja (aparte para que las capturas lo pinten dentro de su marco de hoja). */
 @Composable
-internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicitar: () -> Unit, yaSolicitada: Boolean = false) {
+internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicitar: () -> Unit, yaSolicitada: Boolean = false, yaTengo: String? = null) {
+    // Sacar otra teniendo una: se avisa, no se impide (lo mismo que al pedir).
+    yaTengo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.warningText) }
     vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it) }
     // Con una solicitud tuya ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
     if (!yaSolicitada) NxTextButton(

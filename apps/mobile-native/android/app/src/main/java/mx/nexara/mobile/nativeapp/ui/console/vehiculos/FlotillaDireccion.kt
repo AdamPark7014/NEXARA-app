@@ -610,6 +610,7 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
         delMes?.kmDelMes?.takeIf { it > 0 }?.let { "${FlotillaRules.km(it)} este mes" },
         delMes?.porKm?.let { "${FlotillaRules.pesos2(it)} por km" },
     ).joinToString(" · ").ifBlank { null }
+    val pedidaVencida = FlotillaRules.avisoDePedida(v)
     NxFila(
         principal = FlotillaRules.nombre(v),
         modifier = Modifier.nxRenglonAbierto(v.id),
@@ -618,6 +619,12 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
         flecha = true,
         separador = separador,
         onClick = onClick,
+        // La pidieron para una hora que ya pasó: se dice aquí, no solo en su solicitud.
+        extra = if (pedidaVencida != null) {
+            { Text(pedidaVencida, style = MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText) }
+        } else {
+            null
+        },
     )
 }
 
@@ -690,6 +697,14 @@ internal fun FichaDireccionContenido(
                 Text("Flotilla", color = NxColors.BrandDark)
             }
             NxSectionHeader(title = FlotillaRules.nombre(vehiculo), subtitle = FlotillaRules.quienLoTrae(vehiculo))
+            FlotillaRules.avisoDePedida(vehiculo)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.warningText,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
         }
         onUnidad?.let { abrir -> item(key = "unidad") { NxSecondaryButton("Datos, servicios y papeles", onClick = abrir) } }
         if (cargando && ficha == null) {

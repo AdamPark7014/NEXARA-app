@@ -348,6 +348,8 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 chipTexto: chip,
                 chipTono: tono
             )
+            // La pidieron para una hora que ya pasó: se dice aquí, no solo en su solicitud.
+            .conAviso(FlotillaRules.avisoDePedida(v))
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
@@ -475,6 +477,11 @@ struct FichaDireccionView: View {
                     Text(FlotillaRules.quienLoTrae(vehiculo))
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
+                    if let pedidaVencida = FlotillaRules.avisoDePedida(vehiculo) {
+                        Text(pedidaVencida)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.warningText)
+                    }
                 }
                 .padding(.horizontal, 4)
                 if vehiculo.id > 0 { NxSecondaryButton("Datos, servicios y papeles", fullWidth: true) { unidad = true } }
