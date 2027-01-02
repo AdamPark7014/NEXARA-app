@@ -42,6 +42,7 @@ struct ModulosView: View {
     @Environment(\.dynamicTypeSize) private var tamanoLetra
     @Environment(\.horizontalSizeClass) private var anchoClase
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+    @Environment(\.nxAbrirPersona) private var abrirPersona
 
     @State private var consulta = ""
     @State private var editando = false
@@ -827,7 +828,8 @@ struct ModulosView: View {
                 destino = destinoDe(modulo)
             }
         case .persona:
-            destino = .persona(id: resultado.idNumero, nombre: resultado.titulo)
+            // Su ficha (qué puertas salen lo decide la API); «su día» solo existe para quien lo supervisa.
+            if let abrirPersona { abrirPersona(Int64(resultado.idNumero)) } else { destino = .persona(id: resultado.idNumero, nombre: resultado.titulo) }
         case .cliente:
             destino = .cliente(id: resultado.idNumero)
         case .cotizacion:

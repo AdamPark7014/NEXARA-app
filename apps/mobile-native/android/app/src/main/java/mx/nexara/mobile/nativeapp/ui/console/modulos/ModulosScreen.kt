@@ -169,7 +169,8 @@ fun ModulosScreen(
         onAlternar = alternar,
         onAbrir = abrir,
         onAbrirCotizacion = onAbrirCotizacion,
-        onAbrirPersona = onAbrirPersona,
+        // Su ficha (qué puertas salen lo decide la API); «su día» solo existe para quien lo supervisa.
+        onAbrirPersona = mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona.current ?: onAbrirPersona,
         onAbrirCliente = onAbrirCliente,
         vertientes = vertientes,
         onAbrirVertiente = { c ->

@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
-import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
+import mx.nexara.mobile.nativeapp.data.console.ReunionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 
@@ -40,13 +40,14 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
     private val aprobaciones = AprobacionesRepository(app.applicationContext)
     private val cotizaciones = CotizacionesRepository(app.applicationContext)
     private val actividades = CoreActivitiesRepository(app.applicationContext)
-    private val personasRepo = AsistenteIaRepository(app.applicationContext)
+    /** Todo el personal con su puesto: con la lista de «Asignar» faltaba quien no recibe tareas (dirección, RH). */
+    private val personasRepo = ReunionesRepository(app.applicationContext)
 
     private val _state = MutableStateFlow(ModulosUiState())
     val state: StateFlow<ModulosUiState> = _state
 
     private var jobBusqueda: Job? = null
-    private var personas: List<mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto>? = null
+    private var personas: List<mx.nexara.mobile.nativeapp.data.api.PersonaBreveDto>? = null
     private var clientes: List<Pair<Long, String>>? = null
     private var cotizacionesCache: List<mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto>? = null
 
@@ -97,8 +98,12 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                     coroutineScope {
                         val p = async {
                             if (personas == null) personas = runCatching { personasRepo.personas() }.getOrNull()
-                            personas.orEmpty().filter { ModulosRules.normalizar(it.nombre).contains(q) }.map { p ->
-                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, p.id, "persona-${p.id}", p.nombre, null, p.avatarUrl)
+                            personas.orEmpty().mapNotNull { p ->
+                                val id = p.id ?: return@mapNotNull null
+                                val nombre = p.nombre?.trim()?.ifEmpty { null } ?: return@mapNotNull null
+                                val puesto = p.puesto?.trim()?.ifEmpty { null }
+                                if (listOfNotNull(nombre, puesto).none { ModulosRules.normalizar(it).contains(q) }) return@mapNotNull null
+                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, id, "persona-$id", nombre, puesto, p.avatarUrl)
                             }
                         }
                         val c = async {

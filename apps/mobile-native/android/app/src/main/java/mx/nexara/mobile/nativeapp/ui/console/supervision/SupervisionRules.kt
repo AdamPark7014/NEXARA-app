@@ -167,7 +167,7 @@ object SupervisionRules {
     /** [venceA]: la hora en que se entregaba, si ya pasó; quien espera el plan ve lo mismo que quien lo debe. */
     fun detalleDeQuienFalta(c: CoordinadorDto, venceA: String? = null): String {
         val aviso = horaDelDia(c.recordadoAt)
-        val falta = if (venceA.isNullOrBlank()) "Aún no manda su plan" else "Su plan era para las ${enHoras(venceA)}"
+        val falta = if (venceA.isNullOrBlank()) "Aún no manda su plan" else "Debía mandarlo antes de las ${enHoras(venceA)}"
         return if (aviso.isEmpty()) falta else "$falta. Se le avisó a las $aviso"
     }
 

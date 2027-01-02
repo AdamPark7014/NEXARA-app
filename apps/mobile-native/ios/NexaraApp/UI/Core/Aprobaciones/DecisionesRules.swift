@@ -411,7 +411,7 @@ enum DecisionesRules {
     }
 
     /// Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar.
-    static func invitacion(_ e: ElementoDecision) -> String { e.comprobante == nil ? "Ver o rechazar" : "Ver comprobante o rechazar" }
+    static func invitacion(_ e: ElementoDecision) -> String { e.comprobante == nil ? "Ver o rechazar" : "Ver comprobante" }
 
     static func llave(_ clave: ClaveDecision, _ id: Int) -> String { "\(clave.rawValue)-\(id)" }
     static func llave(_ grupo: GrupoDecision, _ id: Int) -> String { "\(grupo.claveApi)-\(id)" }

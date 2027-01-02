@@ -15,10 +15,10 @@ enum ModulosFuentes {
         return DecisionesRules.cuenta(respuesta, firmas: firmas)
     }
 
-    /// Quién se puede buscar como persona: la misma lista que usa «Asignar». Vacía = no aporta.
-    static func personas(previo: [PersonaAsignable]?) async -> [PersonaAsignable]? {
+    /// Todo el personal con su puesto: con la lista de «Asignar» faltaba quien no recibe tareas (dirección, RH). Vacía = no aporta.
+    static func personas(previo: [ReunionPersona]?) async -> [ReunionPersona]? {
         if let previo { return previo }
-        let lista = await CoreRepository.shared.personasAsignables()
+        let lista = (try? await ReunionesRepository.shared.personas()) ?? []
         return lista.isEmpty ? nil : lista
     }
 
@@ -75,7 +75,7 @@ final class ModulosModelo: ObservableObject {
         let cargadoEn: Date
     }
 
-    private var personasMemo: Memo<[PersonaAsignable]>?
+    private var personasMemo: Memo<[ReunionPersona]>?
     private var clientesMemo: Memo<[CoreSalesClient]>?
 
     private func vigente<Valor>(_ memo: Memo<Valor>?) -> Valor? {

@@ -344,10 +344,10 @@ final class ModulosRulesTests: XCTestCase {
 
     func testLasPersonasSeBuscanSinAcentos() {
         let personas = [
-            PersonaAsignable(id: 1, nombre: "Valeria Montes"),
-            PersonaAsignable(id: 2, nombre: "Joel Pérez"),
-            PersonaAsignable(id: 3, nombre: "   "),
-            PersonaAsignable(id: 4, nombre: "Valentín Ruiz"),
+            ReunionPersona(id: 1, nombre: "Valeria Montes"),
+            ReunionPersona(id: 2, nombre: "Joel Pérez"),
+            ReunionPersona(id: 3, nombre: "   "),
+            ReunionPersona(id: 4, nombre: "Valentín Ruiz", puesto: "Almacén"),
         ]
         let porInicio = ModulosRules.resultadosDePersonas(personas, consulta: "val")
         XCTAssertEqual(porInicio.map { $0.idNumero }, [1, 4])
@@ -356,6 +356,7 @@ final class ModulosRulesTests: XCTestCase {
         XCTAssertEqual(porInicio.first?.tipo, ModulosRules.TipoResultado.persona)
 
         XCTAssertEqual(ModulosRules.resultadosDePersonas(personas, consulta: "PEREZ").map { $0.idNumero }, [2])
+        XCTAssertEqual(ModulosRules.resultadosDePersonas(personas, consulta: "almacen").first?.detalle, "Almacén")
         XCTAssertTrue(ModulosRules.resultadosDePersonas(personas, consulta: "zzzz").isEmpty)
         XCTAssertTrue(ModulosRules.resultadosDePersonas(personas, consulta: "").isEmpty)
     }

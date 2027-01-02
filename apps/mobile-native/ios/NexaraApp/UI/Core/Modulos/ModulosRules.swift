@@ -337,15 +337,16 @@ enum ModulosRules {
             .map { Resultado(tipo: .modulo, idNumero: 0, clave: $0.clave, titulo: $0.etiqueta, detalle: resumen($0, rol: rol)) }
     }
 
-    static func resultadosDePersonas(_ personas: [PersonaAsignable], consulta: String) -> [Resultado] {
+    static func resultadosDePersonas(_ personas: [ReunionPersona], consulta: String) -> [Resultado] {
         let q = normalizar(consulta)
         guard !q.isEmpty else { return [] }
         var salida: [Resultado] = []
         for persona in personas {
             let nombre = persona.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !nombre.isEmpty, normalizar(nombre).contains(q) else { continue }
+            let puesto = persona.puesto?.nilSiVacio
+            guard !nombre.isEmpty, normalizar(nombre).contains(q) || normalizar(puesto ?? "").contains(q) else { continue }
             salida.append(
-                Resultado(tipo: .persona, idNumero: persona.id, clave: "persona-\(persona.id)", titulo: nombre, detalle: nil, foto: persona.foto)
+                Resultado(tipo: .persona, idNumero: persona.id, clave: "persona-\(persona.id)", titulo: nombre, detalle: puesto, foto: persona.avatarUrl)
             )
         }
         return salida

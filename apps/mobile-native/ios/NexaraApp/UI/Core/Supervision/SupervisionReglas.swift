@@ -185,7 +185,7 @@ enum SupervisionReglas {
     static func detalle(deQuienFalta c: Coordinador, venceA: String? = nil) -> String {
         let aviso = horaDelDia(c.recordadoAt)
         let hora = enHoras(venceA)
-        let falta = hora.isEmpty ? "Aún no manda su plan" : "Su plan era para las \(hora)"
+        let falta = hora.isEmpty ? "Aún no manda su plan" : "Debía mandarlo antes de las \(hora)"
         return aviso.isEmpty ? falta : "\(falta). Se le avisó a las \(aviso)"
     }
 
