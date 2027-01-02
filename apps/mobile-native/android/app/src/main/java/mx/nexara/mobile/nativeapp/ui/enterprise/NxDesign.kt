@@ -540,6 +540,32 @@ internal fun Modifier.nxDesvaneceArriba(lista: androidx.compose.foundation.lazy.
 }
 
 /**
+ * En la tableta el contenido termina antes de la barra de gestos: sus últimos [alto] se desvanecen en vez de rebanar una tarjeta a
+ * cuchillo. Solo esa orilla va en capa propia, para no tocar los mapas.
+ */
+internal fun Modifier.nxDesvaneceAbajo(alto: Dp = 14.dp): Modifier = drawWithContent {
+    val h = alto.toPx().coerceAtMost(size.height)
+    val y0 = size.height - h
+    val lienzo = drawContext.canvas
+    lienzo.save()
+    lienzo.clipRect(0f, 0f, size.width, y0)
+    drawContent()
+    lienzo.restore()
+    lienzo.save()
+    lienzo.clipRect(0f, y0, size.width, size.height)
+    lienzo.saveLayer(androidx.compose.ui.geometry.Rect(0f, y0, size.width, size.height), androidx.compose.ui.graphics.Paint())
+    drawContent()
+    drawRect(
+        brush = Brush.verticalGradient(colors = listOf(Color.Black, Color.Transparent), startY = y0, endY = size.height),
+        topLeft = androidx.compose.ui.geometry.Offset(0f, y0),
+        size = androidx.compose.ui.geometry.Size(size.width, h),
+        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+    )
+    lienzo.restore()
+    lienzo.restore()
+}
+
+/**
  * Saca un hijo del margen horizontal de su contenedor ([margen] por lado): la fila llega al borde de
  * la pantalla aunque la lista tenga relleno. El contenido se sigue alineando con el margen si se
  * le da ese mismo relleno interno.

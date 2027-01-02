@@ -5,6 +5,15 @@
 
 
 
+- **2027-01-02 00:50 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 31: lo peor de tableta Android e iPhone en la ronda 25.** SIN DESPLEGAR. Sin migraciones. API (un campo nuevo), Android e iOS; web solo un texto.
+  - Notas: tableta Android ≈8.2 (gerencia, operaciones y arquitecto 7.5), iPhone ≈8.4. El bloque 30 quedó en verde en GitHub.
+  - Mapa del equipo (Android): encuadraba solo al terminar de bajar las calles; con mala señal la gente quedaba bajo el panel. Ahora encuadra en cuanto el mapa existe.
+  - Tableta: el pie fijo de Actividad, Viático y Factura es una tarjeta redondeada también en el panel derecho, y el contenido se desvanece abajo en vez de cortarse. Dirección: el préstamo abre en el panel, encima de la ficha de la unidad, y al cerrarlo vuelve la ficha (`NxMuelle` ahora es una pila).
+  - Desempeño: lo entregado que nadie ha revisado va en azul «Por revisar» y la cifra dice «entregadas a tiempo»; el cálculo no cambió. La web sigue igual: pendiente.
+  - Mi perfil: las horas del mes usan minutos exactos (`horas.trabajadasMin` en la API); decía 24 min junto a los 22 de «Tu semana».
+  - Evidencia que revisa otro jefe: el botón dice «Aprobar en su lugar». Vehículos en masculino («Toca uno para sacarlo», «Pedidos, sin autorizar»).
+  - Verificado: tipos de la API, 20 pruebas del servidor, 10 de la web, importaciones de Kotlin, revisión estática de Swift. **Sin compilar las apps aquí** y **sin ver en pantalla.**
+  - Sigue: iPad de la ronda 25 y después la ronda 26. Notado: el pie de Cotización sigue recto en la tableta (lo lleva otro hilo; ya existe `NxLosaInferior`).
 - **2027-01-02 00:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · Bloque 30: lo peor de Android en la ronda 25.** SIN DESPLEGAR. Sin migraciones. API, Android e iOS; la web no cambia.
   - Ronda 25 (capturas de 6fc986bb5), Android teléfono ≈8.4. Un GRAVE: Inicio decía «antes de las 18:00» para el plan y Supervisión «antes de las 17:00». Ahora hay una sola hora, la de Parámetros › Avisos (`avisos.plan_hora`, 17:00 de fábrica), y pasada esa hora Inicio dice «Era para antes de las 17:00: mándalo ya». El aviso de esa hora dice «Ya es hora».
   - Módulos: con tres o cuatro favoritos, en el teléfono van de dos en dos (el tercero quedaba cortado); al editar, la estrella va bajo el dibujo.

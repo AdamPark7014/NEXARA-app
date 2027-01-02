@@ -125,7 +125,7 @@ describe('resumen-mes · armarResumenMes', () => {
       jornada: { planMin: 0, planAlDiaMin: 0, diasPlan: 0 },
       ahora,
     });
-    expect(r.horas).toEqual({ trabajadas: 1.7, plan: 0, planAlDia: 0, pctDelMes: null, pctAlDia: null });
+    expect(r.horas).toEqual({ trabajadas: 1.7, trabajadasMin: 100, plan: 0, planAlDia: 0, pctDelMes: null, pctAlDia: null });
   });
 
   it('una cuenta que no se mide vuelve sin cifras (la pantalla no inventa ceros)', () => {

@@ -1113,7 +1113,7 @@ struct ActivityCoreDetailView: View {
             let dockSesion: ActivityDockRules.Dock? = (detalle?.kind == .iniciar || detalle?.kind == .reanudar) ? detalle : nil
             if tab == .evidencias, decideEnDock, let revision = revisionEnDock {
                 ActivityDockBar(
-                    label: "Aprobar",
+                    label: ActividadesTexto.leTocaA(revision.leTocaA) == nil ? "Aprobar" : "Aprobar en su lugar",
                     systemImage: "checkmark.circle",
                     secondary: [ActivityDockSecondary(label: "Devolver", systemImage: "arrow.uturn.backward", action: revision.devolver)],
                     nota: ActividadesTexto.leTocaA(revision.leTocaA),

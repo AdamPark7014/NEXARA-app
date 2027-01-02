@@ -15,7 +15,10 @@ struct DesempenoDiaPorDia: View {
                 ForEach(columnas) { columna($0) }
             }
             HStack(spacing: 14) {
-                leyenda("En tiempo y forma", NxColors.success)
+                if columnas.contains(where: { $0.cumplidas > 0 }) || !columnas.contains(where: { $0.total > 0 }) {
+                    leyenda("En tiempo y forma", NxColors.success)
+                }
+                if columnas.contains(where: { $0.porRevisar > 0 }) { leyenda("Por revisar", NxColors.info) }
                 if columnas.contains(where: { $0.observadas > 0 }) { leyenda("Con falta", NxColors.warning) }
                 if columnas.contains(where: { $0.noCumplidas > 0 }) { leyenda("No cumplida", NxColors.danger) }
             }
@@ -28,6 +31,7 @@ struct DesempenoDiaPorDia: View {
     private func columna(_ c: DesempenoForma.Columna) -> some View {
         let todos: [Color] = Array(repeating: NxColors.danger, count: c.noCumplidas)
             + Array(repeating: NxColors.warning, count: c.observadas)
+            + Array(repeating: NxColors.info, count: c.porRevisar)
             + Array(repeating: NxColors.success, count: c.cumplidas)
         let visibles = todos.count > Self.tope ? Array(todos.prefix(Self.tope - 1)) : todos
         let bloques = visibles.isEmpty ? [NxColors.sunken] : visibles

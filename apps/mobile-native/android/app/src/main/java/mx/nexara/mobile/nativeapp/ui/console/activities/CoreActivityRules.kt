@@ -849,6 +849,9 @@ object CoreActivityRules {
     fun leTocaATexto(jefe: String?): String? =
         shortName(jefe).ifBlank { null }?.let { "Le toca a $it. Si la apruebas, lo haces en su lugar." }
 
+    /** El botón dice de quién es la decisión: «Aprobar» a secas, grande y verde, parecía lo que a uno le toca. */
+    fun rotuloAprobar(jefe: String?): String = if (shortName(jefe).isBlank()) "Aprobar" else "Aprobar en su lugar"
+
     fun initials(name: String?): String =
         name.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2)
             .joinToString("") { it.take(1) }

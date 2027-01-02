@@ -381,10 +381,9 @@ private fun DockDeFactura(
     var menu by remember { mutableStateOf(false) }
     val principal = principalDe(f, edita)
     val moneda = f.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
-    Column(modifier.fillMaxWidth().background(NxColors.Card)) {
-        HorizontalDivider(color = NxColors.Border)
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxLosaInferior(modifier) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

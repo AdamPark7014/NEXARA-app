@@ -93,6 +93,11 @@ class DesempenoFormaTest {
         )
         assertEquals(1, DesempenoForma.porRevisar(acts))
         assertEquals(0, DesempenoForma.porRevisar(null))
+        assertEquals("entregadas a tiempo", DesempenoForma.rotuloEnForma(1))
+        assertEquals("en tiempo y forma", DesempenoForma.rotuloEnForma(0))
+        val dia = f.columnas(Periodo.SEMANA, semana, listOf(act(1, "2026-12-17", "cumplida").copy(estatus = "Por Validar")))[3]
+        assertEquals(0, dia.cumplidas)
+        assertEquals("jueves 17: 1 por revisar", dia.lectura)
     }
 
     @Test

@@ -327,7 +327,7 @@ fun ActivityDetailScreen(
             val revision = revisionEnDock.takeIf { decideEnDock && selectedTab == ACTIVITY_TAB_EVIDENCIAS }
             if (revision != null) {
                 ActivityDock(
-                    label = "Aprobar",
+                    label = CoreActivityRules.rotuloAprobar(revision.leTocaA),
                     icon = NxGlyph.APPROVED.icon,
                     hint = CoreActivityRules.leTocaATexto(revision.leTocaA),
                     onPrimary = revision.aprobar,

@@ -47,7 +47,12 @@ object DesempenoForma {
 
     /** Las que su jefe todavía no revisa: con ellas, «100 % con evidencia» daba por bueno lo que sigue abierto. */
     fun porRevisar(actividades: List<mx.nexara.mobile.nativeapp.data.api.DesempenoActividadDto>?): Int =
-        actividades.orEmpty().count { it.estatus == "Por Validar" }
+        actividades.orEmpty().count { it.estatus == POR_REVISAR }
+
+    private const val POR_REVISAR = "Por Validar"
+
+    /** El rótulo de la cifra: con algo sin revisar, «en tiempo y forma» lo daba por aprobado. */
+    fun rotuloEnForma(porRevisar: Int): String = if (porRevisar > 0) "entregadas a tiempo" else "en tiempo y forma"
 
     fun hechas(f: ResumenFormaDto?): String? {
         if (f == null || f.total == 0) return null
@@ -69,13 +74,16 @@ object DesempenoForma {
         val cumplidas: Int = 0,
         val observadas: Int = 0,
         val noCumplidas: Int = 0,
+        /** A tiempo y con su evidencia, pero su jefe todavía no la revisa: en verde parecía ya aprobada. */
+        val porRevisar: Int = 0,
     ) {
-        val total get() = cumplidas + observadas + noCumplidas
+        val total get() = cumplidas + observadas + noCumplidas + porRevisar
 
         /** «jueves 17: 2 en tiempo y forma, 1 con falta». */
         val lectura: String
             get() = "$nombre: " + listOfNotNull(
                 if (cumplidas > 0) "$cumplidas en tiempo y forma" else null,
+                if (porRevisar > 0) "$porRevisar por revisar" else null,
                 if (observadas > 0) "$observadas con falta" else null,
                 if (noCumplidas > 0) "$noCumplidas no ${if (noCumplidas == 1) "cumplida" else "cumplidas"}" else null,
             ).joinToString(", ").ifEmpty { "sin actividades" }
@@ -105,7 +113,7 @@ object DesempenoForma {
             val i = donde[fecha(a.dia)] ?: return@forEach
             cols[i] = when (a.forma?.forma) {
                 null -> cols[i]
-                "cumplida" -> cols[i].copy(cumplidas = cols[i].cumplidas + 1)
+                "cumplida" -> if (a.estatus == POR_REVISAR) cols[i].copy(porRevisar = cols[i].porRevisar + 1) else cols[i].copy(cumplidas = cols[i].cumplidas + 1)
                 "observada" -> cols[i].copy(observadas = cols[i].observadas + 1)
                 else -> cols[i].copy(noCumplidas = cols[i].noCumplidas + 1)
             }

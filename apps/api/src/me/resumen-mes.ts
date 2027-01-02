@@ -98,6 +98,8 @@ export type ResumenMes = {
   horas: {
     /** Horas trabajadas en el mes (checadas menos comida), un decimal. */
     trabajadas: number;
+    /** Lo mismo en minutos exactos: «0.4 h» vuelto a minutos decía 24 junto a los 22 de «Tu semana». */
+    trabajadasMin: number;
     /** Lo que le tocaba en todo el mes, un decimal. */
     plan: number;
     /** Lo que le tocaba hasta hoy. En un mes cerrado es igual a `plan`. */
@@ -152,6 +154,7 @@ export function armarResumenMes(e: {
     seMide: true,
     horas: {
       trabajadas: aHoras(t.minutosLaborados),
+      trabajadasMin: Math.round(t.minutosLaborados),
       plan: aHoras(j.planMin),
       planAlDia: aHoras(j.planAlDiaMin),
       pctDelMes: pct(t.minutosLaborados, j.planMin),

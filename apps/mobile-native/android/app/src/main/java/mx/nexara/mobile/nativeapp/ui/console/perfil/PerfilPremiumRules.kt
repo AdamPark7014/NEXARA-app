@@ -90,7 +90,11 @@ object PerfilPremiumRules {
     }
 
     /** El primer día del mes, «28 min» y no «0.5»: la semana de al lado ya lo dice en minutos. */
-    fun horasTrabajadas(horas: Double): String = if (horas > 0.0 && horas < 1.0) "${Math.round(horas * 60)} min" else formatoHoras(horas)
+    fun horasTrabajadas(horas: Double, minutos: Int? = null): String = when {
+        minutos != null && minutos in 1..59 -> "$minutos min"
+        minutos == null && horas > 0.0 && horas < 1.0 -> "${Math.round(horas * 60)} min"
+        else -> formatoHoras(horas)
+    }
 
     /** Con menos días checados que estos no se califica a nadie: un «100 %» o un «0 %» de un día no dice nada. */
     private const val DIAS_PARA_CALIFICAR = 3
@@ -125,13 +129,13 @@ object PerfilPremiumRules {
             val plan = h.plan ?: 0.0
             salida += if (plan > 0.0) {
                 NumeroMes(
-                    "horas", horasTrabajadas(trabajadas), "Horas",
+                    "horas", horasTrabajadas(trabajadas, h.trabajadasMin), "Horas",
                     "de ${formatoHoras(plan)} h del mes",
                     ((h.pctDelMes ?: porcentaje(trabajadas, plan)) / 100f).coerceIn(0f, 1f),
                 )
             } else {
                 // Sin jornada fija (dirección 24/7 que sí se mide): no hay «de cuántas», no se inventa un anillo.
-                NumeroMes("horas", horasTrabajadas(trabajadas), "Horas", "trabajadas en el mes", 0f)
+                NumeroMes("horas", horasTrabajadas(trabajadas, h.trabajadasMin), "Horas", "trabajadas en el mes", 0f)
             }
         }
         // Sin horario fijo no hay hora a la que llegar tarde: «aún sin días que medir» junto a 74.9 h se contradecía.

@@ -362,7 +362,7 @@ struct VehiculosView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         NxTituloConLupa(
                             titulo: "Disponibles · \(libres)",
-                            subtitulo: libres > 0 ? "Toca una para sacarla o pedirla" : "Las que hay ya están pedidas",
+                            subtitulo: libres > 0 ? "Toca uno para sacarlo o pedirlo" : "Los que hay ya están pedidos",
                             consulta: disponibles.count > 6 ? $consulta : nil,
                             placeholder: "Buscar por nombre o placas"
                         )
@@ -379,7 +379,7 @@ struct VehiculosView: View {
                         }
                     }
                     if !pedidasVistas.isEmpty {
-                        NxAgrupada(titulo: "Pedidas, sin autorizar · \(pedidasVistas.count)") { unidades(pedidasVistas) }
+                        NxAgrupada(titulo: "Pedidos, sin autorizar · \(pedidasVistas.count)") { unidades(pedidasVistas) }
                     }
                 }
                 if !noDisponibles.isEmpty {
@@ -977,7 +977,8 @@ struct FilaDeVehiculo<Pie: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: detalles.count > 1 ? .top : .center, spacing: NxSpacing.m) {
+            HStack(spacing: NxSpacing.m) {
+              HStack(alignment: detalles.count > 1 ? .top : .center, spacing: NxSpacing.m) {
                 if conMosaico {
                     MosaicoDeVehiculo()
                 }
@@ -1005,7 +1006,9 @@ struct FilaDeVehiculo<Pie: View>: View {
                     NxStatusChip(text: chipTexto, tone: chipTono)
                         .fixedSize()
                 }
-                if conFlecha {
+              }
+              // La flecha va a media fila, como en los demás renglones, aunque el detalle traiga dos líneas.
+              if conFlecha {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.muted)
@@ -1193,7 +1196,7 @@ private struct DisponibleVehiculoRow: View {
     private var chip: (texto: String, tono: NxTone)? {
         if yaSolicitada { return (estado.texto, nxTone(estado.tono)) }
         // Con quién y para cuándo ya escrito, la pastilla repetía lo mismo.
-        if vehiculo.pedidaPorOtro, pedida == nil { return ("Ya la pidieron", .warning) }
+        if vehiculo.pedidaPorOtro, pedida == nil { return ("Ya lo pidieron", .warning) }
         if gasolinaBaja { return ("Gasolina baja", .danger) }
         return nil
     }

@@ -66,6 +66,8 @@ data class MiResumenMesDto(
 
 data class MiResumenHorasDto(
     val trabajadas: Double? = null,
+    /** Lo mismo en minutos exactos; un servidor anterior no lo manda. */
+    val trabajadasMin: Int? = null,
     /** Lo que le tocaba en todo el mes. */
     val plan: Double? = null,
     val planAlDia: Double? = null,

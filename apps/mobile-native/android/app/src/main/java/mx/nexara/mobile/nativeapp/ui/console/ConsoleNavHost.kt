@@ -126,6 +126,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxDesvaneceAbajo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle
@@ -1296,7 +1297,7 @@ fun ConsoleNavHost(
             }
         },
     ) { inner ->
-        androidx.compose.foundation.layout.Row(Modifier.padding(inner).consumeWindowInsets(inner)) {
+        androidx.compose.foundation.layout.Row(Modifier.padding(inner).consumeWindowInsets(inner).then(if (escritorio) Modifier.nxDesvaneceAbajo() else Modifier)) {
         if (horizontal && conBarraInferior && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
             NxRailTabs(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
         }

@@ -165,8 +165,9 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(centro, zoom) }
         var cargado by remember { mutableStateOf(false) }
         val densidadMapa = LocalDensity.current.density
-        LaunchedEffect(centro, zoom, cargado, encuadre?.clave) {
-            if (!cargado) return@LaunchedEffect
+        // Con que el mapa exista basta: esperar a que bajen las calles dejaba, con mala señal, a la gente tapada por el panel de abajo.
+        LaunchedEffect(centro, zoom, encuadre?.clave, libreAncho, libreAlto) {
+            while (camara.projection == null) kotlinx.coroutines.delay(50)
             val destino = CameraUpdateFactory.newLatLngZoom(centro, zoom)
             if (encuadre == null) {
                 runCatching { camara.move(destino) }

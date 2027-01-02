@@ -174,6 +174,8 @@ class PerfilPremiumRulesTest {
         assertEquals("0", PerfilPremiumRules.formatoHoras(0.0))
         assertEquals("28 min", PerfilPremiumRules.horasTrabajadas(28 / 60.0))
         assertEquals("1", PerfilPremiumRules.horasTrabajadas(1.0))
+        assertEquals("22 min", PerfilPremiumRules.horasTrabajadas(0.4, 22))
+        assertEquals("1", PerfilPremiumRules.horasTrabajadas(1.0, 61))
     }
 
     @Test
