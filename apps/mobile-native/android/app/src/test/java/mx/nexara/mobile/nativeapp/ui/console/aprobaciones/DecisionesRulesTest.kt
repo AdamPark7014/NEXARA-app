@@ -543,6 +543,14 @@ class DecisionesRulesTest {
     }
 
     @Test
+    fun `una fecha no se parte en dos renglones`() {
+        val pegado = "\u00A0"
+        assertEquals("dom${pegado}27${pegado}dic, de 09:00 a 18:30", DecisionesRules.sinPartirFechas("dom 27 dic, de 09:00 a 18:30"))
+        assertEquals("28${pegado}dic${pegado}22:42 · Llevar cable", DecisionesRules.sinPartirFechas("28 dic 22:42 · Llevar cable"))
+        assertEquals("hoy, de 09:00 a 18:30", DecisionesRules.sinPartirFechas("hoy, de 09:00 a 18:30"))
+    }
+
+    @Test
     fun `en el panel ancho la foto va junto a los datos y cabe entera`() {
         assertTrue(DecisionesRules.fotoAlLado(conComprobante = true, enPanel = true, anchoDp = 851))
         assertFalse(DecisionesRules.fotoAlLado(conComprobante = true, enPanel = false, anchoDp = 851))

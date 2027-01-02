@@ -162,12 +162,29 @@ export const diaEnMexico = (v: unknown) => enMexico(v, DIA);
 /** «27 dic al 30 dic»: los días de un préstamo, tal cual se guardaron. */
 export const diasDePrestamo = diasEnPalabras;
 
-/** «27 dic 09:00 a 18:00» o «27 dic 09:00 a 28 dic 10:00»: cuándo sale y cuándo regresa la unidad. */
-export function horarioDeVehiculo(sale: unknown, regresa: unknown): string | null {
-  const [d1, h1, d2, h2] = [enMexico(sale, DIA), enMexico(sale, HORA), enMexico(regresa, DIA), enMexico(regresa, HORA)];
+const DIA_ISO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** «hoy», «mañana», «ayer» o «dom 27 dic», como lo dice Vehículos en las apps y en la web. Sin [ahora], siempre el día. */
+const diaCercano = (v: unknown, ahora?: Date | null): string | null => {
+  const t = iso(v);
+  if (!t) return null;
+  if (ahora) {
+    const dias = Math.round((Date.parse(DIA_ISO.format(new Date(t))) - Date.parse(DIA_ISO.format(ahora))) / 86_400_000);
+    if (dias === 0) return 'hoy';
+    if (dias === 1) return 'mañana';
+    if (dias === -1) return 'ayer';
+  }
+  return `${(enMexico(t, { weekday: 'short' }) ?? '').replace('.', '')} ${enMexico(t, DIA)}`.trim();
+};
+
+/**
+ * «hoy, de 09:00 a 18:00» o «de hoy, 09:00 a mañana, 10:00»: cuándo sale y cuándo regresa la unidad, con las mismas palabras
+ * que Vehículos en las apps (`PrestamosRules.periodo`) y en la web (`periodoDe`). Eran tres formatos para lo mismo.
+ */
+export function horarioDeVehiculo(sale: unknown, regresa: unknown, ahora?: Date | null): string | null {
+  const [d1, h1, d2, h2] = [diaCercano(sale, ahora), enMexico(sale, HORA), diaCercano(regresa, ahora), enMexico(regresa, HORA)];
   if (!d1) return null;
-  if (!d2) return `${d1} ${h1}`;
-  return `${d1} ${h1} a ${d1 === d2 ? h2 : `${d2} ${h2}`}`;
+  if (!d2) return `desde ${d1}, ${h1}`;
+  return d1 === d2 ? `${d1}, de ${h1} a ${h2}` : `de ${d1}, ${h1} a ${d2}, ${h2}`;
 }
 const enPalabras = (clave: unknown) => {
   const t = String(clave ?? '').replace(/_/g, ' ').trim().toLowerCase();

@@ -640,6 +640,13 @@ final class DecisionesTests: XCTestCase {
         XCTAssertFalse(herramientasDespues?.elementos.contains { $0.id == herramienta.id } ?? false)
     }
 
+    func testUnaFechaNoSeParteEnDosRenglones() {
+        let pegado = "\u{00A0}"
+        XCTAssertEqual(DecisionesRules.sinPartirFechas("dom 27 dic, de 09:00 a 18:30"), "dom\(pegado)27\(pegado)dic, de 09:00 a 18:30")
+        XCTAssertEqual(DecisionesRules.sinPartirFechas("28 dic 22:42 · Llevar cable"), "28\(pegado)dic\(pegado)22:42 · Llevar cable")
+        XCTAssertEqual(DecisionesRules.sinPartirFechas("hoy, de 09:00 a 18:30"), "hoy, de 09:00 a 18:30")
+    }
+
     func testLaFotoVaJuntoALosDatosEnElPanelAncho() {
         XCTAssertTrue(DecisionesRules.fotoAlLado(conComprobante: true, ancho: 794))
         XCTAssertFalse(DecisionesRules.fotoAlLado(conComprobante: true, ancho: 390))

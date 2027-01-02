@@ -73,13 +73,19 @@ describe('«Lo que me toca decidir»', () => {
       herramientas: [{ id: 4, toolName: 'Escalera', startDate: new Date('2026-12-27T00:00:00Z'), expectedReturnDate: new Date('2026-12-30T00:00:00Z'), servicioCliente: { nombre: 'Acme' }, reason: 'Subir cámaras' }],
       cotizaciones: [],
     });
-    expect(grupos[0]!.elementos[0]!.detalle).toBe('27 dic 09:00 a 18:30 · Plantel Norte · Llevar cable');
+    expect(grupos[0]!.elementos[0]!.detalle).toBe('dom 27 dic, de 09:00 a 18:30 · Plantel Norte · Llevar cable');
     expect(grupos[1]!.elementos[0]!.detalle).toBe('27 dic al 30 dic · Acme · Subir cámaras');
     // Con la primera firma puesta se dice qué falta: volvía a salir igual y parecía que no se había aprobado.
     const conUna = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ id: 3, approvalStep: 1, motivoUso: 'Llevar cable' }], herramientas: [], cotizaciones: [] });
     expect(conUna.grupos[0]!.elementos[0]!.detalle).toBe('Falta la firma final · Llevar cable');
-    expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T16:00:00Z')).toBe('27 dic 09:00 a 28 dic 10:00');
+    expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T16:00:00Z')).toBe('de dom 27 dic, 09:00 a lun 28 dic, 10:00');
     expect(horarioDeVehiculo(null, null)).toBeNull();
+    // Con la hora de quien mira, las mismas palabras que Vehículos en las apps y la web: «hoy», «mañana», «ayer».
+    const ahora = new Date('2026-12-27T18:00:00Z');
+    expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T00:30:00Z', ahora)).toBe('hoy, de 09:00 a 18:30');
+    expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T16:00:00Z', ahora)).toBe('de hoy, 09:00 a mañana, 10:00');
+    expect(horarioDeVehiculo('2026-12-26T15:00:00Z', null, ahora)).toBe('desde ayer, 09:00');
+    expect(horarioDeVehiculo('2026-12-30T15:00:00Z', '2026-12-30T23:00:00Z', ahora)).toBe('mié 30 dic, de 09:00 a 17:00');
     expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');
     const [, compras] = deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina' }, { quantity: '1', description: 'Rack' }], _count: { items: 5 } }]);
     expect(compras[0]!.detalle).toBe('2 × Bobina, 1 × Rack y 3 más · Sin costo estimado');
@@ -105,11 +111,11 @@ describe('«Lo que me toca decidir»', () => {
     // Sin unidad elegida no se promete nada.
     expect(disponibilidadDeVehiculo({ ...v, vehicleId: null }, [])).toEqual({ choque: null, libre: null });
     const r = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ ...v, ...disponibilidadDeVehiculo(v, [otro({})]) }], herramientas: [], cotizaciones: [] });
-    expect(r.grupos[0]!.elementos[0]!.detalle).toMatch(/^Ocupado: lo tiene Ana Solís .* · 27 dic 09:00 a 18:30 · Llevar cable$/);
+    expect(r.grupos[0]!.elementos[0]!.detalle).toMatch(/^Ocupado: lo tiene Ana Solís .* · dom 27 dic, de 09:00 a 18:30 · Llevar cable$/);
     // Lo que cambia la decisión va también aparte, para pintarlo en ámbar.
     expect(r.grupos[0]!.elementos[0]!.alerta).toMatch(/^Ocupado: lo tiene Ana Solís hasta el /);
     const tarde = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ ...v, vencida: salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-27T15:10:00Z')) }], herramientas: [], cotizaciones: [] });
-    expect(tarde.grupos[0]!.elementos[0]).toMatchObject({ alerta: 'La hora de salida que pide ya pasó', detalle: 'La hora de salida que pide ya pasó · 27 dic 09:00 a 18:30 · Llevar cable' });
+    expect(tarde.grupos[0]!.elementos[0]).toMatchObject({ alerta: 'La hora de salida que pide ya pasó', detalle: 'La hora de salida que pide ya pasó · dom 27 dic, de 09:00 a 18:30 · Llevar cable' });
     expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-27T14:00:00Z'))).toBeNull();
     expect(salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, new Date('2026-12-29T14:00:00Z'))).toBe('Las fechas que pide ya pasaron');
     expect(salidaVencida(null, null, new Date())).toBeNull();

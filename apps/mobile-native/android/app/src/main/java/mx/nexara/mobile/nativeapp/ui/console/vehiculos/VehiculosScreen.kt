@@ -81,7 +81,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
@@ -847,10 +846,9 @@ internal fun AsignacionActivaCard(
         // Ola 2 (punto 5): las fechas y el kilometraje en UNA línea gris; el combustible, la barra fina; UN botón principal (el que toca
         // ahora) y «Cargar gasolina» de texto debajo. Antes eran hasta cuatro líneas sueltas y tres botones del mismo peso.
         val cuando = listOfNotNull(
-            listOfNotNull(
-                activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-                activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-            ).joinToString(" → ").takeIf { it.isNotBlank() },
+            // Las mismas palabras que la solicitud y que Aprobaciones («hoy, de 19:48 a 23:42»): las dos fechas con flecha eran otro formato más.
+            PrestamosRules.periodo(activa.inicio, activa.fin, ahora)
+                .takeIf { PrestamosRules.instante(activa.inicio) != null || PrestamosRules.instante(activa.fin) != null },
             activa.odometroInicio?.let { "Salió con ${NxFormatoCampo.km(it.toDouble())}" },
         ).joinToString(" · ").replaceFirstChar { it.uppercase() }
         if (cuando.isNotBlank()) {

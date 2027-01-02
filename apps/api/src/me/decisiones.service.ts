@@ -625,7 +625,7 @@ export class DecisionesService {
     const ahora = new Date();
     for (const v of vehiculosMios) v.vencida = salidaVencida(v.fechaInicioSolicitada, v.fechaFinSolicitada, ahora);
 
-    return { ...armarDecisiones({ actor, gastos, vehiculos: vehiculosMios, herramientas, cotizaciones, extras }), cubre: CUBRE };
+    return { ...armarDecisiones({ actor, gastos, vehiculos: vehiculosMios, herramientas, cotizaciones, extras, ahora }), cubre: CUBRE };
   }
 }
 
@@ -640,7 +640,7 @@ export function disponibilidadDeVehiculo(v: any, prestamos: any[]): { choque: st
 }
 
 /** Sin base de datos: lo que las pruebas revisan. */
-export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]; herramientas: any[]; cotizaciones: any[]; extras?: GrupoExtra[] }): { grupos: GrupoDecision[]; total: number } {
+export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]; herramientas: any[]; cotizaciones: any[]; extras?: GrupoExtra[]; ahora?: Date }): { grupos: GrupoDecision[]; total: number } {
   const quien = { id: Number(d.actor?.id) || null, esDireccion: esDireccionDecide(d.actor) };
   const grupos: GrupoDecision[] = [];
   const push = (g: Omit<GrupoDecision, 'cantidad' | 'elementos'>, todos: ElementoDecision[]) => {
@@ -686,9 +686,9 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
       // El choque va primero: es lo único que cambia la decisión.
-      detalle: juntar(v.choque ?? v.vencida, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.vencida ? null : v.libre),
+      detalle: juntar(v.choque ?? v.vencida, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada, d.ahora), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.vencida ? null : v.libre),
       ...datosDe(
-        ['Cuándo', horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada)],
+        ['Cuándo', horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada, d.ahora)],
         ['Para qué', paraQueTrabajo(v, v.motivoUso)],
         ['Motivo', v.motivoUso],
         ['La unidad', v.vencida ? null : v.libre],

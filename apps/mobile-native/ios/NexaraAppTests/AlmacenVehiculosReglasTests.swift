@@ -289,7 +289,12 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         // 2 dic 2026, 18:41 en México (UTC-6) = 3 dic 00:41 UTC; el 3 dic, 02:41 en México = 08:41 UTC.
         let ahora = ISO8601DateFormatter().date(from: "2026-12-03T15:00:00Z")!
         let texto = FlotillaRules.rango(inicio: "2026-12-03T00:41:00.000Z", fin: "2026-12-03T08:41:00.000Z", ahora: ahora)
-        XCTAssertEqual(texto, "2 dic, 18:41 → 3 dic, 02:41")
+        XCTAssertEqual(texto, "De ayer, 18:41 a hoy, 02:41")
+        // El mismo día se dice una vez: 13:00 a 17:30 del 3 de diciembre en México.
+        XCTAssertEqual(
+            FlotillaRules.rango(inicio: "2026-12-03T19:00:00.000Z", fin: "2026-12-03T23:30:00.000Z", ahora: ahora),
+            "Hoy, de 13:00 a 17:30"
+        )
         XCTAssertNil(FlotillaRules.rango(inicio: nil, fin: "", ahora: ahora))
     }
 

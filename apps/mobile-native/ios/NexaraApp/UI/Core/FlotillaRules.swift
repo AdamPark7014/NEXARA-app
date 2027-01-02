@@ -198,12 +198,12 @@ enum FlotillaRules {
         return leida.soloDia ? NxFormat.day(leida.fecha, now: ahora) : NxFormat.dayTime(leida.fecha, now: ahora)
     }
 
-    /// «2 dic, 18:41 → 3 dic, 02:41»; con una sola punta, solo esa; `nil` si no hay ninguna.
+    /// «Hoy, de 18:41 a 23:10» · «De hoy, 18:41 a mañana, 02:41»: las mismas palabras que la solicitud y que Aprobaciones
+    /// (`PrestamosReglas.periodo`; las dos fechas con flecha eran otro formato más). `nil` si no hay ninguna punta.
     static func rango(inicio: String?, fin: String?, ahora: Date = NxClock.now) -> String? {
-        let texto = [fechaHora(iso: inicio, ahora: ahora), fechaHora(iso: fin, ahora: ahora)]
-            .compactMap { $0 }
-            .joined(separator: " → ")
-        return texto.isEmpty ? nil : texto
+        guard PrestamosReglas.instante(inicio) != nil || PrestamosReglas.instante(fin) != nil else { return nil }
+        let texto = PrestamosReglas.periodo(inicio, fin, ahora: ahora)
+        return texto.prefix(1).uppercased() + texto.dropFirst()
     }
 
     /// «48,210 km»: miles con coma.

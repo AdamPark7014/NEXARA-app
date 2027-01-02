@@ -75,7 +75,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnMuelle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -505,10 +504,10 @@ private fun FilaSolicitud(
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
 ) {
-    val fechas = listOfNotNull(
-        solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-        solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-    ).joinToString(" → ")
+    // Las mismas palabras que «Mis solicitudes» y que Aprobaciones: «Mañana, de 07:00 a 18:00».
+    val fechas = PrestamosRules.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora())
+        .takeIf { PrestamosRules.instante(solicitud.fechaInicioSolicitada) != null || PrestamosRules.instante(solicitud.fechaFinSolicitada) != null }
+        ?.replaceFirstChar { it.uppercase() }.orEmpty()
     val faltaLaFinal = (solicitud.approvalStep ?: 0) > 0
     val detalle = listOfNotNull(
         "Ya tiene la primera firma: falta la final".takeIf { faltaLaFinal },

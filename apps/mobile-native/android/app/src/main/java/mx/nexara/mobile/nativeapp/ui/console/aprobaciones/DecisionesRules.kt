@@ -368,9 +368,12 @@ object DecisionesRules {
 
     private val DIA_Y_MES = Regex("""(\d{1,2}) (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b(?: (\d{1,2}:\d{2}))?""")
 
-    /** «28 dic 22:42» no se parte en dos renglones («28 / dic»). */
+    private val DIA_DE_SEMANA = Regex("""(lun|mar|mié|jue|vie|sáb|dom) (\d{1,2})""")
+
+    /** «dom 28 dic» y «28 dic 22:42» no se parten en dos renglones («28 / dic»). */
     fun sinPartirFechas(texto: String): String =
         texto.replace(DIA_Y_MES) { m -> m.groupValues.drop(1).filter { it.isNotEmpty() }.joinToString("\u00A0") }
+            .replace(DIA_DE_SEMANA) { m -> "${m.groupValues[1]}\u00A0${m.groupValues[2]}" }
 
     /**
      * Todas las decisiones en una sola fila: primero lo que se decide ahí mismo y, dentro de eso, lo de más dinero (como
