@@ -484,7 +484,9 @@ fun InicioScreen(
                     }
                     actual == null -> if (!hayQueDecidir) item(key = "vacio") {
                         var debeAlgo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-                        Column {
+                        // Lo que pidió y sigue sin autorizar va debajo de «Sin actividades», no en su lugar.
+                        var espera by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.EnEsperaDto?>(null) }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             QueSigueSection(
                                 onOpenActivity = { onOpenActivity(it, null) },
                                 onOpenActividades = onOpenActividades,
@@ -493,8 +495,10 @@ fun InicioScreen(
                                 soloLoSuyo = true,
                                 recarga = porDecidir,
                                 onHay = { debeAlgo = it },
+                                onEspera = { espera = it },
                             )
                             if (!debeAlgo) TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)
+                            espera?.let { EnEsperaFila(it, extras, onAbrirModulo) }
                         }
                     }
                     else -> {

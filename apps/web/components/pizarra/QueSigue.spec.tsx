@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import QueSigue from "./QueSigue";
@@ -25,6 +25,14 @@ const SUGERENCIAS = {
   sugerencias: [
     { clave: "abierta:9", tipo: "abierta", titulo: "Retomar AN-0412", detalle: "Cableado", accion: "abrir", href: "/erp/actividades/9" },
     { clave: "cotizacion:70", tipo: "cotizacion", titulo: "Seguir cotización de Grupo Villagrana", detalle: "$27,685 · vence el 05-11", accion: "empezar", href: null },
+  ],
+};
+
+const EN_ESPERA = {
+  resumen: "Nissan Frontier y Escalera de tijera",
+  filas: [
+    { clave: "vehiculo:7", tipo: "vehiculo", titulo: "Nissan Frontier", detalle: "Hoy, de 09:00 a 18:00", href: "/erp/vehiculos" },
+    { clave: "herramienta:3", tipo: "herramienta", titulo: "Escalera de tijera", detalle: "Para mañana", href: "/erp/almacen/herramientas?tab=myloans" },
   ],
 };
 
@@ -76,6 +84,33 @@ describe("¿Qué sigue?", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Hacerla actividad" })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: "Hacerla actividad" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/erp/actividades/80"));
+  });
+
+  it("dice lo que pidió y sigue sin autorizar, y cada renglón lleva a donde se ve", async () => {
+    api.fetchQueSigue.mockResolvedValue({ ...SUGERENCIAS, enEspera: EN_ESPERA });
+    render(<QueSigue token="t" />);
+    const bloque = await screen.findByRole("region", { name: "Falta que te autoricen" });
+    expect(within(bloque).getByRole("link", { name: "Nissan Frontier" })).toHaveAttribute("href", "/erp/vehiculos");
+    expect(within(bloque).getByRole("link", { name: "Escalera de tijera" })).toHaveAttribute("href", "/erp/almacen/herramientas?tab=myloans");
+    expect(within(bloque).getByText("Hoy, de 09:00 a 18:00")).toBeInTheDocument();
+    // Sigue junto a lo demás: no lo reemplaza.
+    expect(screen.getByText("Seguir cotización de Grupo Villagrana")).toBeInTheDocument();
+    expect(screen.getByText("Pedir la fianza")).toBeInTheDocument();
+  });
+
+  it("a quien no lleva actividades propias también le dice lo que espera, sin lo demás", async () => {
+    api.fetchQueSigue.mockResolvedValue({ aplica: false, area: null, sugerencias: [], resumen: null, enEspera: EN_ESPERA });
+    render(<QueSigue token="t" />);
+    expect(await screen.findByRole("region", { name: "Falta que te autoricen" })).toBeInTheDocument();
+    expect(screen.queryByText("Mis pendientes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "¿Qué sigue?" })).not.toBeInTheDocument();
+  });
+
+  it("sin nada en espera no pinta ese bloque", async () => {
+    api.fetchQueSigue.mockResolvedValue({ ...SUGERENCIAS, enEspera: null });
+    render(<QueSigue token="t" />);
+    await screen.findByText("Seguir cotización de Grupo Villagrana");
+    expect(screen.queryByRole("region", { name: "Falta que te autoricen" })).not.toBeInTheDocument();
   });
 
   it("a dirección no le pinta nada", async () => {

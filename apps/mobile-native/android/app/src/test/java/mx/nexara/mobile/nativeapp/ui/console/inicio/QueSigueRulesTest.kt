@@ -1,7 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.data.api.EnEsperaDto
+import mx.nexara.mobile.nativeapp.data.api.FilaEnEsperaDto
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,6 +54,37 @@ class QueSigueRulesTest {
         assertFalse(QueSigueRules.esTrabajoSuyo(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
         assertTrue(QueSigueRules.saleArriba(SugerenciaDto(clave = "revisar", tipo = "revisar")))
         assertFalse(QueSigueRules.saleArriba(SugerenciaDto(clave = "abierta:1", tipo = "abierta")))
+    }
+
+    @Test
+    fun loQuePidioLlevaElDibujoDeSuModulo() {
+        val frontier = FilaEnEsperaDto(clave = "vehiculo:7", tipo = "vehiculo", titulo = "Nissan Frontier", href = "/erp/vehiculos")
+        val viatico = FilaEnEsperaDto(clave = "viatico:9", tipo = "viatico", titulo = "Viático", href = "/erp/finance/viatics")
+        assertEquals("vehiculo", QueSigueRules.dibujoDelRenglon(EnEsperaDto("Nissan Frontier · hoy, de 09:00 a 18:00", listOf(frontier))))
+        assertEquals("aprobaciones", QueSigueRules.dibujoDelRenglon(EnEsperaDto("Nissan Frontier y un viático", listOf(frontier, viatico))))
+        assertEquals("herramientas", QueSigueRules.dibujoDeEspera("herramienta"))
+        assertEquals("almacen", QueSigueRules.dibujoDeEspera("material"))
+        assertEquals("maleta", QueSigueRules.dibujoDeEspera("viatico"))
+        assertEquals("aprobaciones", QueSigueRules.dibujoDeEspera("otra-cosa"))
+        assertEquals("aprobaciones", QueSigueRules.dibujoDeEspera(null))
+    }
+
+    @Test
+    fun loQuePidioAbreElModuloYLaPestanaDondeSeVe() {
+        // Las ligas las manda la API (`me/en-espera.ts`): cada una tiene que abrir un módulo del teléfono.
+        val todos = CoreExtraModule.values().toList()
+        assertEquals(CoreExtraModule.VEHICULOS, QueSigueRules.moduloDeEspera("/erp/vehiculos", todos))
+        assertEquals(CoreExtraModule.HERRAMIENTAS, QueSigueRules.moduloDeEspera("/erp/almacen/herramientas?tab=myloans", todos))
+        assertEquals(CoreExtraModule.HERRAMIENTAS, QueSigueRules.moduloDeEspera("/erp/almacen/herramientas?tab=material", todos))
+        assertEquals(CoreExtraModule.VIATICOS, QueSigueRules.moduloDeEspera("/erp/finance/viatics", todos))
+        assertNull(QueSigueRules.moduloDeEspera("/erp/vehiculos", listOf(CoreExtraModule.VIATICOS)))
+        assertNull(QueSigueRules.moduloDeEspera(null, todos))
+        // La herramienta y el material viven en la misma pantalla: la liga dice la pestaña, con los nombres de la web.
+        assertEquals(HerramientasRules.Vista.PRESTAMOS, QueSigueRules.pestanaDeEspera("/erp/almacen/herramientas?tab=myloans"))
+        assertEquals(HerramientasRules.Vista.MATERIAL, QueSigueRules.pestanaDeEspera("/erp/almacen/herramientas?tab=material"))
+        assertNull(QueSigueRules.pestanaDeEspera("/erp/vehiculos"))
+        assertNull(QueSigueRules.pestanaDeEspera("/erp/almacen/herramientas?tab=otra"))
+        assertNull(QueSigueRules.pestanaDeEspera(null))
     }
 
     @Test

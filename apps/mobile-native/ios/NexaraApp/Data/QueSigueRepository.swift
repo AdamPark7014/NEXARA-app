@@ -18,6 +18,26 @@ struct QueSigueRespuesta: Decodable {
     let area: String?
     let sugerencias: [SugerenciaQueSigue]
     let resumen: String?
+    /// Lo que pidió y nadie ha decidido; `nil` si no espera nada o si la API todavía no lo manda.
+    let enEspera: EnEsperaQueSigue?
+}
+
+/// Una cosa que pidió y sigue sin autorizar. Los textos los arma la API (`me/en-espera.ts`). Espejo de `FilaEnEsperaDto`.
+struct FilaEnEspera: Decodable, Identifiable, Hashable {
+    let clave: String
+    /// vehiculo | herramienta | material | viatico
+    let tipo: String?
+    let titulo: String
+    let detalle: String?
+    let href: String?
+
+    var id: String { clave }
+}
+
+/// `resumen` cabe en una línea del Inicio; `filas`, una por cosa (o por grupo de lo mismo), para la lista.
+struct EnEsperaQueSigue: Decodable, Hashable {
+    let resumen: String
+    let filas: [FilaEnEspera]
 }
 
 struct ActividadArrancada: Decodable {

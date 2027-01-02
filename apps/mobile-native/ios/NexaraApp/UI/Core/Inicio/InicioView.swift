@@ -61,6 +61,8 @@ struct InicioView: View {
     @State private var hoja: InicioHoja?
     /// Sin actividad pero con algo pendiente (recoger la unidad, comprobar el viático).
     @State private var debeAlgo = false
+    /// Lo que pidió y sigue sin autorizar, cuando no trae actividad: va debajo de «Sin actividades».
+    @State private var enEspera: EnEsperaQueSigue?
     /// La hoja «¿Cerrar tu jornada?» está abierta.
     @State private var preguntandoSalida = false
     /// Módulo de un acceso rápido que se empuja en la pila de Inicio.
@@ -594,9 +596,17 @@ struct InicioView: View {
                         if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
                     },
                     soloLoSuyo: true,
-                    onHay: { debeAlgo = $0 }
+                    onHay: { debeAlgo = $0 },
+                    onEspera: { enEspera = $0 }
                 )
                 if !debeAlgo { InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades) }
+                // Lo que pidió y sigue sin autorizar va debajo de «Sin actividades», no en su lugar.
+                if let enEspera {
+                    EnEsperaFila(espera: enEspera, modulos: extras, onAbrirModulo: { modulo in
+                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                    })
+                    .padding(.top, 12)
+                }
             }
         }
     }

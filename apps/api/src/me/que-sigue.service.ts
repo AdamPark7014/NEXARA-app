@@ -36,6 +36,8 @@ import {
   type PlanDeActividad,
   type Sugerencia,
 } from './que-sigue.js';
+import { armarEnEspera, type DatosEnEspera, type EnEspera } from './en-espera.js';
+import { montoQueVa } from '../viaticos/autorizan-viaticos.js';
 import { faltaPorComprobar, pagadosSinCubrir } from '../viaticos/destino-gasto.js';
 import { pagadoPorNomina, porDepositar, sumaPorNomina } from '../viaticos/pagado-por-nomina.js';
 import { ROLES } from '../common/rbac/roles.v2.js';
@@ -222,12 +224,69 @@ export class QueSigueService {
 
   async queSigue(viewer: Viewer, companyIdRaw: number | null) {
     const companyId = requireCompanyId(companyIdRaw);
-    const [area, deposito] = await Promise.all([this.areaDe(viewer), this.porDepositar(viewer, companyId)]);
+    const [area, deposito, enEspera] = await Promise.all([this.areaDe(viewer), this.porDepositar(viewer, companyId), this.enEspera(viewer, companyId)]);
     const [plan, delPuesto] = await Promise.all([area ? this.planPorMandar(viewer, companyId) : null, this.delPuesto(viewer, companyId, area)]);
     const puesto = [deposito, plan, ...delPuesto].filter((s): s is Sugerencia => s !== null);
-    if (!area) return { aplica: puesto.length > 0, area: null, sugerencias: puesto.slice(0, MAX_SUGERENCIAS), resumen: null };
+    // `enEspera` va aparte de `aplica`: a quien no lleva actividades propias también le pueden deber una respuesta.
+    if (!area) return { aplica: puesto.length > 0, area: null, sugerencias: puesto.slice(0, MAX_SUGERENCIAS), resumen: null, enEspera };
     const { sugerencias, resumen } = armarSugerencias(await this.datos(viewer, companyId, area, new Date()));
-    return { aplica: true as const, area, sugerencias: [...puesto, ...sugerencias].slice(0, MAX_SUGERENCIAS), resumen };
+    return { aplica: true as const, area, sugerencias: [...puesto, ...sugerencias].slice(0, MAX_SUGERENCIAS), resumen, enEspera };
+  }
+
+  /**
+   * Lo que pidió y sigue sin decidirse (vehículo, herramienta, material, viático): su Inicio callaba que no estaba autorizado.
+   * Cada lectura va protegida: la que falla se queda sin su renglón y las demás salen.
+   */
+  private async enEspera(viewer: Viewer, companyId: number, ahora = new Date()): Promise<EnEspera | null> {
+    const hace = (dias: number) => new Date(ahora.getTime() - dias * 86_400_000);
+    const [vehiculos, herramientas, material, viaticos] = await Promise.all([
+      this.seguro([] as DatosEnEspera['vehiculos'], async () => {
+        // Con el regreso ya vencido no se espera nada: se vuelve a pedir. Sin regreso, solo lo pedido en el último mes.
+        const filas = await this.prisma.vehicleControl.findMany({
+          where: {
+            companyId,
+            solicitanteId: viewer.id,
+            estatusAprobacion: 'Pendiente',
+            entregaEstatus: 'Pendiente',
+            OR: [{ fechaFinSolicitada: { gt: ahora } }, { fechaFinSolicitada: null, fechaSolicitud: { gte: hace(30) } }],
+          },
+          orderBy: [{ fechaInicioSolicitada: 'asc' }, { id: 'asc' }],
+          take: 20,
+          select: { id: true, nombreVehiculo: true, fechaInicioSolicitada: true, fechaFinSolicitada: true },
+        });
+        return filas.map((v) => ({ id: v.id, unidad: v.nombreVehiculo, inicio: v.fechaInicioSolicitada, fin: v.fechaFinSolicitada }));
+      }),
+      this.seguro([] as DatosEnEspera['herramientas'], async () => {
+        // El día de regreso se guarda a mediodía: con un día de margen no se pierde la que regresa hoy.
+        const filas = await this.prisma.toolRequest.findMany({
+          where: { companyId, usuarioId: viewer.id, status: 'PENDING', expectedReturnDate: { gt: hace(1) } },
+          orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+          take: 20,
+          select: { id: true, toolName: true, startDate: true },
+        });
+        return filas.map((h) => ({ id: h.id, nombre: h.toolName, inicio: h.startDate }));
+      }),
+      this.seguro([] as DatosEnEspera['material'], async () => {
+        const filas = await this.prisma.materialSolicitud.findMany({
+          where: { companyId, usuarioId: viewer.id, estatus: 'PENDIENTE', createdAt: { gte: hace(30) } },
+          orderBy: [{ paraCuando: 'asc' }, { id: 'asc' }],
+          take: 20,
+          select: { id: true, paraCuando: true, items: { orderBy: { id: 'asc' }, take: 20, select: { product: { select: { name: true } } } } },
+        });
+        return filas.map((m) => ({ id: m.id, articulos: m.items.map((i) => i.product?.name ?? ''), paraCuando: m.paraCuando }));
+      }),
+      this.seguro([] as DatosEnEspera['viaticos'], async () => {
+        const filas = await this.prisma.viatico.findMany({
+          where: { companyId, usuarioId: viewer.id, deletedAt: null, estatus: 'Pendiente', fechaSolicitud: { gte: hace(60) } },
+          orderBy: { fechaSolicitud: 'desc' },
+          take: 20,
+          select: { id: true, montoSolicitado: true, approvalTrail: true, motivo: true },
+        });
+        // Lo que va a recibir: si una firma ya recortó la cifra, esa.
+        return filas.map((v) => ({ id: v.id, monto: montoQueVa(Number(v.montoSolicitado), v.approvalTrail), motivo: v.motivo }));
+      }),
+    ]);
+    return armarEnEspera({ vehiculos, herramientas, material, viaticos, ahora });
   }
 
   /** Lo que espera a su puesto: a quien lleva vehículos y viáticos, y a la contadora. Su Inicio no decía nada de su trabajo. */

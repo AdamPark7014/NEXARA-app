@@ -42,6 +42,40 @@ enum QueSigueRules {
         let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         return !limpio.isEmpty && limpio.count <= largoPendiente
     }
+
+    /// El renglón de Inicio con lo que pidió y nadie ha decidido. Lo que dice de cada cosa lo arma la API.
+    static let tituloEnEspera = "Falta que te autoricen"
+
+    /// El dibujo de su módulo: lo que pidió se reconoce igual que en Módulos y en los accesos rápidos.
+    static func dibujoDeEspera(_ tipo: String?) -> String {
+        switch tipo ?? "" {
+        case "vehiculo": return "vehiculo"
+        case "herramienta": return "herramientas"
+        case "material": return "almacen"
+        case "viatico": return "maleta"
+        default: return "aprobaciones"
+        }
+    }
+
+    /// Todo de lo mismo lleva su dibujo; cosas distintas, el de las autorizaciones.
+    static func dibujoDelRenglon(_ espera: EnEsperaQueSigue) -> String {
+        let dibujos = Set(espera.filas.map { dibujoDeEspera($0.tipo) })
+        guard dibujos.count == 1, let unico = dibujos.first else { return "aprobaciones" }
+        return unico
+    }
+
+    /// El módulo de la liga de lo que pidió, sin su `?tab=`.
+    static func moduloDeEspera(_ href: String?, modulos: [CoreExtraModule]) -> CoreExtraModule? {
+        guard let href else { return nil }
+        return modulo(de: String(href.prefix { $0 != "?" }), modulos: modulos)
+    }
+
+    /// La pestaña que pide la liga (`?tab=myloans`, `?tab=material`): en Herramientas, donde está su préstamo o su material.
+    static func pestanaDeEspera(_ href: String?) -> HerramientasReglas.Vista? {
+        guard let href, let marca = href.range(of: "?tab=") else { return nil }
+        let tab = href[marca.upperBound...].prefix { $0 != "&" }
+        return HerramientasReglas.vistaDeEnlace(String(tab))
+    }
 }
 
 /// La foto de la comida: todos, de su escritorio; quien no está en oficina, la personal diciendo por qué

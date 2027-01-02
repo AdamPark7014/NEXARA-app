@@ -20,6 +20,8 @@ struct QueSigueSection: View {
     var sinLoSuyo: Bool = false
     /// Si pintó algo que ya debe: quien la llama no dice encima que está al día.
     var onHay: ((Bool) -> Void)? = nil
+    /// Lo que pidió y sigue sin autorizar. Sin esto, su renglón va aquí, bajo «Te toca»; con esto lo recibe quien la llama y lo coloca.
+    var onEspera: ((EnEsperaQueSigue?) -> Void)? = nil
 
     @State private var leidos: QueSigueRespuesta?
     /// Lo que Inicio pidió antes de pintarse y de quién es: la tarjeta sale con lo demás y no empuja al llegar.
@@ -43,13 +45,17 @@ struct QueSigueSection: View {
     var body: some View {
         // Un `Group` vacío no aparece y su `.task` no corre: nunca llegaban los datos.
         VStack(alignment: .leading, spacing: 12) {
-            if let datos, datos.aplica {
-                let sugerencias = visibles(datos.sugerencias)
-                if !sugerencias.isEmpty {
-                    tarjetaSugerencias(datos, sugerencias)
-                        .padding(.top, soloLoSuyo && onHay == nil ? 16 : 0)
+            if let datos {
+                let sugerencias: [SugerenciaQueSigue] = datos.aplica ? visibles(datos.sugerencias) : []
+                let esperaAqui: EnEsperaQueSigue? = onEspera == nil ? enEspera : nil
+                if !sugerencias.isEmpty || esperaAqui != nil {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if !sugerencias.isEmpty { tarjetaSugerencias(datos, sugerencias) }
+                        if let esperaAqui { EnEsperaFila(espera: esperaAqui, modulos: modulos, onAbrirModulo: onAbrirModulo) }
+                    }
+                    .padding(.top, soloLoSuyo && onHay == nil ? 16 : 0)
                 }
-                if !soloLoSuyo { tarjetaPendientes }
+                if datos.aplica, !soloLoSuyo { tarjetaPendientes }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,6 +63,13 @@ struct QueSigueSection: View {
         // Al aprobar algo arriba, lo que ya debe se vuelve a leer y no anuncia lo que ya resolvió.
         .refreshOnModels(TeTocaDecidirModelo.modelos, throttleSeconds: 1.5) { await recargar() }
         .onChange(of: haySugerencias, initial: true) { _, hay in onHay?(hay) }
+        .onChange(of: enEspera, initial: true) { _, espera in onEspera?(espera) }
+    }
+
+    /// Lo que pidió y nadie ha decidido: solo junto a lo suyo, y aunque no lleve actividades propias.
+    private var enEspera: EnEsperaQueSigue? {
+        guard soloLoSuyo, let espera = datos?.enEspera, !espera.filas.isEmpty else { return nil }
+        return espera
     }
 
     /// El error sale una vez: en la tarjeta de arriba si la hay, o en los pendientes.

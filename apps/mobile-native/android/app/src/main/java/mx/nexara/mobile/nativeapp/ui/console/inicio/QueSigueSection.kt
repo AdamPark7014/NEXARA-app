@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.ArrancadaDto
+import mx.nexara.mobile.nativeapp.data.api.EnEsperaDto
 import mx.nexara.mobile.nativeapp.data.api.PendienteDto
 import mx.nexara.mobile.nativeapp.data.api.QueSigueDto
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
@@ -67,6 +68,8 @@ internal fun QueSigueSection(
     sinLoSuyo: Boolean = false,
     /** Si pintó algo que ya debe: quien la llama no dice encima que está al día. */
     onHay: (Boolean) -> Unit = {},
+    /** Lo que pidió y sigue sin autorizar. Sin esto, su renglón va aquí, bajo «Te toca»; con esto lo recibe quien la llama y lo coloca. */
+    onEspera: ((EnEsperaDto?) -> Unit)? = null,
     /** Cambia cuando se decide algo arriba: lo que ya debe se vuelve a leer y no anuncia lo que ya resolvió. */
     recarga: Any? = null,
 ) {
@@ -132,16 +135,20 @@ internal fun QueSigueSection(
         }
     }
 
+    // Lo que pidió y nadie ha decidido: solo junto a lo suyo, y aunque no lleve actividades propias.
+    val espera = datos?.enEspera?.takeIf { soloLoSuyo && it.filas.isNotEmpty() }
+    LaunchedEffect(espera) { onEspera?.invoke(espera) }
+    val esperaAqui = espera.takeIf { onEspera == null }
     val d = datos ?: return
-    if (!d.aplica) return
+    if (!d.aplica && esperaAqui == null) return
     val c = NxTheme.colors
     val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
     // Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
-    val sugerencias = if (soloLoSuyo) d.sugerencias.filter { QueSigueRules.esTrabajoSuyo(it) && (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) } else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
+    val sugerencias = if (!d.aplica) emptyList<SugerenciaDto>() else if (soloLoSuyo) d.sugerencias.filter { QueSigueRules.esTrabajoSuyo(it) && (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) } else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
         .filterNot { QueSigueRules.saleArriba(it) || (sinLoSuyo && QueSigueRules.esTrabajoSuyo(it)) }
     LaunchedEffect(sugerencias.isEmpty()) { onHay(sugerencias.isNotEmpty()) }
-    if (soloLoSuyo && sugerencias.isEmpty()) return
+    if (soloLoSuyo && sugerencias.isEmpty() && esperaAqui == null) return
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (sugerencias.isNotEmpty()) Column(
@@ -163,6 +170,8 @@ internal fun QueSigueSection(
             }
             d.resumen?.takeIf { !hayAgenda && !soloLoSuyo }?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
+
+        esperaAqui?.let { EnEsperaFila(it, modulos, onAbrirModulo) }
 
         if (!soloLoSuyo) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(horizontal = 16.dp, vertical = 6.dp),

@@ -27,7 +27,22 @@ data class QueSigueDto(
     val area: String? = null,
     val sugerencias: List<SugerenciaDto> = emptyList(),
     val resumen: String? = null,
+    /** Lo que pidió y nadie ha decidido; `null` si no espera nada o si la API todavía no lo manda. */
+    val enEspera: EnEsperaDto? = null,
 )
+
+/** Una cosa que pidió y sigue sin autorizar. Los textos los arma la API (`me/en-espera.ts`). */
+data class FilaEnEsperaDto(
+    val clave: String = "",
+    /** vehiculo | herramienta | material | viatico */
+    val tipo: String? = null,
+    val titulo: String = "",
+    val detalle: String? = null,
+    val href: String? = null,
+)
+
+/** [resumen] cabe en una línea del Inicio; [filas], una por cosa (o por grupo de lo mismo), para la lista. */
+data class EnEsperaDto(val resumen: String = "", val filas: List<FilaEnEsperaDto> = emptyList())
 
 data class ArrancadaDto(val activityId: Long = 0, val iniciada: Boolean = false)
 

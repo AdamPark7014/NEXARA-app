@@ -74,6 +74,8 @@ TAREAS = {
         ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("escribe", r"^Qué se configuró", "Grabador listo con ocho canales"),
             *FOTO(r"^Tomar foto de salida$"), ("ve", r"enviadas? a revisión"), ("no", r"^En curso$")]),
         ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^(Tomar foto|Salir sin terminarla)$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
+        # Su Inicio dice lo que pidió y nadie ha decidido; de la lista, cada cosa abre su módulo en la pestaña donde se ve.
+        ("Ver lo que falta que le autoricen", [("toca", r"^Inicio$"), ("toca", r"^Falta que te autoricen"), ("toca", r"^Material de almacén"), ("ve", r"Para el acceso")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),

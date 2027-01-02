@@ -16,11 +16,24 @@ export type Sugerencia = {
   href: string | null;
 };
 
+/** Una cosa que pidió y sigue sin autorizar. Los textos y la liga los arma la API (`apps/api/src/me/en-espera.ts`). */
+export type FilaEnEspera = {
+  clave: string;
+  tipo: "vehiculo" | "herramienta" | "material" | "viatico";
+  titulo: string;
+  detalle: string | null;
+  href: string;
+};
+
+export type EnEspera = { resumen: string; filas: FilaEnEspera[] };
+
 export type QueSigue = {
   aplica: boolean;
   area: string | null;
   sugerencias: Sugerencia[];
   resumen: string | null;
+  /** Lo que pidió y nadie ha decidido. Falta mientras la API publicada no lo mande. */
+  enEspera?: EnEspera | null;
 };
 
 export type Pendiente = { id: number; texto: string; createdAt: string };

@@ -1,7 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.data.api.EnEsperaDto
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
 
 /** Lo que decide «¿Qué sigue?» en el teléfono. Espejo: `QueSigueRules.swift`. Las sugerencias vienen de la API. */
 object QueSigueRules {
@@ -38,4 +40,27 @@ object QueSigueRules {
     }
 
     fun pendienteValido(texto: String): Boolean = texto.trim().length in 1..LARGO_PENDIENTE
+
+    /** El renglón de Inicio con lo que pidió y nadie ha decidido. Lo que dice de cada cosa lo arma la API. */
+    const val TITULO_EN_ESPERA = "Falta que te autoricen"
+
+    /** El dibujo de su módulo: lo que pidió se reconoce igual que en Módulos y en los accesos rápidos. */
+    fun dibujoDeEspera(tipo: String?): String = when (tipo) {
+        "vehiculo" -> "vehiculo"
+        "herramienta" -> "herramientas"
+        "material" -> "almacen"
+        "viatico" -> "maleta"
+        else -> "aprobaciones"
+    }
+
+    /** Todo de lo mismo lleva su dibujo; cosas distintas, el de las autorizaciones. */
+    fun dibujoDelRenglon(espera: EnEsperaDto): String =
+        espera.filas.map { dibujoDeEspera(it.tipo) }.distinct().singleOrNull() ?: "aprobaciones"
+
+    /** El módulo de la liga de lo que pidió, sin su `?tab=`. */
+    fun moduloDeEspera(href: String?, modulos: List<CoreExtraModule>): CoreExtraModule? = moduloDe(href?.substringBefore('?'), modulos)
+
+    /** La pestaña que pide la liga (`?tab=myloans`, `?tab=material`): en Herramientas, donde está su préstamo o su material. */
+    fun pestanaDeEspera(href: String?): HerramientasRules.Vista? =
+        href?.substringAfter("?tab=", "")?.substringBefore('&')?.takeIf { it.isNotEmpty() }?.let { HerramientasRules.vistaDeEnlace(it) }
 }

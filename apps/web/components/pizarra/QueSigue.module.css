@@ -13,6 +13,13 @@
   min-width: 0;
 }
 
+/* «Falta que te autoricen»: en la misma tarjeta, debajo de «¿Qué sigue?». */
+.bloque + .bloque {
+  margin-top: var(--ui-s3);
+  padding-top: var(--ui-s3);
+  border-top: 1px solid var(--ui-border);
+}
+
 .titulo {
   margin: 0;
   font-size: var(--ui-fs-body, 14px);

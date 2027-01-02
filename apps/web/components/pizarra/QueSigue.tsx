@@ -89,7 +89,32 @@ export default function QueSigue({ token, onCambio }: { token: string; onCambio?
     );
   };
 
-  if (!datos?.aplica) return error ? <Alert tone="danger">{error}</Alert> : null;
+  // Lo que pidió y nadie ha decidido (vehículo, herramienta, material, viático): cada renglón lleva a donde se ve a quién espera.
+  const espera = datos?.enEspera?.filas.length ? datos.enEspera : null;
+  const enEspera = espera ? (
+    <section className={s.bloque} aria-label="Falta que te autoricen">
+      <h3 className={s.titulo}>Falta que te autoricen</h3>
+      <ul className={s.lista}>
+        {espera.filas.map((f) => (
+          <li key={f.clave} className={s.fila} data-abre="true">
+            <div className={s.texto}>
+              <Link href={f.href} className={s.liga}>
+                {f.titulo}
+              </Link>
+              {f.detalle ? <small>{f.detalle}</small> : null}
+            </div>
+            <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+
+  if (!datos?.aplica) {
+    // A quien no lleva actividades propias también le pueden deber una respuesta.
+    if (enEspera) return <Card pad>{enEspera}</Card>;
+    return error ? <Alert tone="danger">{error}</Alert> : null;
+  }
   const trabado = ocupado != null;
 
   return (
@@ -129,6 +154,7 @@ export default function QueSigue({ token, onCambio }: { token: string; onCambio?
           </ul>
           {datos.resumen ? <p className={s.nota}>{datos.resumen}</p> : null}
         </section>
+        {enEspera}
       </Card>
 
       <Card pad>
