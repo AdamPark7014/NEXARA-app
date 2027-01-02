@@ -297,6 +297,15 @@ object DecisionesRules {
     /** Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar. */
     fun invitacion(e: Elemento): String = if (e.comprobante != null) "Ver comprobante" else "Ver o rechazar"
 
+    /** Ancho del panel desde el que la foto del comprobante cabe junto a los datos. */
+    const val ANCHO_FOTO_AL_LADO = 640
+
+    /** En el panel ancho de la tableta la foto va junto a los datos: debajo, los botones la tapaban y parecía recortada. */
+    fun fotoAlLado(conComprobante: Boolean, enPanel: Boolean, anchoDp: Int): Boolean = conComprobante && enPanel && anchoDp >= ANCHO_FOTO_AL_LADO
+
+    /** Lo que mide esa foto: lo que deja la ventana sin barras, título ni botones, para que quepa entera sin bajar. */
+    fun altoDeFotoAlLado(altoDeVentanaDp: Int): Int = (altoDeVentanaDp - 430).coerceIn(200, 440)
+
     enum class Botones {
         /** «Autorizar»/«Aprobar» de un toque y «Rechazar» con motivo. */
         DECIDIR,

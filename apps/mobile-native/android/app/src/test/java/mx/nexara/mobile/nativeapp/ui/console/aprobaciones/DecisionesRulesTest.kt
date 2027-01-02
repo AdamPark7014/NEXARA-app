@@ -541,4 +541,15 @@ class DecisionesRulesTest {
         assertEquals("Ya lo había autorizado Luis.", DecisionesRules.avisoDelServidor("""{"id":8,"avisoDecision":"Ya lo había autorizado Luis."}"""))
         listOf("""{"id":8}""", """{"avisoDecision":""}""", "[]", "", "<html>").forEach { assertEquals(null, DecisionesRules.avisoDelServidor(it)) }
     }
+
+    @Test
+    fun `en el panel ancho la foto va junto a los datos y cabe entera`() {
+        assertTrue(DecisionesRules.fotoAlLado(conComprobante = true, enPanel = true, anchoDp = 851))
+        assertFalse(DecisionesRules.fotoAlLado(conComprobante = true, enPanel = false, anchoDp = 851))
+        assertFalse(DecisionesRules.fotoAlLado(conComprobante = true, enPanel = true, anchoDp = 420))
+        assertFalse(DecisionesRules.fotoAlLado(conComprobante = false, enPanel = true, anchoDp = 851))
+        assertEquals(370, DecisionesRules.altoDeFotoAlLado(800))
+        assertEquals(200, DecisionesRules.altoDeFotoAlLado(600))
+        assertEquals(440, DecisionesRules.altoDeFotoAlLado(1200))
+    }
 }

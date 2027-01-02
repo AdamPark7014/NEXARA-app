@@ -517,6 +517,16 @@ private struct ComprobanteDeDecision: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: alto)
                     .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    // Dice que se abre grande, igual que el mapa del Inicio: sin la marca parecía una foto fija.
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.fg)
+                            .frame(width: 30, height: 30)
+                            .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+                            .padding(10)
+                            .accessibilityHidden(true)
+                    }
                     .accessibilityLabel("Comprobante de \(DecisionesRules.tituloElemento(elemento))")
             }
         }
@@ -581,7 +591,39 @@ struct DecisionDetalleView: View {
         }
     }
 
+    /// Mide el panel: con ancho de sobra, la foto del comprobante va junto a los datos y no debajo.
     private func ficha(_ grupo: GrupoDecision, _ elemento: ElementoDecision) -> some View {
+        GeometryReader { geo in
+            fichaMedida(
+                grupo,
+                elemento,
+                alLado: DecisionesRules.fotoAlLado(conComprobante: elemento.comprobante != nil, ancho: geo.size.width),
+                altoAlLado: DecisionesRules.altoDeFotoAlLado(altoDelPanel: geo.size.height)
+            )
+        }
+    }
+
+    /// Quién lo pide y sus datos, con la liga al viático completo.
+    @ViewBuilder
+    private func datosDeFicha(_ grupo: GrupoDecision, _ elemento: ElementoDecision) -> some View {
+        NxFormGroup {
+            if let persona = elemento.persona, !persona.isEmpty { dato(DecisionesRules.rotuloDePersona(grupo.clave), persona) }
+            if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
+            if elemento.datos.isEmpty {
+                if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }
+            } else {
+                ForEach(elemento.datos, id: \.self) { d in
+                    if d != elemento.datos.first { NxInsetDivider() }
+                    dato(d.nombre, d.valor)
+                }
+            }
+        }
+        if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
+            NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)
+        }
+    }
+
+    private func fichaMedida(_ grupo: GrupoDecision, _ elemento: ElementoDecision, alLado: Bool, altoAlLado: CGFloat) -> some View {
         let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: [.cotizacion, .incidencia])
         let enCamino = modelo.decidiendoDecision == llave
         return ScrollView {
@@ -605,22 +647,18 @@ struct DecisionDetalleView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                NxFormGroup {
-                    if let persona = elemento.persona, !persona.isEmpty { dato(DecisionesRules.rotuloDePersona(grupo.clave), persona) }
-                    if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
-                    if elemento.datos.isEmpty {
-                        if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }
-                    } else {
-                        ForEach(elemento.datos, id: \.self) { d in
-                            if d != elemento.datos.first { NxInsetDivider() }
-                            dato(d.nombre, d.valor)
-                        }
+                // En el panel ancho la foto va junto a los datos: debajo, los botones la tapaban (Android `DetalleDeDecision`).
+                if alLado {
+                    HStack(alignment: .top, spacing: NxSpacing.screenH) {
+                        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) { datosDeFicha(grupo, elemento) }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        ComprobanteDeDecision(elemento: elemento, alto: altoAlLado)
+                            .frame(maxWidth: .infinity)
                     }
+                } else {
+                    datosDeFicha(grupo, elemento)
+                    ComprobanteDeDecision(elemento: elemento, alto: 320)
                 }
-                if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
-                    NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)
-                }
-                ComprobanteDeDecision(elemento: elemento, alto: 320)
                 ForEach([botones.motivoNo, elemento.confirmar].compactMap { $0 }, id: \.self) { texto in
                     Text(texto)
                         .font(NxV2Type.secundario)

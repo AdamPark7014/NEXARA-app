@@ -639,4 +639,13 @@ final class DecisionesTests: XCTestCase {
         let herramientasDespues = try decisionesDelDemo().first { $0.clave == .herramientas }
         XCTAssertFalse(herramientasDespues?.elementos.contains { $0.id == herramienta.id } ?? false)
     }
+
+    func testLaFotoVaJuntoALosDatosEnElPanelAncho() {
+        XCTAssertTrue(DecisionesRules.fotoAlLado(conComprobante: true, ancho: 794))
+        XCTAssertFalse(DecisionesRules.fotoAlLado(conComprobante: true, ancho: 390))
+        XCTAssertFalse(DecisionesRules.fotoAlLado(conComprobante: false, ancho: 794))
+        XCTAssertEqual(DecisionesRules.altoDeFotoAlLado(altoDelPanel: 700), 440)
+        XCTAssertEqual(DecisionesRules.altoDeFotoAlLado(altoDelPanel: 560), 330)
+        XCTAssertEqual(DecisionesRules.altoDeFotoAlLado(altoDelPanel: 300), 200)
+    }
 }

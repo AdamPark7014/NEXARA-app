@@ -527,7 +527,7 @@ internal fun FilaDeGasto(
                     }
                 } else if (accion == "Aprobar") {
                     // Lo mismo que Aprobaciones dice del mismo gasto: se puede ver la foto antes de firmar.
-                    Text("Ver comprobante o rechazar", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.brandText)
+                    Text("Ver comprobante", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.brandText)
                 } else if (GastosRules.puedeAutorizar(gasto)) {
                     Text("Lo aprueba Dirección", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }

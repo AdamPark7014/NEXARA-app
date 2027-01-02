@@ -553,10 +553,13 @@ internal fun NxHojaContenido(
                 { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
             }
             if (desplazable) {
+                val recorrido = rememberScrollState()
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
+                        // Con más abajo, la orilla se desvanece: un campo rebanado a cuchillo parecía el final de la hoja.
+                        .then(if (recorrido.canScrollForward) Modifier.nxDesvaneceAbajo(28.dp) else Modifier)
+                        .verticalScroll(recorrido)
                         .padding(horizontal = NxMedidas.MargenLateral)
                         .padding(top = if (titulo != null) 16.dp else 4.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -570,10 +573,19 @@ internal fun NxHojaContenido(
                     contenido()
                 }
             }
+            // En el panel de la tableta el pie es una tarjeta, como el de una actividad o un viático ([NxLosaInferior]): la banda recta
+            // cortaba lo de arriba y se leía como otra pantalla.
+            val formaDePie = RoundedCornerShape(20.dp)
+            val marcoDePie = if (enPanel) {
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(formaDePie).background(NxTheme.colors.card)
+                    .border(1.dp, NxTheme.colors.border, formaDePie).padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp)
+            } else {
+                Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp)
+            }
             if (pie != null) {
-                HorizontalDivider(color = NxColors.Border)
+                if (!enPanel) HorizontalDivider(color = NxColors.Border)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
+                    modifier = marcoDePie,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = pie,
@@ -583,9 +595,9 @@ internal fun NxHojaContenido(
             } else if ((onAccion != null && etiquetaAccion != null) || (onDestructiva != null && etiquetaDestructiva != null)) {
                 // Sin primaria, la de peligro va sola: antes no salía («Quitar» de un documento, «Anular», «Quitar del plan»).
                 // El filo dice que arriba hay más por bajar: sin él, el último campo parecía cortado por el botón.
-                if (desplazable) HorizontalDivider(color = NxColors.Border)
+                if (desplazable && !enPanel) HorizontalDivider(color = NxColors.Border)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
+                    modifier = marcoDePie,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     motivo?.let {

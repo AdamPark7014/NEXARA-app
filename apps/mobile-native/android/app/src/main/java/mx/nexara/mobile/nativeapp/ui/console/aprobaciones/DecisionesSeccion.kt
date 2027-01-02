@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalConfiguration
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVentana
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -261,7 +269,8 @@ internal fun FilaDeDecision(
             }
         }
     if (soloAcciones) {
-        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+        // Al abrirse bajan la foto y los botones: la pantalla se mueve sola hasta ellos, o quedaban fuera al final de la lista.
+        Column(Modifier.fillMaxWidth().nxSeVe(elemento.llave).padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
             ComprobanteDeDecision(elemento, Modifier.padding(bottom = 8.dp))
             if (elemento.claveApi == "viaticos") VerLoQueSeFirma(elemento.titulo, "VIATIC", elemento.id)
             DecisionesRules.motivoNoSeDecide(elemento)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.fg2) }
@@ -306,13 +315,22 @@ private fun ComprobanteDeDecision(elemento: DecisionesRules.Elemento, modifier: 
     val url = elemento.comprobante ?: return
     var abierto by remember(url) { mutableStateOf(false) }
     if (abierto) VisorDeComprobante(url = url, titulo = "Comprobante", onClose = { abierto = false })
-    ProtectedImage(
-        url = url,
-        contentDescription = "Comprobante de ${elemento.titulo}",
-        contentScale = ContentScale.Fit,
-        modifier = modifier.fillMaxWidth().height(alto.dp).clip(RoundedCornerShape(12.dp)).background(NxTheme.colors.sunken)
+    Box(
+        modifier.fillMaxWidth().height(alto.dp).clip(RoundedCornerShape(12.dp)).background(NxTheme.colors.sunken)
             .clickable(role = Role.Button, onClickLabel = "Ver en grande") { abierto = true },
-    )
+    ) {
+        ProtectedImage(
+            url = url,
+            contentDescription = "Comprobante de ${elemento.titulo}",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Dice que se abre grande, igual que el mapa del Inicio: sin la marca parecía una foto fija.
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(10.dp).size(30.dp).clip(RoundedCornerShape(10.dp)).background(NxTheme.colors.surface.copy(alpha = 0.92f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.OpenInFull, contentDescription = null, tint = NxTheme.colors.fg, modifier = Modifier.size(15.dp)) }
+    }
 }
 
 /** Tableta acostada: la solicitud completa a la derecha de la bandeja, con su comprobante y las dos decisiones fijas abajo. */
@@ -347,7 +365,10 @@ internal fun DetalleDeDecision(
         onDestructiva = if (decide) ({ if (!bloqueada) onRechazar() }) else null,
         etiquetaCancelar = "Cerrar",
     ) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // En el panel ancho de la tableta la foto va junto a los datos: debajo, los botones la tapaban y parecía una franja recortada.
+        val alLado = DecisionesRules.fotoAlLado(elemento.comprobante != null, LocalNxEnPanelDerecho.current, LocalConfiguration.current.screenWidthDp)
+        val altoAlLado = DecisionesRules.altoDeFotoAlLado(nxVentana().screenHeightDp)
+        val cuerpo: @Composable () -> Unit = {
         elemento.montoCentavos?.let {
             Text(Dinero.pesos(it), style = MaterialTheme.typography.headlineMedium, color = NxTheme.colors.fg)
         }
@@ -367,10 +388,21 @@ internal fun DetalleDeDecision(
             }
         }
         if (elemento.claveApi == "viaticos") VerLoQueSeFirma(elemento.titulo, "VIATIC", elemento.id)
-        ComprobanteDeDecision(elemento, alto = 320)
-        listOfNotNull(DecisionesRules.motivoNoSeDecide(elemento), elemento.confirmar.takeIf { decide }).forEach {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg2)
         }
+        // Sin margen propio: el de la hoja ya lo alinea con el título.
+        Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (alLado) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { cuerpo() }
+                    ComprobanteDeDecision(elemento, Modifier.weight(1f), alto = altoAlLado)
+                }
+            } else {
+                cuerpo()
+                ComprobanteDeDecision(elemento, alto = 320)
+            }
+            listOfNotNull(DecisionesRules.motivoNoSeDecide(elemento), elemento.confirmar.takeIf { decide }).forEach {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg2)
+            }
         }
     }
     if (confirmando) {

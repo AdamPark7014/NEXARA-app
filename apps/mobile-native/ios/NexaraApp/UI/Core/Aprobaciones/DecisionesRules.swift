@@ -413,6 +413,15 @@ enum DecisionesRules {
     /// Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar.
     static func invitacion(_ e: ElementoDecision) -> String { e.comprobante == nil ? "Ver o rechazar" : "Ver comprobante" }
 
+    /// Ancho del panel desde el que la foto del comprobante cabe junto a los datos (Android `ANCHO_FOTO_AL_LADO`).
+    static let anchoFotoAlLado: CGFloat = 640
+
+    /// En el panel ancho del iPad la foto va junto a los datos: debajo, los botones la tapaban.
+    static func fotoAlLado(conComprobante: Bool, ancho: CGFloat) -> Bool { conComprobante && ancho >= anchoFotoAlLado }
+
+    /// Lo que mide esa foto: lo que deja el panel sin título ni botones, para que quepa entera sin bajar.
+    static func altoDeFotoAlLado(altoDelPanel: CGFloat) -> CGFloat { min(440, max(200, altoDelPanel - 230)) }
+
     static func llave(_ clave: ClaveDecision, _ id: Int) -> String { "\(clave.rawValue)-\(id)" }
     static func llave(_ grupo: GrupoDecision, _ id: Int) -> String { "\(grupo.claveApi)-\(id)" }
 

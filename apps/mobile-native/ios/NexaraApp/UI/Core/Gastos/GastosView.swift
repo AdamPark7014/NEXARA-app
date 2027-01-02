@@ -621,7 +621,7 @@ private struct FilaDeGasto: View {
                             .padding(.top, 2)
                         } else if onAprobar != nil {
                             // Lo mismo que Aprobaciones dice del mismo gasto: se puede ver la foto antes de firmar.
-                            Text("Ver comprobante o rechazar")
+                            Text("Ver comprobante")
                                 .font(NxType.bodySmall)
                                 .foregroundStyle(NxColors.brandText)
                         } else if GastosRules.puedeAutorizar(gasto) {
