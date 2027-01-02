@@ -42,15 +42,16 @@ ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
     ("toca", r"^Actividades(,|$)"), ("si", r"^Ver \d+ más$"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
     ("abajo", r"^Asignar$"), ("no", r"^Cancelar$"), ("ve", titulo)]
-MATERIAL_DE = lambda persona: MODULO("Almacén") + [("si", r"^Pedir, comprar y más", r"^Material para el personal"), ("toca", r"^Material para el personal"), ("ve", persona)]
+MATERIAL_DE = lambda persona: MODULO("Almacén") + [("toca", r"^Material para el personal"), ("ve", persona)]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
 REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo),
     ("toca", r"^Elegir personas"), ("toca", r"^Marco Ruiz"), ("toca", r"^Listo \(1\)$"), ("abajo", r"^Convocar$"), ("ve", titulo)]
+# Quien compra trae sus pedidos, las órdenes y los proveedores juntos en «Compras»; quien solo pide, «Pedir compra» a la vista.
 COMPRA = lambda que: MODULO("Almacén") + [
-    ("si", r"^(Pedir, comprar y más|Pedir y comprar)", r"^Pedir compra$"), ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
+    ("si", r"^Compras(,|$)", r"^Pedir compra$"), ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
 # La cámara del teléfono (la de Android, no de la app): dispara y acepta. Con `boton`, primero la abre.
 FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("no", r"^Abriendo cámara"), ("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]
@@ -126,6 +127,7 @@ TAREAS = {
     ],
     "administracion.ventas": [
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^(Aprobar|Deshacer) Escalera")]),
+        ("Llegar a registrar una salida sin leer etiqueta", MODULO("Almacén") + [("toca", r"^Salida$"), ("ve", r"^¿Qué sale\?$"), ("toca", r"^Conector RJ45"), ("ve", r"^Registrar movimiento$")]),
     ],
     "daniela.hernandez": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
@@ -155,6 +157,7 @@ TAREAS = {
         ("Llegar a cambiar a quién le suena un área", CONTROL("Empresa") + [("ve", r"^Segundos que suena"), ("abajo", r"^Clientes y cotizaciones"), ("ve", r"^Suenan primero$"), ("ve", r"^Sigue igual que antes$")]),
         ("Llegar a cambiar quién firma", CONTROL("Empresa") + [("toca", r"^Vehículos"), ("ve", r"^Paso 1$")]),
         ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("ve", r"[Cc]on entrada"), ("si", r"^Ver los \d+"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
+        ("Abrir la lista para dar entrada", MODULO("Almacén") + [("toca", r"^Entrada$"), ("ve", r"^¿Qué entra\?$"), ("ve", r"^Conector RJ45")]),
     ],
     "finanzas": [
         ("Iniciar una actividad", iniciar("Conciliar gastos")),

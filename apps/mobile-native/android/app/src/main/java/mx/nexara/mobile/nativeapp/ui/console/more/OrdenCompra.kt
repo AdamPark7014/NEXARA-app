@@ -63,6 +63,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 data class OrdenCompraEstado(
     /** Trae `procurement.manage` y el servidor ya contestó: sin las dos, el bloque no sale. */
     val visible: Boolean = false,
+    /** La carga falló y no hay nada de antes que enseñar: «Compras» lo dice y deja reintentar. */
+    val falloAlCargar: Boolean = false,
     val ordenes: List<OrdenCompraDto> = emptyList(),
     val proveedores: List<ProveedorDto> = emptyList(),
     /** El servidor ya contestó: sin eso, la fila de comparar no sale. */
@@ -80,6 +82,9 @@ class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
     private val sesion = AuthRepository(app.applicationContext)
     private val puede = PorRol.creaOrdenesDeCompra(sesion.loadSession())
 
+    /** Compra. Se sabe por el rol, sin esperar al servidor: el renglón «Compras» sale de una vez y no cambia de lugar. */
+    val creaOrdenes: Boolean = puede
+
     /** Elegir al proveedor crea la orden: solo quien aprueba compras. */
     val aprueba: Boolean = PorRol.apruebaCompras(sesion.loadSession())
 
@@ -96,14 +101,16 @@ class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
     /** Si falla, Almacén se ve como siempre: esto es un extra. */
     fun cargar() {
         if (!puede) return
+        _estado.update { it.copy(falloAlCargar = false) }
         viewModelScope.launch {
             try {
                 val (ordenes, proveedores) = withContext(Dispatchers.IO) { api.ordenes().data.orEmpty() to api.proveedores() }
-                _estado.update { it.copy(visible = true, ordenes = ordenes, proveedores = proveedores) }
+                _estado.update { it.copy(visible = true, falloAlCargar = false, ordenes = ordenes, proveedores = proveedores) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                // Se queda lo que ya se veía.
+                // Se queda lo que ya se veía; sin nada de antes, «Compras» dice que no cargó.
+                _estado.update { it.copy(falloAlCargar = !it.visible) }
             }
             try {
                 val (comparaciones, pedidos) = withContext(Dispatchers.IO) {

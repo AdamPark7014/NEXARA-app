@@ -222,21 +222,16 @@ object MaterialRules {
 
     fun persona(x: SolicitudMaterialDto): String = x.usuario?.nombre?.trim()?.ifEmpty { null } ?: "Sin persona registrada"
 
-    /** Lo que espera respuesta, para decirlo al abrir Almacén: «2 pedidos de material por aprobar» y de quién. */
-    fun porAprobar(filas: List<SolicitudMaterialDto>, miId: Long?): Pair<String, String>? {
+    /** Lo que espera al almacén, para el renglón de Material: «2 por entregar · 1 por aprobar». `null` si nada espera. */
+    fun enEspera(filas: List<SolicitudMaterialDto>, miId: Long?): String? {
+        // Lo ya aprobado que nadie ha entregado.
+        val entregar = filas.count { Estatus.de(it) == Estatus.APARTADO }
         // Nadie aprueba lo suyo.
-        val suyos = filas.filter { Estatus.de(it) == Estatus.PENDIENTE && !esMio(it, miId) }
-        if (suyos.isEmpty()) return null
-        val titulo = if (suyos.size == 1) "Un pedido de material por aprobar" else "${suyos.size} pedidos de material por aprobar"
-        return titulo to suyos.map(::persona).distinct().joinToString(", ")
-    }
-
-    /** Lo ya aprobado que nadie ha entregado: Inicio lo avisaba y Almacén no lo enseñaba. */
-    fun porEntregar(filas: List<SolicitudMaterialDto>): Pair<String, String>? {
-        val suyos = filas.filter { Estatus.de(it) == Estatus.APARTADO }
-        if (suyos.isEmpty()) return null
-        val titulo = if (suyos.size == 1) "Un pedido de material por entregar" else "${suyos.size} pedidos de material por entregar"
-        return titulo to suyos.map(::persona).distinct().joinToString(", ") + " · ya está apartado"
+        val aprobar = filas.count { Estatus.de(it) == Estatus.PENDIENTE && !esMio(it, miId) }
+        return listOfNotNull(
+            "$entregar por entregar".takeIf { entregar > 0 },
+            "$aprobar por aprobar".takeIf { aprobar > 0 },
+        ).joinToString(" · ").ifEmpty { null }
     }
 
     fun trabajo(x: SolicitudMaterialDto): String =

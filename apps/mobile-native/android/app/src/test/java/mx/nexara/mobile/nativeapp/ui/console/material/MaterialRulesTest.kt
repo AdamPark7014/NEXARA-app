@@ -22,14 +22,17 @@ class MaterialRulesTest {
     @Test
     fun almacenDiceLoQueEsperaRespuesta() {
         val uno = SolicitudMaterialDto(id = 1, estatus = "PENDIENTE", usuario = MaterialPersonaDto(id = 7, nombre = "Marco"))
+        val apartado = uno.copy(id = 3, estatus = "APARTADO")
         val entregado = SolicitudMaterialDto(id = 2, estatus = "ENTREGADO", usuario = MaterialPersonaDto(id = 8, nombre = "Ana"))
-        assertEquals("Un pedido de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, entregado), miId = 1))
-        assertEquals("2 pedidos de material por aprobar" to "Marco", MaterialRules.porAprobar(listOf(uno, uno), miId = 1))
-        assertEquals(null, MaterialRules.porAprobar(listOf(entregado), miId = 1))
-        assertEquals("Un pedido de material por entregar" to "Marco · ya está apartado", MaterialRules.porEntregar(listOf(uno, uno.copy(estatus = "APARTADO"))))
-        assertEquals(null, MaterialRules.porEntregar(listOf(uno, entregado)))
-        // Nadie aprueba lo suyo.
-        assertEquals(null, MaterialRules.porAprobar(listOf(uno), miId = 7))
+        assertEquals("1 por aprobar", MaterialRules.enEspera(listOf(uno, entregado), miId = 1))
+        assertEquals("2 por aprobar", MaterialRules.enEspera(listOf(uno, uno), miId = 1))
+        assertEquals("1 por entregar · 1 por aprobar", MaterialRules.enEspera(listOf(uno, apartado), miId = 1))
+        assertEquals("2 por entregar", MaterialRules.enEspera(listOf(apartado, apartado, entregado), miId = 1))
+        assertNull(MaterialRules.enEspera(listOf(entregado), miId = 1))
+        assertNull(MaterialRules.enEspera(emptyList(), miId = 1))
+        // Nadie aprueba lo suyo; entregar lo ya apartado sí espera.
+        assertNull(MaterialRules.enEspera(listOf(uno), miId = 7))
+        assertEquals("1 por entregar", MaterialRules.enEspera(listOf(uno, apartado), miId = 7))
     }
 
     @Test

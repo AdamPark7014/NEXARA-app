@@ -34,12 +34,15 @@ final class MaterialReglasTests: XCTestCase {
     }
 
     func testAlmacenDiceLoQueEsperaRespuesta() {
-        let espera = M.porAprobar([solicitud("PENDIENTE"), solicitud("ENTREGADO")], miId: 1)
-        XCTAssertEqual(espera?.titulo, "Un pedido de material por aprobar")
-        XCTAssertNil(MaterialReglas.porEntregar([]))
-        XCTAssertEqual(espera?.quienes, "Marco")
-        XCTAssertNil(M.porAprobar([solicitud("ENTREGADO")], miId: 1))
-        XCTAssertNil(M.porAprobar([solicitud("PENDIENTE")], miId: 7))
+        XCTAssertEqual(M.enEspera([solicitud("PENDIENTE"), solicitud("ENTREGADO")], miId: 1), "1 por aprobar")
+        XCTAssertEqual(M.enEspera([solicitud("PENDIENTE"), solicitud("PENDIENTE")], miId: 1), "2 por aprobar")
+        XCTAssertEqual(M.enEspera([solicitud("PENDIENTE"), solicitud("APARTADO")], miId: 1), "1 por entregar · 1 por aprobar")
+        XCTAssertEqual(M.enEspera([solicitud("APARTADO"), solicitud("APARTADO"), solicitud("ENTREGADO")], miId: 1), "2 por entregar")
+        XCTAssertNil(M.enEspera([solicitud("ENTREGADO")], miId: 1))
+        XCTAssertNil(M.enEspera([], miId: 1))
+        // Nadie aprueba lo suyo; entregar lo ya apartado sí espera.
+        XCTAssertNil(M.enEspera([solicitud("PENDIENTE")], miId: 7))
+        XCTAssertEqual(M.enEspera([solicitud("PENDIENTE"), solicitud("APARTADO")], miId: 7), "1 por entregar")
     }
 
     func testSoloLosMetrosLlevanFraccion() {

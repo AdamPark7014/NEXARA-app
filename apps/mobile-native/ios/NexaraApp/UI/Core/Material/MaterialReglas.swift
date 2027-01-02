@@ -281,25 +281,16 @@ enum MaterialReglas {
 
     static func persona(_ x: SolicitudMaterial) -> String { x.usuario?.nombre?.nilSiVacio ?? "Sin persona registrada" }
 
-    /// Lo que espera respuesta, para decirlo al abrir Almacén: «2 pedidos de material por aprobar» y de quién.
-    static func porAprobar(_ filas: [SolicitudMaterial], miId: Int?) -> (titulo: String, quienes: String)? {
-        let suyos = filas.filter { $0.estatus == "PENDIENTE" && !esMio($0, miId: miId) } // Nadie aprueba lo suyo.
-        guard !suyos.isEmpty else { return nil }
-        var nombres: [String] = []
-        for x in suyos where !nombres.contains(persona(x)) { nombres.append(persona(x)) }
-        let titulo = suyos.count == 1 ? "Un pedido de material por aprobar" : "\(suyos.count) pedidos de material por aprobar"
-        return (titulo, nombres.joined(separator: ", "))
-    }
-
-    /// Lo ya aprobado que nadie ha entregado: Inicio lo avisaba y Almacén no lo enseñaba.
-    static func porEntregar(_ filas: [SolicitudMaterial]) -> (titulo: String, quienes: String)? {
-        let suyos = filas.filter { $0.estatus == "APARTADO" }
-        guard !suyos.isEmpty else { return nil }
-        var nombres: [String] = []
-        for x in suyos where !nombres.contains(persona(x)) { nombres.append(persona(x)) }
-        let titulo = suyos.count == 1 ? "Un pedido de material por entregar" : "\(suyos.count) pedidos de material por entregar"
-        let quienes = nombres.joined(separator: ", ")
-        return (titulo, "\(quienes) · ya está apartado")
+    /// Lo que espera al almacén, para el renglón de Material: «2 por entregar · 1 por aprobar». `nil` si nada espera.
+    static func enEspera(_ filas: [SolicitudMaterial], miId: Int?) -> String? {
+        // Lo ya aprobado que nadie ha entregado.
+        let entregar = filas.filter { $0.estatus == "APARTADO" }.count
+        // Nadie aprueba lo suyo.
+        let aprobar = filas.filter { $0.estatus == "PENDIENTE" && !esMio($0, miId: miId) }.count
+        var partes: [String] = []
+        if entregar > 0 { partes.append("\(entregar) por entregar") }
+        if aprobar > 0 { partes.append("\(aprobar) por aprobar") }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
     static func trabajo(_ x: SolicitudMaterial) -> String {

@@ -5,6 +5,8 @@ import SwiftUI
 final class OrdenCompraModelo: ObservableObject {
     /// Trae el permiso y el servidor ya contestó: sin las dos, el bloque no sale.
     @Published private(set) var visible = false
+    /// La carga falló y no hay nada de antes que enseñar: «Compras» lo dice y deja reintentar.
+    @Published private(set) var falloAlCargar = false
     @Published private(set) var ordenes: [OrdenCompra] = []
     @Published private(set) var proveedores: [ProveedorCompra] = []
     /// El servidor ya contestó: sin eso, la fila de comparar no sale.
@@ -23,12 +25,16 @@ final class OrdenCompraModelo: ObservableObject {
     /// Si falla, Almacén se ve como siempre: esto es un extra.
     func cargar() async {
         guard AlmacenReglas.creaOrdenes(SessionStore.shared.currentUser) else { return }
+        if falloAlCargar { falloAlCargar = false }
         let lista = Task { try await OrdenesCompraRepository.shared.ordenes() }
         let registrados = Task { try await OrdenesCompraRepository.shared.proveedores() }
         if let r = try? await (lista.value, registrados.value) {
             ordenes = r.0
             proveedores = r.1
             visible = true
+        } else if !visible {
+            // Con algo de antes se queda lo que ya se veía; sin nada, «Compras» dice que no cargó.
+            falloAlCargar = true
         }
         // Aparte de las órdenes: si esto falla, crear una orden sigue sirviendo.
         let abiertas = Task { try await OrdenesCompraRepository.shared.comparaciones() }

@@ -56,14 +56,20 @@ struct AlmacenView: View {
     @State private var falloAlBorrar = false
     @State private var borrando = false
 
-    @State private var masAbierto = false
-    /// Un pedido de material esperaba respuesta y aquí no se notaba. Sin permiso o sin señal, el renglón no sale.
+    @State private var verCompras = false
+    /// Lo que espera al almacén se lee en el renglón de Material. Sin permiso o sin señal, el renglón sale sin esa línea.
     @State private var materialAbierto: [SolicitudMaterial] = []
 
     private func cargarMaterial() async {
-        guard opera, let filas = try? await MaterialRepository.shared.deTodos(soloAbiertas: true) else { return }
+        guard opera, veMaterial, let filas = try? await MaterialRepository.shared.deTodos(soloAbiertas: true) else { return }
         materialAbierto = filas
     }
+
+    /// El material vive junto a Herramientas: sin ese módulo el renglón no sale (Android `onMaterial`).
+    private var veMaterial: Bool { CoreNavigation.extraModules(for: session.currentUser).contains(.herramientas) }
+
+    /// Compra. Se sabe por el rol, sin esperar al servidor: el renglón «Compras» sale de una vez y no cambia de lugar.
+    private var esComprador: Bool { AlmacenReglas.creaOrdenes(session.currentUser) }
 
     private var perfil: AlmacenReglas.Perfil { AlmacenReglas.perfil(de: session.currentUser) }
     private var opera: Bool { AlmacenReglas.muestraEscaner(perfil) }
@@ -163,10 +169,9 @@ struct AlmacenView: View {
                         )
                     }
 
-                    // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un
-                    // renglón que se abre aquí mismo.
-                    if opera, vista != .movimientos { materialEnEspera }
-                    if opera, vista != .movimientos { acciones }
+                    // Lo que se pide y se compra, en el mismo lugar para todos: dos renglones bajo lo de todos los días, no uno
+                    // que se abre y saca la lista de la vista (Android `item(key = "material-y-compras")`).
+                    if vista != .movimientos { materialYCompras }
 
                     if porRecibir.visible {
                         PorRecibirBloque(modelo: porRecibir) { Task { await recargarTodo() } }
@@ -204,9 +209,8 @@ struct AlmacenView: View {
                             contenido(datos)
                         }
                     }
-                    // Primero lo que falta y luego qué hacer: estas filas iban arriba y dejaban la lista del módulo fuera de la vista.
-                    // También en «Inventario»: quien no tiene nada bajo mínimo no encontraba cómo pedir ni comprar.
-                    if vista == .bajoMinimo || vista == .todo { comprasYConteo }
+                    // El conteo que toca y lo que vale el inventario van después de la lista.
+                    if vista == .bajoMinimo || vista == .todo { conteoYValor }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)
@@ -230,6 +234,10 @@ struct AlmacenView: View {
             HerramientasView(soloMaterial: true)
                 .nxBrandNavBar(title: "Material", modulo: CoreExtraModule.herramientas.rawValue)
         }
+        // «⋯» y «+» en la barra: lo de vez en cuando ya no ocupa un renglón sobre la lista. El «+» va antes para quedar a la
+        // derecha, como en los demás módulos.
+        .nxAddButton("Nuevo artículo", visible: opera && corrigeArticulos) { nuevoArticulo = true }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { menuDeMas } }
         .task { if !estado.hayDatos { await cargar() } }
         .task {
             await compras.cargar()
@@ -262,6 +270,9 @@ struct AlmacenView: View {
         }
         .sheet(isPresented: $verAlmacenes) {
             HojaAlmacenes(onCambio: { Task { await recargarTodo() } }, onCerrar: { verAlmacenes = false })
+        }
+        .sheet(isPresented: $verCompras) {
+            HojaCompras(compras: compras, ordenes: ordenes, onCerrar: { verCompras = false })
         }
         .sheet(isPresented: $nuevoArticulo) {
             HojaArticulo(productId: nil) { aviso in
@@ -389,10 +400,6 @@ struct AlmacenView: View {
         if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, clave o almacén")
         }
-        // Pedir va arriba y no después de todo el inventario. Con compras son cinco renglones: se pliegan, o el inventario no se ve.
-        if !opera, vista == .todo, compras.puedePedir || ordenes.visible {
-            pedirYComprar
-        }
 
         let filas = visibles
         let porComprar = faltantes.map { ResumenAlmacenReglas.filtrar($0, consulta: consulta) }
@@ -407,7 +414,7 @@ struct AlmacenView: View {
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: conMinimo && vista == .todo
-                    ? "Toca un producto para darle entrada o salida, apartarlo o cambiar su mínimo."
+                    ? "Toca un producto para apartarlo o cambiar su mínimo."
                     : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.
@@ -424,31 +431,9 @@ struct AlmacenView: View {
         }
     }
 
-    /// Lo que se pide y se compra, el conteo que toca y cuánto vale lo que hay.
+    /// El conteo que toca y cuánto vale lo que hay.
     @ViewBuilder
-    private var comprasYConteo: some View {
-        // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón. El material vive junto a
-        // Herramientas.
-        if !opera {
-            NxFormGroup {
-                // Aquí no opera el almacén: asignar y entregar no le toca.
-                NxFila(titulo: "Material para el personal", subtitulo: "Pedir y comprobar", chevron: true, onClick: {
-                    verMaterial = true
-                })
-                if vista == .todo {
-                    NxInsetDivider()
-                    NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
-                } else if compras.puedePedir {
-                    NxInsetDivider()
-                    PedirCompraFilas(modelo: compras)
-                }
-                if ordenes.visible, vista != .todo {
-                    NxInsetDivider()
-                    OrdenCompraFilas(modelo: ordenes)
-                }
-            }
-        }
-
+    private var conteoYValor: some View {
         if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
             ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
                 Task { await cargar() }
@@ -472,89 +457,72 @@ struct AlmacenView: View {
         }
     }
 
-    /// Lo que espera al almacén: entregar lo apartado y aprobar lo pedido.
+    /// Lo que espera al almacén: «2 por entregar · 1 por aprobar». Solo a quien lo opera.
+    private var materialEnEspera: String? {
+        opera ? MaterialReglas.enEspera(materialAbierto, miId: session.currentUser.flatMap { Int($0.id) }) : nil
+    }
+
+    private var pedidosEnEspera: Int { compras.pedidos.filter { PedirCompraReglas.tono($0.estado) == .espera }.count }
+    private var ordenesEnEspera: Int { ordenes.ordenes.filter { OrdenCompraReglas.tono($0.status) == .espera }.count }
+
+    /// Lo que se pide y se compra, en el mismo lugar para todos los perfiles: el material del personal y las compras. Quien
+    /// compra las trae juntas en un renglón que abre `HojaCompras`; quien solo pide, a un toque (Android `MaterialYCompras`).
     @ViewBuilder
-    private var materialEnEspera: some View {
-        let entregar = MaterialReglas.porEntregar(materialAbierto)
-        let aprobar = MaterialReglas.porAprobar(materialAbierto, miId: session.currentUser.flatMap { Int($0.id) })
-        if entregar != nil || aprobar != nil {
+    private var materialYCompras: some View {
+        let conPedir = compras.puedePedir && !esComprador
+        if veMaterial || esComprador || conPedir {
             NxFormGroup {
-                if let entregar {
-                    NxFila(titulo: entregar.titulo, subtitulo: entregar.quienes, chevron: true, onClick: { verMaterial = true })
+                if veMaterial {
+                    renglonDeMaterial
+                    if esComprador || conPedir { NxInsetDivider() }
                 }
-                if entregar != nil, aprobar != nil { NxInsetDivider() }
-                if let aprobar {
-                    NxFila(titulo: aprobar.titulo, subtitulo: aprobar.quienes, chevron: true, onClick: { verMaterial = true })
+                if esComprador {
+                    NxFila(
+                        titulo: ComprasReglas.titulo,
+                        subtitulo: ComprasReglas.resumen(
+                            puedePedir: compras.puedePedir,
+                            pedidosEnEspera: pedidosEnEspera,
+                            ordenesEnEspera: ordenesEnEspera
+                        ),
+                        chevron: true,
+                        onClick: { verCompras = true }
+                    )
+                } else if conPedir {
+                    PedirCompraFilas(modelo: compras)
                 }
             }
         }
     }
 
-    private var acciones: some View {
-        NxFormGroup {
-            renglonPlegable("Pedir, comprar y más", "Material, compras y lotes")
-            if masAbierto { filasDeAcciones }
-        }
-    }
-
-    private func renglonPlegable(_ titulo: String, _ subtitulo: String) -> some View {
-        NxFila(
-            titulo: titulo,
-            subtitulo: masAbierto ? nil : subtitulo,
-            onClick: { withAnimation(.snappy) { masAbierto.toggle() } },
-            trailing: {
-                Image(systemName: masAbierto ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-            }
+    /// Lo que espera va en lugar de la descripción, en ámbar: el renglón no crece.
+    private var renglonDeMaterial: some View {
+        let espera = materialEnEspera
+        // Quien no opera el almacén no asigna ni entrega.
+        let queHace = opera ? "Pedir, asignar, entregar y comprobar" : "Pedir y comprobar"
+        return NxFila(
+            titulo: "Material para el personal",
+            subtitulo: espera == nil ? queHace : nil,
+            chevron: true,
+            onClick: { verMaterial = true }
         )
+        .conAviso(espera)
     }
 
-    /// De quien consulta: sin compras son dos renglones a la vista; con compras, uno que se abre aquí mismo.
-    @ViewBuilder
-    private var pedirYComprar: some View {
-        NxFormGroup {
-            if ordenes.visible {
-                renglonPlegable(compras.puedePedir ? "Pedir y comprar" : "Comprar", "Órdenes y proveedores")
-                if masAbierto {
-                    if compras.puedePedir {
-                        NxInsetDivider()
-                        PedirCompraFilas(modelo: compras)
-                    }
-                    NxInsetDivider()
-                    OrdenCompraFilas(modelo: ordenes)
-                }
-            } else {
-                PedirCompraFilas(modelo: compras)
+    /// «⋯» de la barra: lo que se usa de vez en cuando (Android `AccionesDeAlmacen`).
+    private var menuDeMas: some View {
+        Menu {
+            Button("Lotes y caducidad") { verLotes = true }
+            if opera, AlmacenReglas.administraAlmacenes(session.currentUser) {
+                Button("Almacenes") { verAlmacenes = true }
             }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
         }
-    }
-
-    @ViewBuilder
-    private var filasDeAcciones: some View {
-        NxInsetDivider()
-        NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
-            verMaterial = true
-        })
-        if compras.puedePedir {
-            NxInsetDivider()
-            PedirCompraFilas(modelo: compras)
-        }
-        if corrigeArticulos {
-            NxInsetDivider()
-            NxFila(titulo: "Nuevo artículo", chevron: true, onClick: { nuevoArticulo = true })
-        }
-        NxInsetDivider()
-        NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
-        if AlmacenReglas.administraAlmacenes(session.currentUser) {
-            NxInsetDivider()
-            NxFila(titulo: "Almacenes", chevron: true, onClick: { verAlmacenes = true })
-        }
-        if ordenes.visible {
-            NxInsetDivider()
-            OrdenCompraFilas(modelo: ordenes)
-        }
+        .accessibilityLabel("Más opciones")
+        .accessibilityIdentifier("almacen-mas")
     }
 
     @ViewBuilder
