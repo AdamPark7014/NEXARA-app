@@ -158,8 +158,28 @@ object PrestamosRules {
     /** A quien pidió, lo mismo que ya se le dice a quien autoriza: su hora pasó y nadie ha firmado. Null si aún no llega. */
     fun horaVencida(s: SolicitudResumenDto, ahora: Instant): String? {
         if (!SolicitudVehiculoRules.estaPendiente(s)) return null
-        if (instante(s.fechaFinSolicitada)?.let { it <= ahora } == true) return "ya pasó hasta el regreso: cancélala y pide otra"
+        if (instante(s.fechaFinSolicitada)?.let { it <= ahora } == true) return "ya pasó hasta el regreso: cámbiale la hora"
         return if (instante(s.fechaInicioSolicitada)?.let { it < ahora } == true) "ya pasó tu hora de salida" else null
+    }
+
+    /** Al cambiar la hora se propone la siguiente media hora, con lo que iba a durar. */
+    fun horarioSugerido(s: SolicitudResumenDto, ahora: Instant): Pair<String, String> {
+        val media = 30 * 60L
+        val desde = Instant.ofEpochSecond(((ahora.epochSecond + 60) / media + 1) * media)
+        val inicio = instante(s.fechaInicioSolicitada)
+        val fin = instante(s.fechaFinSolicitada)
+        val dura = if (inicio != null && fin != null && fin > inicio) Duration.between(inicio, fin) else Duration.ofHours(2)
+        return aCampo(desde) to aCampo(desde.plus(dura))
+    }
+
+    fun fallaDeHorario(desde: String, hasta: String, ahora: Instant): String? {
+        val sale = deCampo(desde) ?: return "Elige cuándo sales."
+        val regresa = deCampo(hasta) ?: return "Elige cuándo regresas."
+        return when {
+            sale.plusSeconds(60) < ahora -> "Esa hora de salida ya pasó."
+            regresa <= sale -> "El regreso tiene que ser después de la salida."
+            else -> null
+        }
     }
 
     /** Aprobada y sin salir: «Ya no lo ocupo» la deja libre para alguien más. */

@@ -191,6 +191,8 @@ data class AsignarVehiculoBody(
     val motivo: String? = null,
 )
 
+data class CambiarHoraBody(val desde: String, val hasta: String)
+
 data class PedirExtensionBody(val hasta: String, val motivo: String? = null)
 
 /** `POST vehicles/prestamos/:id/extension`: sin [accion] mueve el regreso; `rechazar` contesta que no a lo pedido. */
@@ -564,6 +566,10 @@ interface VehiclesApi {
      */
     @POST("vehicles/{id}/cancelar")
     suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
+
+    /** Mueve la salida y el regreso de lo que pedí y nadie ha firmado (02-01-2027). Solo en línea. */
+    @POST("vehicles/{id}/cambiar-hora")
+    suspend fun cambiarHora(@Path("id") id: Long, @Body body: CambiarHoraBody): ResponseBody
 
     @GET("vehicles/estatus")
     suspend fun estatus(): EstatusVehiculosDto

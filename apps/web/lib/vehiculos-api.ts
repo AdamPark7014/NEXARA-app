@@ -299,6 +299,11 @@ export async function cancelarSolicitudVehiculo(token: string, id: number, motiv
   await erpFetch(`vehicles/${id}/cancelar`, token, { method: "POST", body: JSON.stringify({ motivo }) });
 }
 
+/** Mueve la salida y el regreso de una solicitud propia que nadie ha firmado. */
+export async function cambiarHoraSolicitud(token: string, id: number, desde: string, hasta: string): Promise<void> {
+  await erpFetch(`vehicles/${id}/cambiar-hora`, token, { method: "POST", body: JSON.stringify({ desde, hasta }) });
+}
+
 export type AltaVehiculoBody = {
   nombre: string;
   placas?: string | null;

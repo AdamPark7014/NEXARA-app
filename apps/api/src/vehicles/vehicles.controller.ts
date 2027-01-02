@@ -273,6 +273,19 @@ export class VehiclesController {
     return this.vehiclesService.cancelarPropio(+id, user, companyId, body?.motivo);
   }
 
+  /** Quien pidió el vehículo mueve la salida y el regreso mientras nadie haya firmado: no tiene que cancelar y pedir otra. */
+  @Post(':id/cambiar-hora')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.VEHICLES_REQUEST] })
+  cambiarHora(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @Body() body: { desde?: string; hasta?: string } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.vehiclesService.cambiarHoraPropia(+id, user, companyId, body ?? {});
+  }
+
   /** Deshacer una salida o un regreso mal capturados: quien revisa vehículos o dirección, con motivo. */
   @Post(':id/deshacer-captura')
   @UseGuards(RbacGuard)

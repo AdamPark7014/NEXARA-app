@@ -155,6 +155,52 @@ internal fun HojaMasTiempo(
     }
 }
 
+/** Mover la salida y el regreso de lo que pedí y nadie ha firmado: antes había que cancelar y pedir otra. */
+@Composable
+internal fun HojaCambiarHora(
+    solicitud: mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto,
+    onCerrar: () -> Unit,
+    onListo: (String) -> Unit,
+) {
+    val contexto = LocalContext.current
+    val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
+    val alcance = rememberCoroutineScope()
+    val inicial = remember(solicitud.id) { PrestamosRules.horarioSugerido(solicitud, NxReloj.ahora()) }
+    var desde by remember(solicitud.id) { mutableStateOf(inicial.first) }
+    var hasta by remember(solicitud.id) { mutableStateOf(inicial.second) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var enviando by remember { mutableStateOf(false) }
+    val falla = PrestamosRules.fallaDeHorario(desde, hasta, NxReloj.ahora())
+
+    fun guardar() {
+        val sale = PrestamosRules.aIso(desde) ?: return
+        val regresa = PrestamosRules.aIso(hasta) ?: return
+        if (falla != null || enviando) return
+        alcance.intentar(
+            fallo = "No se pudo cambiar la hora",
+            alEmpezar = { enviando = true; error = null },
+            alFallar = { texto, _ -> enviando = false; error = texto },
+            alTerminar = { onListo("Hora cambiada. Te avisamos cuando contesten.") },
+        ) { repo.cambiarHora(solicitud.id ?: 0L, sale, regresa) }
+    }
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Cambiar hora",
+        subtitulo = solicitud.nombreVehiculo?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo",
+        abrirCompleta = true,
+        etiquetaAccion = "Guardar",
+        accionHabilitada = falla == null && !enviando,
+        accionCargando = enviando,
+        motivoDeshabilitada = falla,
+        onAccion = { guardar() },
+    ) {
+        error?.let { NxAvisoDeAccion(it) }
+        NxCampoFechaHora("Salida", desde, { desde = it })
+        NxCampoFechaHora("Regreso", hasta, { hasta = it })
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipsQueBajan(contenido: @Composable () -> Unit) = FlowRow(

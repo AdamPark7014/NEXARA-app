@@ -400,6 +400,7 @@ fun VehiculosScreen(
                             if (urge) accesoRevision?.invoke()
                             state.activa?.let { tarjeta(it) }
                             prestamos?.invoke()
+                            if (puedeRevisar) NxSectionHeader(title = "Administrar la flotilla")
                             if (!urge) accesoRevision?.invoke()
                             if (puedeRevisar) MantenimientoDeQuienGestiona(onAviso = vm::avisar)
                         }
@@ -418,6 +419,7 @@ fun VehiculosScreen(
 
     // «Cancelar solicitud» de lo mío pendiente: la solicitud elegida, con la confirmación abierta.
     var aCancelar by remember { mutableStateOf<SolicitudResumenDto?>(null) }
+    var aOtraHora by remember { mutableStateOf<SolicitudResumenDto?>(null) }
 
     val pendientes = remember(state.solicitudes, state.activa) { PrestamosRules.pendientes(state.solicitudes, state.activa) }
     val anteriores = remember(state.solicitudes) { PrestamosRules.anteriores(state.solicitudes) }
@@ -505,6 +507,7 @@ fun VehiculosScreen(
                             SolicitudRow(
                                 s,
                                 onCancelar = { aCancelar = it },
+                                onCambiarHora = { aOtraHora = it },
                                 onSoltar = { soltando = (it.id ?: 0L) to SolicitudVehiculoRules.resumen(it) },
                                 // La que está en uso ya trae su botón arriba.
                                 onCorregido = if (state.activa?.esInventario == false && state.activa?.id == s.id) null else ({ vm.load(refresh = true) }),
@@ -577,7 +580,7 @@ fun VehiculosScreen(
                 }
             }
             if (noDisponibles.isNotEmpty()) {
-                item(key = "titulo-no-disponibles") { NxSectionHeader(title = "No disponibles · ${noDisponibles.size}", subtitle = "Toca una para pedirla otro día") }
+                item(key = "titulo-no-disponibles") { NxSectionHeader(title = "No disponibles · ${noDisponibles.size}", subtitle = "Toca uno para pedirlo otro día") }
                 item(key = "no-disponibles") {
                     val ahora = NxReloj.ahora()
                     NxGrupo {
@@ -594,6 +597,7 @@ fun VehiculosScreen(
                 }
             }
             // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
+            if (puedeRevisar) item(key = "administrar") { NxSectionHeader(title = "Administrar la flotilla") }
             if ((porRevisar ?: 0) == 0) accesoRevision?.let { item(key = "revision-al-dia") { it() } }
             if (puedeRevisar) item(key = "mantenimiento") { MantenimientoDeQuienGestiona(onAviso = vm::avisar) }
             if (anteriores.isNotEmpty()) {
@@ -626,6 +630,18 @@ fun VehiculosScreen(
             item { Spacer(Modifier.height(16.dp)) }
         }
         NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+
+    aOtraHora?.let { solicitud ->
+        HojaCambiarHora(
+            solicitud = solicitud,
+            onCerrar = { aOtraHora = null },
+            onListo = { aviso ->
+                aOtraHora = null
+                vm.avisar(aviso)
+                vm.load(refresh = true)
+            },
+        )
     }
 
     aCancelar?.let { solicitud ->
@@ -974,6 +990,7 @@ internal fun SolicitudRow(
     solicitud: SolicitudResumenDto,
     onCancelar: ((SolicitudResumenDto) -> Unit)? = null,
     onSoltar: ((SolicitudResumenDto) -> Unit)? = null,
+    onCambiarHora: ((SolicitudResumenDto) -> Unit)? = null,
     onCorregido: (() -> Unit)? = null,
     separador: Boolean = true,
 ) {
@@ -1004,12 +1021,18 @@ internal fun SolicitudRow(
             fin = when {
                 cancela != null -> {
                     {
-                        NxBotonDeFila(
-                            titulo = "Cancelar",
-                            peligro = true,
-                            onClick = { cancela(solicitud) },
-                            modifier = Modifier.semantics { contentDescription = SolicitudPropiaRules.ETIQUETA_CANCELAR },
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            // Ya pasó su hora: lo primero es moverla, no cancelar y pedir otra.
+                            if (onCambiarHora != null && PrestamosRules.horaVencida(solicitud, NxReloj.ahora()) != null) {
+                                NxBotonDeFila(titulo = "Cambiar hora", onClick = { onCambiarHora(solicitud) })
+                            }
+                            NxBotonDeFila(
+                                titulo = "Cancelar",
+                                peligro = true,
+                                onClick = { cancela(solicitud) },
+                                modifier = Modifier.semantics { contentDescription = SolicitudPropiaRules.ETIQUETA_CANCELAR },
+                            )
+                        }
                     }
                 }
                 suelta != null -> {

@@ -243,7 +243,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                 item(key = "sin-lugar") {
                     NxSeccionMaqueta("Sin lugar todavía") {
                         // Si él tampoco tiene lugar, «Te faltan 3…» ya lo dijo arriba.
-                        NxGrupo(pie = "Para entrar hacen falta ${d.minimoMedidas} terminadas que tengan horas planeadas; las demás no cuentan aquí.".takeUnless { sinLugar.any { it.soyYo } }, vidrio = true) {
+                        NxGrupo(pie = "Para entrar hacen falta ${d.minimoMedidas} con horas planeadas y tiempo registrado; las demás no cuentan aquí.".takeUnless { sinLugar.any { it.soyYo } }, vidrio = true) {
                             (if (verSinNada) sinLugar else conAlgo).forEachIndexed { i, f ->
                                 if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = NxColors.BorderSubtle)
                                 NxFilaMaqueta(

@@ -103,6 +103,69 @@ struct HojaMasTiempo: View {
     }
 }
 
+// MARK: - Cambiar hora
+
+/// Mover la salida y el regreso de lo que pedí y nadie ha firmado: antes había que cancelar y pedir otra.
+struct HojaCambiarHora: View {
+    let solicitud: SolicitudResumen
+    let onListo: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var desde: Date
+    @State private var hasta: Date
+    @State private var enviando = false
+    @State private var error: String?
+
+    init(solicitud: SolicitudResumen, onListo: @escaping (String) -> Void) {
+        self.solicitud = solicitud
+        self.onListo = onListo
+        let sugerido = PrestamosReglas.horarioSugerido(solicitud, ahora: NxClock.now)
+        _desde = State(initialValue: sugerido.desde)
+        _hasta = State(initialValue: sugerido.hasta)
+    }
+
+    private var falla: String? { PrestamosReglas.fallaDeHorario(desde: desde, hasta: hasta, ahora: NxClock.now) }
+
+    var body: some View {
+        NxSheet(
+            title: "Cambiar hora",
+            actionLabel: "Guardar",
+            actionEnabled: falla == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falla,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: guardar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                Text(solicitud.titulo)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
+                ErrorEnHoja(texto: error)
+                NxFechaHoraCampo(label: "Salida", fecha: $desde, fondoEtiqueta: NxColors.elevada).disabled(enviando)
+                NxFechaHoraCampo(label: "Regreso", fecha: $hasta, fondoEtiqueta: NxColors.elevada).disabled(enviando)
+            }
+        }
+    }
+
+    private func guardar() {
+        guard !enviando, falla == nil else { return }
+        enviando = true
+        error = nil
+        Task { @MainActor in
+            do {
+                try await VehiculosRepository.shared.cambiarHora(solicitudId: solicitud.id, desde: desde, hasta: hasta)
+                onListo("Hora cambiada. Te avisamos cuando contesten.")
+                dismiss()
+            } catch {
+                self.error = error.toUserMessage(fallback: "No se pudo cambiar la hora")
+            }
+            enviando = false
+        }
+    }
+}
+
 // MARK: - Con motivo
 
 /// Una confirmación con motivo opcional: soltar la unidad, cancelar un préstamo o contestar que no se extiende.

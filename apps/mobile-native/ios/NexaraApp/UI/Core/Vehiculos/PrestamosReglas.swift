@@ -128,8 +128,25 @@ enum PrestamosReglas {
     /// A quien pidió, lo mismo que ya se le dice a quien autoriza: su hora pasó y nadie ha firmado. Nil si aún no llega.
     static func horaVencida(_ s: SolicitudResumen, ahora: Date) -> String? {
         guard s.pendiente else { return nil }
-        if let fin = instante(s.fechaFinSolicitada), fin <= ahora { return "ya pasó hasta el regreso: cancélala y pide otra" }
+        if let fin = instante(s.fechaFinSolicitada), fin <= ahora { return "ya pasó hasta el regreso: cámbiale la hora" }
         if let inicio = instante(s.fechaInicioSolicitada), inicio < ahora { return "ya pasó tu hora de salida" }
+        return nil
+    }
+
+    /// Al cambiar la hora se propone la siguiente media hora, con lo que iba a durar.
+    static func horarioSugerido(_ s: SolicitudResumen, ahora: Date) -> (desde: Date, hasta: Date) {
+        let media: TimeInterval = 1800
+        let desde = Date(timeIntervalSince1970: (((ahora.timeIntervalSince1970 + 60) / media).rounded(.down) + 1) * media)
+        var dura: TimeInterval = 7200
+        if let inicio = instante(s.fechaInicioSolicitada), let fin = instante(s.fechaFinSolicitada), fin > inicio {
+            dura = fin.timeIntervalSince(inicio)
+        }
+        return (desde, desde.addingTimeInterval(dura))
+    }
+
+    static func fallaDeHorario(desde: Date, hasta: Date, ahora: Date) -> String? {
+        if desde.addingTimeInterval(60) < ahora { return "Esa hora de salida ya pasó." }
+        if hasta <= desde { return "El regreso tiene que ser después de la salida." }
         return nil
     }
 

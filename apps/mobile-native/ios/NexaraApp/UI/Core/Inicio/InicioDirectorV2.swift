@@ -171,7 +171,7 @@ struct InicioDirectorV2Contenido: View {
                              onAccion: onOpenActividades) {
                 InicioMapaEquipo(
                     personas: mapaEquipo.personas,
-                    atencion: InicioMapaReglas.atencion(modelo.equipoPorExcepcion?.excepciones ?? []),
+                    atencion: modelo.equipoPorExcepcion.map { InicioMapaReglas.atencion($0.excepciones) },
                     alcance: "todos",
                     miUsuarioId: modelo.miUsuarioId,
                     onPersona: onOpenPersona

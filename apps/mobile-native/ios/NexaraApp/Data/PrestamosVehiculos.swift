@@ -109,6 +109,12 @@ extension VehiculosRepository {
         ))
     }
 
+    /// Mueve la salida y el regreso de lo que pedí y nadie ha firmado (02-01-2027).
+    func cambiarHora(solicitudId: Int, desde: Date, hasta: Date) async throws {
+        struct Body: Encodable { let desde: String; let hasta: String }
+        try await mandar("vehicles/\(solicitudId)/cambiar-hora", Body(desde: CoreFormat.isoString(desde), hasta: CoreFormat.isoString(hasta)))
+    }
+
     /// Quien trae la unidad pide regresarla más tarde.
     func pedirExtension(prestamoId: Int, hasta: Date, motivo: String) async throws {
         struct Body: Encodable { let hasta: String; let motivo: String? }

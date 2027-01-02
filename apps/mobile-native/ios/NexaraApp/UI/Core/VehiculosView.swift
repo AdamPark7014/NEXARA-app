@@ -46,6 +46,8 @@ struct VehiculosView: View {
     @State private var asignando = false
     /// La solicitud mía que se quiere cancelar (pide confirmación y un motivo opcional en una hoja).
     @State private var cancelando: SolicitudResumen?
+    /// La solicitud mía a la que se le mueve la hora.
+    @State private var otraHora: SolicitudResumen?
     /// El interruptor `vehiculos.captura_guiada` de la API (apagado en producción). Apagado, o sin saberlo todavía, todo
     /// sigue como siempre: el check list de siete fotos y ninguna pantalla nueva.
     @State private var capturaGuiadaActiva = false
@@ -169,6 +171,7 @@ struct VehiculosView: View {
                     if muestraRevision && urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
+                    if muestraRevision { NxSectionHeader(title: "Administrar la flotilla") }
                     if muestraRevision && !urge { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     mantenimiento
                 }
@@ -249,6 +252,7 @@ struct VehiculosView: View {
             masTiempo: $masTiempo,
             reportando: $reportando,
             soltando: $soltando,
+            otraHora: $otraHora,
             pedibles: pedibles,
             yaTengo: PrestamosReglas.yaTengo(datos.activa, solicitudes: datos.solicitudes),
             onListo: { aviso in
@@ -346,6 +350,7 @@ struct VehiculosView: View {
                                 solicitud: solicitud,
                                 onCancelar: PrestamosReglas.puedeCancelar(solicitud) ? { cancelando = solicitud } : nil,
                                 onSoltar: PrestamosReglas.seSuelta(solicitud) ? { soltando = PorSoltar(id: solicitud.id, nombre: solicitud.titulo) } : nil,
+                                onCambiarHora: PrestamosReglas.horaVencida(solicitud, ahora: NxClock.now) == nil ? nil : { otraHora = solicitud },
                                 // La que está en uso ya trae su botón arriba.
                                 onCorregido: enUso(solicitud) ? nil : { Task { await cargar() } }
                             )
@@ -399,6 +404,7 @@ struct VehiculosView: View {
                     }
                 }
                 // Lo de administrar va después de los vehículos: sin daños por revisar no hay nada urgente ahí.
+                if muestraRevision { NxSectionHeader(title: "Administrar la flotilla") }
                 if muestraRevision, (porRevisar ?? 0) == 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                 mantenimiento
                 if !anteriores.isEmpty {
@@ -710,6 +716,7 @@ private struct HojasDeLoMio: ViewModifier {
     @Binding var masTiempo: AsignacionActiva?
     @Binding var reportando: AsignacionActiva?
     @Binding var soltando: PorSoltar?
+    @Binding var otraHora: SolicitudResumen?
     let pedibles: [VehiculoPedible]
     let yaTengo: String?
     let onListo: (String) -> Void
@@ -736,6 +743,7 @@ private struct HojasDeLoMio: ViewModifier {
                     onListo("Reporte enviado. Quedó en Revisión.")
                 }
             }
+            .sheet(item: $otraHora) { HojaCambiarHora(solicitud: $0, onListo: onListo) }
             .sheet(item: $soltando) { p in
                 HojaConNotaOpcional(
                     titulo: "Ya no lo ocupo",
@@ -1083,6 +1091,8 @@ private struct SolicitudVehiculoRow: View {
     var onCancelar: (() -> Void)? = nil
     /// «Ya no lo ocupo»: aprobada y sin salir.
     var onSoltar: (() -> Void)? = nil
+    /// Ya pasó su hora: se mueve sin cancelar y pedir otra.
+    var onCambiarHora: (() -> Void)? = nil
     var onCorregido: (() -> Void)? = nil
 
     private var estado: PrestamosReglas.Estado { PrestamosReglas.estado(solicitud) }
@@ -1138,9 +1148,12 @@ private struct SolicitudVehiculoRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 if let onCancelar {
-                    NxBotonDeFila(titulo: "Cancelar", peligro: true, accion: onCancelar)
-                        .accessibilityLabel("Cancelar solicitud")
-                        .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
+                    VStack(alignment: .trailing, spacing: 0) {
+                        if let onCambiarHora { NxBotonDeFila(titulo: "Cambiar hora", accion: onCambiarHora) }
+                        NxBotonDeFila(titulo: "Cancelar", peligro: true, accion: onCancelar)
+                            .accessibilityLabel("Cancelar solicitud")
+                            .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
+                    }
                 } else if let onSoltar {
                     NxBotonDeFila(titulo: "Ya no lo ocupo", accion: onSoltar)
                 }

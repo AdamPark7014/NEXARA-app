@@ -209,6 +209,18 @@ def pestanas_de_tableta(carpeta):
         con_detalle(carpeta, f"00-{i + 3}-{nombre}", raiz)
 
 
+def sucursales(carpeta, nombre):
+    """En Servicios: Clientes, el cliente sembrado, sus sucursales y la ficha de la primera."""
+    for paso, patron in (("clientes", r"^Clientes"), ("cliente", r"^Farmacias Alameda"), ("sucursales", r"^Sucursales"), ("sucursal", r"Alameda Angel")):
+        nodo = buscar(arbol(), patron)
+        if nodo is None:
+            avisos.append(f"{carpeta.name}: en Servicios no encontré «{paso}»")
+            return
+        tocar(nodo, 5)
+        if paso != "clientes":
+            capturar(carpeta, f"{nombre}-{paso}")
+
+
 def recorrer(cuenta):
     carpeta = SALIDA / cuenta
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -269,7 +281,9 @@ def recorrer(cuenta):
                 time.sleep(1)
             sh("input keyevent 4")
             time.sleep(2)
-        if TABLETA:
+        if limpio == "servicios" and cuenta == "gerencia":
+            sucursales(carpeta, nombre)
+        elif TABLETA:
             con_detalle(carpeta, nombre, arbol())
         else:
             bajar()

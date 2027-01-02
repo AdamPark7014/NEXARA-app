@@ -345,6 +345,7 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/vehicles/mis-vehiculos', methods: ['GET'], scope: 'read' },
   // Quien pidió el vehículo lo cancela mientras nadie lo haya tocado (el servicio revisa que sea suyo y siga pendiente).
   { path: '/api/vehicles/*/cancelar', methods: ['POST'], scope: 'write' },
+  { path: '/api/vehicles/*/cambiar-hora', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/*/start-use', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/*/end-use', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/inventory/*/checkout', methods: ['POST'], scope: 'write' },

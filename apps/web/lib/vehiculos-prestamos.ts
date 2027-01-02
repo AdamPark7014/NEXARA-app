@@ -118,6 +118,14 @@ export function atajosDeExtension(hasta: string | null, ahora: Date = new Date()
   ];
 }
 
+/** Lo que se propone al cambiar la hora de una solicitud vencida: la siguiente media hora, con lo que iba a durar. */
+export function horarioSugerido(inicio: string | null | undefined, fin: string | null | undefined, ahora: Date = new Date()): { desde: string; hasta: string } {
+  const media = 30 * 60_000;
+  const desde = Math.ceil((ahora.getTime() + 60_000) / media) * media;
+  const dura = inicio && fin ? new Date(fin).getTime() - new Date(inicio).getTime() : 0;
+  return { desde: aCampoFecha(new Date(desde)), hasta: aCampoFecha(new Date(desde + (dura > 0 ? dura : 2 * 3_600_000))) };
+}
+
 /* ── Fotos del viaje ─────────────────────────────────────────────────── */
 
 export type CasillaDeFoto = { slot: string; etiqueta: string; foto: FotoChecklist | null };

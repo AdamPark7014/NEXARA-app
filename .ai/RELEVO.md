@@ -5,6 +5,14 @@
 
 
 
+- **2027-01-02 02:54 UTC · claude-code · hilo «Rehacer los módulos en el teléfono» · bloque 32: cambiar la hora de un vehículo pedido, mapa del equipo que dice la verdad, sueldos desde Nómina, sucursales en las capturas.** SIN DESPLEGAR. API, web, Android e iOS.
+  - «Cambiar hora»: ruta nueva `POST vehicles/:id/cambiar-hora` (solo quien la pidió, pendiente y sin firmas). Sale en «Lo que sigue» cuando ya pasó la hora de salida. Las apps y la web la necesitan: la API se publica antes.
+  - Mapa del equipo para quien no es dirección: decía «N sin actividades atrasadas» sin haber leído la pizarra. Ahora la lee; si no puede, no pone leyenda.
+  - Nómina: «Sin sueldo capturado» ya no manda a Usuarios, cada persona abre su captura. Aviso del tiempo extra más corto.
+  - Mi perfil no enseña el rol de la sesión mientras carga el puesto. Vehículos: «Administrar la flotilla» separa revisión y mantenimiento.
+  - Nexi en la web: de 601 a 1599 px se queda asomado en la orilla (tapaba «Corregir» de la última fila a 820).
+  - Semilla y robot: cliente inventado con cuatro sucursales; gerencia captura la lista y la ficha de una.
+  - Verificado: tipos de API y web, 50 pruebas de API, 135 de web, revisión estática de iOS. El orbe de Nexi, medido en Chrome a 390/820/1180/1366/1920. **Apps: falta que GitHub las compile; sin ver en pantalla.**
 - **2027-01-02 02:42 UTC · claude-code · hilo «Sucursales de Venteks»: web cerrada y publicada.** Sin cambios de código en este bloque.
   - Las sucursales en la web (buscar, mapa, llamar, «Ticket» desde la sucursal) están en producción desde bfb0deb49 (OK de Adam para esa versión, 01-01-2027).
   - Vuelto a medir antes de publicar, 11 tamaños, claro y oscuro, sobre datos de ejemplo: ticket **10**, sucursales **9.8** (antes 7.6), sin bloqueos ni graves. Informes: `C:\dev\datos\capataz\nexara-ticket\2027-01-01_0415` y `...\nexara-sucursales\2027-01-01_0409`. Lo único que resta es el título grande de la maqueta aprobada. Cierra el «FALTA volver a medir» del 30-12 21:50.

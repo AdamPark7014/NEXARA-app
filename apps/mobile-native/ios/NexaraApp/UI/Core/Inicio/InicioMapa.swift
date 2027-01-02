@@ -235,6 +235,8 @@ struct InicioMapaAhora: View {
 struct InicioMapaEquipo: View {
     let personas: [MapaEquipoRules.Persona]
     let atencion: [Int: InicioMapaReglas.Atencion]
+    /// Falso = no se sabe cómo van: sale sin leyenda en vez de decir que nadie va atrasado.
+    let seSabe: Bool
     /// «todos» (dirección, RH) o «tu equipo» (supervisión): va en el chip de arriba.
     var alcance: String? = nil
     var miUsuarioId: Int? = nil
@@ -250,13 +252,14 @@ struct InicioMapaEquipo: View {
 
     init(
         personas: [MapaEquipoRules.Persona],
-        atencion: [Int: InicioMapaReglas.Atencion],
+        atencion: [Int: InicioMapaReglas.Atencion]?,
         alcance: String? = nil,
         miUsuarioId: Int? = nil,
         onPersona: @escaping (Int) -> Void
     ) {
         self.personas = personas
-        self.atencion = atencion
+        self.atencion = atencion ?? [:]
+        seSabe = atencion != nil
         self.alcance = alcance
         self.miUsuarioId = miUsuarioId
         self.onPersona = onPersona
@@ -354,7 +357,7 @@ struct InicioMapaEquipo: View {
             .frame(maxWidth: .infinity)
             .frame(height: InicioMapaReglas.Medidas.altoMapaEquipo)
             .clipped()
-            let leyenda = InicioMapaReglas.leyenda(personas, atencion: atencion)
+            let leyenda = seSabe ? InicioMapaReglas.leyenda(personas, atencion: atencion) : []
             if !leyenda.isEmpty {
                 let renglones = ForEach(leyenda, id: \.clave) { item in
                     HStack(spacing: 6) {
@@ -430,6 +433,14 @@ final class InicioMapaEquipoModelo: ObservableObject {
     @Published private(set) var personas: [MapaEquipoRules.Persona] = []
     /// El rol ve el GPS del equipo y ya contestó: el mapa sale aunque nadie esté en campo. Un 403 lo quita.
     @Published private(set) var permitido = false
+    /// Quién va atrasado o sin actividad, de la pizarra; `nil` = no se pudo leer.
+    @Published private(set) var atencion: [Int: InicioMapaReglas.Atencion]?
+
+    /// Para quien no es dirección: su Inicio no trae la pizarra y el mapa decía que todos iban bien.
+    func cargarAtencion() async {
+        guard permitido, let equipo = try? await CoreRepository.shared.teamBoard().users, !equipo.isEmpty else { return }
+        atencion = InicioMapaReglas.atencion(InicioV2Rules.equipoPorExcepcion(equipo).excepciones)
+    }
 
     func cargar(excluyendo yo: Int?) async {
         do {
@@ -463,11 +474,14 @@ struct InicioMapaDelEquipo: View {
             Color.clear
                 .frame(height: 0)
                 .accessibilityHidden(true)
-                .task(id: refreshToken) { await modelo.cargar(excluyendo: miUsuarioId) }
+                .task(id: refreshToken) {
+                    await modelo.cargar(excluyendo: miUsuarioId)
+                    await modelo.cargarAtencion()
+                }
             if modelo.permitido {
                 NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver actividades", identificador: "inicio-mapa-equipo",
                                  onAccion: onAbrir) {
-                    InicioMapaEquipo(personas: modelo.personas, atencion: [:], alcance: alcance, miUsuarioId: miUsuarioId, onPersona: onPersona)
+                    InicioMapaEquipo(personas: modelo.personas, atencion: modelo.atencion, alcance: alcance, miUsuarioId: miUsuarioId, onPersona: onPersona)
                 }
             }
         }

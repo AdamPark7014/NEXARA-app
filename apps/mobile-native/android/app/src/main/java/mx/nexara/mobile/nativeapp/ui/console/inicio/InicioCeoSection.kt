@@ -214,7 +214,7 @@ internal fun InicioCeoContenido(
     }
     // A1 «Obra»: el equipo en campo sobre un mapa real (`GET gps/team`). Sin ubicaciones (sin permiso, sin señal o nadie con jornada abierta) no sale.
     val bloqueMapa: @Composable () -> Unit = {
-        EquipoEnCampoMapa(ubicaciones = ceo.ubicaciones, excepciones = equipo.excepciones, miId = miId, onPizarra = onPizarra, onPersona = onPersona)
+        EquipoEnCampoMapa(ubicaciones = ceo.ubicaciones, excepciones = equipo.excepciones.takeIf { ceo.equipo != null }, miId = miId, onPizarra = onPizarra, onPersona = onPersona)
     }
     val bloqueCifras: @Composable () -> Unit = {
         // 2 · Dos cifras con comparación. Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
@@ -675,7 +675,8 @@ internal object ParaAtender {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal fun EquipoEnCampoMapa(
     ubicaciones: List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?,
-    excepciones: List<InicioV2Rules.Excepcion>,
+    /** `null` = no se sabe cómo van: el mapa sale sin leyenda en vez de decir que nadie va atrasado. */
+    excepciones: List<InicioV2Rules.Excepcion>?,
     miId: Long?,
     /** «Ver a todos»; `null` = solo el mapa, sin título de sección (Asistencia del equipo). */
     onPizarra: (() -> Unit)?,
@@ -686,7 +687,7 @@ internal fun EquipoEnCampoMapa(
     if (ubicaciones == null) return
     val personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) }
     val c = NxTheme.colors
-    val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones) }
+    val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones.orEmpty()) }
     val pines = remember(personas, atencion, c.isDark) { InicioMapaRules.grupos(personas).map { pinDeGrupo(it, atencion, c.isDark) } }
     var mapaAbierto by remember { mutableStateOf(false) }
     if (mapaAbierto) {
@@ -702,7 +703,7 @@ internal fun EquipoEnCampoMapa(
             },
         )
     }
-    val leyenda = remember(personas, atencion) { InicioMapaRules.leyenda(personas, atencion) }
+    val leyenda = remember(personas, atencion, excepciones == null) { if (excepciones == null) emptyList() else InicioMapaRules.leyenda(personas, atencion) }
     // Como la maqueta: título de sección con su liga, el mapa de borde a borde con su chip arriba y la leyenda abajo.
     val mapa: @Composable () -> Unit = {
         NxTarjetaVidrio(onClick = { mapaAbierto = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
@@ -780,5 +781,19 @@ internal fun InicioMapaDelEquipo(miId: Long?, alcance: String, onAbrir: () -> Un
             null
         }
     }
-    EquipoEnCampoMapa(ubicaciones = ubicaciones, excepciones = emptyList(), miId = miId, onPizarra = onAbrir, alcance = alcance, onPersona = onPersona)
+    // Quién va atrasado o sin actividad sale de la pizarra, como en dirección: sin ella decía que todos iban bien.
+    var excepciones by remember { mutableStateOf<List<InicioV2Rules.Excepcion>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(ubicaciones != null) {
+        if (ubicaciones == null) return@LaunchedEffect
+        excepciones = try {
+            val pizarra = mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(context.applicationContext)
+            val equipo = pizarra.board().users.orEmpty()
+            if (equipo.isEmpty()) null else InicioV2Rules.equipoPorExcepcion(equipo, NxReloj.ahora()).excepciones
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
+    EquipoEnCampoMapa(ubicaciones = ubicaciones, excepciones = excepciones, miId = miId, onPizarra = onAbrir, alcance = alcance, onPersona = onPersona)
 }

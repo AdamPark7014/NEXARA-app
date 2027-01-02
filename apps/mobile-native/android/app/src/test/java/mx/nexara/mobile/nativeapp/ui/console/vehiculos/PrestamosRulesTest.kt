@@ -107,8 +107,11 @@ class PrestamosRulesTest {
     fun `a quien pidio le dice que su hora ya paso`() {
         val mia = SolicitudResumenDto(id = 7, estatusAprobacion = "Pendiente", fechaInicioSolicitada = ahora.minusSeconds(900).toString(), fechaFinSolicitada = ahora.plusSeconds(3600).toString())
         assertEquals("ya pasó tu hora de salida", PrestamosRules.horaVencida(mia, ahora))
-        assertEquals("ya pasó hasta el regreso: cancélala y pide otra", PrestamosRules.horaVencida(mia.copy(fechaFinSolicitada = ahora.minusSeconds(60).toString()), ahora))
+        assertEquals("ya pasó hasta el regreso: cámbiale la hora", PrestamosRules.horaVencida(mia.copy(fechaFinSolicitada = ahora.minusSeconds(60).toString()), ahora))
         assertNull(PrestamosRules.horaVencida(mia.copy(fechaInicioSolicitada = ahora.plusSeconds(60).toString()), ahora))
+        val (sale, regresa) = PrestamosRules.horarioSugerido(mia, ahora)
+        assertNull(PrestamosRules.fallaDeHorario(sale, regresa, ahora))
+        assertEquals("El regreso tiene que ser después de la salida.", PrestamosRules.fallaDeHorario(regresa, sale, ahora))
         assertNull(PrestamosRules.horaVencida(mia.copy(estatusAprobacion = "Aprobado"), ahora))
     }
 

@@ -148,6 +148,15 @@ export function errorDeExtension(hasta: Date | null, actual: Date | string | nul
   return null;
 }
 
+/** Por qué no sirve el horario nuevo de una solicitud; null si sirve. Cinco minutos de gracia: «ahora mismo» tarda en mandarse. */
+export function errorDeHorario(desde: Date | null, hasta: Date | null, ahora: Date): string | null {
+  if (!desde || Number.isNaN(desde.getTime())) return 'Di cuándo sales';
+  if (!hasta || Number.isNaN(hasta.getTime())) return 'Di cuándo regresas';
+  if (desde.getTime() < ahora.getTime() - 5 * 60_000) return 'La nueva hora de salida ya pasó';
+  if (hasta.getTime() <= desde.getTime()) return 'El regreso tiene que ser después de la salida';
+  return null;
+}
+
 /** Quién lo asignó ya aprobado, según el rastro; null si la persona lo pidió. */
 export function quienAsigno(rastro: unknown): string | null {
   const e = (Array.isArray(rastro) ? rastro : []).find((x: any) => x?.action === 'ASIGNADO') as { userName?: unknown } | undefined;

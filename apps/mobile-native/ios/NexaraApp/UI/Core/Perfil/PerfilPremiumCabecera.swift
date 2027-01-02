@@ -243,7 +243,7 @@ struct PerfilPremiumCabecera: View {
                     .foregroundStyle(NxColors.fg)
                     .multilineTextAlignment(texto)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(puesto)
+                Text(puesto.isEmpty ? " " : puesto)
                     .font(NxV2Type.cuerpo)
                     .foregroundStyle(NxColors.fg2)
                     .multilineTextAlignment(texto)

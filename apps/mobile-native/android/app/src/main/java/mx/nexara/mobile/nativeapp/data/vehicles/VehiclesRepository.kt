@@ -17,6 +17,7 @@ import mx.nexara.mobile.nativeapp.data.api.FlotillaMesDto
 import mx.nexara.mobile.nativeapp.data.api.MantenimientoDeUnidadDto
 import mx.nexara.mobile.nativeapp.data.api.MisVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.NotaBody
+import mx.nexara.mobile.nativeapp.data.api.CambiarHoraBody
 import mx.nexara.mobile.nativeapp.data.api.PedirExtensionBody
 import mx.nexara.mobile.nativeapp.data.api.AsignarVehiculoBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverExtensionBody
@@ -192,6 +193,10 @@ class VehiclesRepository(context: Context) {
                 motivo = nota.limpio(),
             ),
         ).close()
+    }
+
+    suspend fun cambiarHora(solicitudId: Long, desde: String, hasta: String) {
+        apiSinCola.cambiarHora(solicitudId, CambiarHoraBody(desde, hasta)).close()
     }
 
     suspend fun pedirExtension(prestamoId: Long, hasta: String, motivo: String?) {

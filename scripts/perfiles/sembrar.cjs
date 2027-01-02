@@ -113,7 +113,8 @@ async function cuentas() {
   });
   // Lo que contabilidad persigue: una factura vencida sin cobrar y otra hecha sin timbrar. Inventadas, sin timbre.
   const cliente = (await p.salesClient.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.salesClient.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
-  const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10));
+  // El día de México: de noche, el de UTC ya es mañana y la factura de hoy salía con fecha futura.
+  const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000 - 6 * 3_600_000).toISOString().slice(0, 10));
   for (const [invoiceNumber, status, emitida, vence, subtotal] of [['F-0101', 'SENT', -36, -6, 18500], ['F-0102', 'DRAFT', 0, 30, 9200]]) {
     if (await p.invoice.findFirst({ where: { invoiceNumber, companyId: empresa.id } })) continue;
     await p.invoice.create({
@@ -234,6 +235,15 @@ async function jornada() {
   await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3, OBRA('proyectos.planos', 'proyecto', 'OTRO', 'Diseño, CAD y memoria técnica', { indicaciones: 'Una lámina por acceso, con medidas.', evidencePhotoRequired: undefined }));
   await asigna('direccion.operaciones', 'daniela.hernandez', 'Cotizar accesos del Colegio Montebello', 3, { ...OFICINA, indicaciones: 'Con el precio de esta semana.' });
   await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3, { ...OFICINA, indicaciones: 'Cada gasto con su comprobante.' });
+
+  // Un cliente de Servicios con sucursales: su lista y su ficha nunca se habían visto en las capturas. Inventadas.
+  const cadena = await pide('gerencia', 'POST', '/servicios/clientes', { nombre: 'Farmacias Alameda', prefijo: 'FAL' }, 'alta de cliente de servicio');
+  for (const [clave, nombre, direccion, ciudad, contactoNombre] of [
+    ['A-001', 'Alameda Centro', 'Av. Reforma 120, Centro', 'Puebla', 'Rosa Medina'],
+    ['A-002', 'Alameda Angelópolis', 'Blvd. del Niño Poblano 2510', 'Puebla', 'Jorge Lara'],
+    ['A-003', 'Alameda Cholula', 'Calle 5 de Mayo 14', 'San Pedro Cholula', null],
+    ['A-004', 'Alameda Atlixco', null, 'Atlixco', null],
+  ]) await pide('gerencia', 'POST', `/servicios/clientes/${cadena.id}/sucursales`, { clave, nombre, direccion, ciudad, estado: 'Puebla', contactoNombre, contactoTelefono: contactoNombre ? '222 555 0100' : null }, `alta de ${nombre}`);
 
   const e = `/activity-evidence/${revisada.id}`;
   await pide('qa.campo', 'POST', `/me/activities/${revisada.id}/iniciar`, {}, 'iniciar actividad');

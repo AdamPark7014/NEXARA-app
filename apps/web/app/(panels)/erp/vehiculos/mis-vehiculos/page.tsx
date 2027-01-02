@@ -36,6 +36,7 @@ import {
 import { leerTablero } from "@/lib/vehiculos-ficha";
 import { conPunto, estadoDeSolicitud, momentoDe, pedidaPorOtro, periodoDe } from "@/lib/vehiculos-prestamos";
 import MasTiempo from "../_piezas/MasTiempo";
+import CambiarHora from "../_piezas/CambiarHora";
 import FormularioVehiculo from "../_piezas/FormularioVehiculo";
 import Reportar from "../_piezas/Reportar";
 import s from "../_piezas/vehiculos.module.css";
@@ -58,6 +59,7 @@ export default function MisVehiculosPage() {
   const [captura, setCaptura] = useState<Captura | null>(null);
   const [dialogo, setDialogo] = useState<"tiempo" | "reportar" | null>(null);
   const [texto, setTexto] = useState<PedirTextoEstado | null>(null);
+  const [otraHora, setOtraHora] = useState<SolicitudResumen | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [todas, setTodas] = useState(false);
   const [actividad, setActividad] = useState<ActividadElegida[]>([]);
@@ -211,7 +213,7 @@ export default function MisVehiculosPage() {
           </div>
           {vivas.length || anteriores.length ? (
             <div className={s.columna}>
-              {vivas.length ? <Pedidas titulo={vivas.some((x) => x.asignadoPor) ? "Lo que sigue" : "Lo que pediste"} filas={vivas} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
+              {vivas.length ? <Pedidas titulo={vivas.some((x) => x.asignadoPor) ? "Lo que sigue" : "Lo que pediste"} filas={vivas} resaltada={resaltada} onSoltar={soltar} onCambiarHora={setOtraHora} onCorregido={cargar} /> : null}
               {anteriores.length ? <Pedidas titulo="Anteriores" filas={todas ? anteriores : anteriores.slice(0, ANTERIORES)} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
               {anteriores.length > ANTERIORES ? <LinkButton onClick={() => setTodas((x) => !x)}>{todas ? "Ver menos" : `Ver ${anteriores.length - ANTERIORES} más`}</LinkButton> : null}
             </div>
@@ -245,6 +247,17 @@ export default function MisVehiculosPage() {
       ) : null}
       {dialogo === "reportar" && activa ? <Reportar vehicleId={activa.vehiculo.id} nombre={activa.vehiculo.nombre} onCerrar={() => setDialogo(null)} onListo={() => void listo()} /> : null}
       <PedirTexto estado={texto} onCerrar={() => setTexto(null)} />
+      {otraHora ? (
+        <CambiarHora
+          solicitud={otraHora}
+          token={token}
+          onCerrar={() => setOtraHora(null)}
+          onListo={() => {
+            setOtraHora(null);
+            void cargar();
+          }}
+        />
+      ) : null}
     </ModulePage>
   );
 }
@@ -360,12 +373,14 @@ function Pedidas({
   filas,
   resaltada,
   onSoltar,
+  onCambiarHora,
   onCorregido,
 }: {
   titulo: string;
   filas: SolicitudResumen[];
   resaltada: number | null;
   onSoltar: (id: number, nombre: string, aprobada: boolean) => void;
+  onCambiarHora?: (x: SolicitudResumen) => void;
   onCorregido: () => Promise<void>;
 }) {
   return (
@@ -376,6 +391,7 @@ function Pedidas({
           const estado = estadoDeSolicitud(x);
           const nombre = x.nombreVehiculo || "Vehículo";
           const sinSalir = x.estatusAprobacion === "Aprobado" && x.entregaEstatus === "Pendiente";
+          const vencida = Boolean(x.puedeCancelar && !sinSalir && x.fechaInicioSolicitada && new Date(x.fechaInicioSolicitada).getTime() < Date.now());
           return (
             <li key={x.id} id={`solicitud-${x.id}`} className={s.renglonTarjeta} data-resaltada={resaltada === x.id ? "" : undefined}>
               <div className={s.texto}>
@@ -383,6 +399,12 @@ function Pedidas({
                 <span className={s.meta}>{mayuscula(periodoDe(x.fechaInicioSolicitada, x.fechaFinSolicitada))}</span>
                 {x.asignadoPor ? <span className={s.meta}>Te lo asignó {x.asignadoPor}</span> : null}
                 {x.respuesta ? <span className={s.meta}>«{x.respuesta}»</span> : null}
+                {vencida ? <span className={s.meta}>Ya pasó tu hora de salida</span> : null}
+                {vencida && onCambiarHora ? (
+                  <LinkButton onClick={() => onCambiarHora(x)} aria-label={`Cambiar la hora de ${nombre}`}>
+                    Cambiar hora
+                  </LinkButton>
+                ) : null}
                 {x.puedeCancelar || sinSalir ? (
                   <LinkButton onClick={() => onSoltar(x.id, nombre, sinSalir)} aria-label={`${sinSalir ? "Ya no ocupo" : "Cancelar la solicitud de"} ${nombre}`}>
                     {sinSalir ? "Ya no lo ocupo" : "Cancelar"}

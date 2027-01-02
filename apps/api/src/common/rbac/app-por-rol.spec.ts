@@ -136,6 +136,7 @@ const DE_TODO_EL_PERSONAL = [
   'PATCH viatics/1',
   'POST viatics/1/cancelar',
   'POST vehicles/1/cancelar',
+  'POST vehicles/1/cambiar-hora',
   // Quien trae un vehículo pide más tiempo y reporta un golpe (24-12-2026).
   'POST vehicles/prestamos/1/pedir-extension',
   'POST vehicles/prestamos/1/liberar',

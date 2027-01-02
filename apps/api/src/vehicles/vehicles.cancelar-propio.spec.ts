@@ -41,6 +41,28 @@ function armar(inicial: Record<string, unknown> = {}) {
 
 const yo = { id: SOLICITANTE, nombre: 'Ana', roleKey: ROLES.ING_CAMPO };
 
+describe('vehículos · cambiar la hora de la solicitud propia', () => {
+  const en = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+  it('mueve salida y regreso, sin tocar el estado ni el rastro', async () => {
+    const { svc, fila } = armar();
+    await svc.cambiarHoraPropia(9, yo, EMPRESA, { desde: en(1), hasta: en(4) });
+    expect((fila['fechaFinSolicitada'] as Date).getTime() - (fila['fechaInicioSolicitada'] as Date).getTime()).toBeGreaterThan(2.9 * 3_600_000);
+    expect(fila).toMatchObject({ estatusAprobacion: 'Pendiente', approvalTrail: [] });
+  });
+
+  it('no la mueve otra persona, ni con una firma, ni a una hora que ya pasó o al revés', async () => {
+    const { svc, vehicleControl } = armar();
+    await expect(svc.cambiarHoraPropia(9, { id: OTRA_PERSONA }, EMPRESA, { desde: en(1), hasta: en(4) })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.cambiarHoraPropia(9, yo, EMPRESA, { desde: en(-1), hasta: en(4) })).rejects.toThrow('ya pasó');
+    await expect(svc.cambiarHoraPropia(9, yo, EMPRESA, { desde: en(4), hasta: en(1) })).rejects.toThrow('después de la salida');
+    await expect(svc.cambiarHoraPropia(9, yo, EMPRESA, {})).rejects.toThrow('Di cuándo sales');
+    expect(vehicleControl.updateMany).not.toHaveBeenCalled();
+    const firmada = armar({ approvalStep: 1, approvalTrail: [{ action: 'approve' }] });
+    await expect(firmada.svc.cambiarHoraPropia(9, yo, EMPRESA, { desde: en(1), hasta: en(4) })).rejects.toThrow('ya avanzó');
+  });
+});
+
 describe('vehículos · cancelar la solicitud propia', () => {
   it('quien la pidió la cancela: queda «Cancelado» con la marca `cancel` en el rastro, sin borrarla', async () => {
     const { svc, vehicleControl, fila } = armar();

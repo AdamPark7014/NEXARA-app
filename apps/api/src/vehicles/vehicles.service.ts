@@ -57,7 +57,7 @@ import {
 } from './kilometraje.js';
 import { capturaGuiadaPrendida } from './interruptor-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
-import { apartadoPorOtro, estaEnTaller, fechaHora, inicioAlAprobar, quienAsigno, quienFirma } from './prestamos-reglas.js';
+import { apartadoPorOtro, errorDeHorario, estaEnTaller, fechaHora, inicioAlAprobar, quienAsigno, quienFirma } from './prestamos-reglas.js';
 import { sitioOficina } from '../attendance/asistencia-confiable.js';
 import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { veTodoCostos, type ActorCostos } from '../costos/costos-acceso.js';
@@ -528,6 +528,32 @@ export class VehiclesService {
     if (claim.count === 0) {
       throw new BadRequestException('Esta solicitud ya avanzó (alguien la autorizó o la rechazó): ya no se puede cancelar desde aquí.');
     }
+    return this.leerSolicitudResuelta(id, tenantId);
+  }
+
+  /**
+   * Quien pidió el vehículo cambia la salida y el regreso de su solicitud. Mismas condiciones que cancelarla: suya, pendiente
+   * y sin una sola firma; lo ya autorizado se extiende o se suelta, no se mueve por debajo de quien firmó.
+   */
+  async cambiarHoraPropia(id: number, actor: { id?: number | null } | null | undefined, companyId: number | null | undefined, d: { desde?: unknown; hasta?: unknown }) {
+    const tenantId = requireCompanyId(companyId);
+    const record = await this.findOne(id, tenantId);
+    const yo = Number(actor?.id);
+    if (!Number.isInteger(yo) || yo <= 0 || Number(record.solicitanteId) !== yo) {
+      throw new ForbiddenException('Solo quien pidió el vehículo puede cambiar la hora');
+    }
+    const avanzada = 'Esta solicitud ya avanzó (alguien la autorizó o la rechazó): ya no se puede cambiar la hora.';
+    const firmas = Array.isArray(record.approvalTrail) ? (record.approvalTrail as unknown[]).length : 0;
+    if (record.estatusAprobacion !== 'Pendiente' || Number(record.approvalStep ?? 0) > 0 || firmas > 0) throw new BadRequestException(avanzada);
+    const desde = d.desde ? new Date(String(d.desde)) : null;
+    const hasta = d.hasta ? new Date(String(d.hasta)) : null;
+    const mal = errorDeHorario(desde, hasta, new Date());
+    if (mal) throw new BadRequestException(mal);
+    const claim = await this.prisma['vehicleControl'].updateMany({
+      where: { id, estatusAprobacion: 'Pendiente', approvalStep: 0, ...companyWhere(tenantId) },
+      data: { fechaInicioSolicitada: desde, fechaFinSolicitada: hasta },
+    });
+    if (claim.count === 0) throw new BadRequestException(avanzada);
     return this.leerSolicitudResuelta(id, tenantId);
   }
 

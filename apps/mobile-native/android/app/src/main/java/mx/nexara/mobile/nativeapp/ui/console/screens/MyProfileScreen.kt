@@ -501,6 +501,8 @@ fun MyProfileScreen(
                 },
                 user.department,
             )
+            // Mientras carga no se enseña el rol de la sesión: la «Encargada comercial» salía un momento como «Administrativo».
+            val puestoVisible = if (profileState.loading && profileState.puesto == null && !user.isClient && !user.isBranchUser) " " else puesto
             val checa = !sinChecador && !PlatformAccounts.esExterna(user.email, user.roleKey)
             val entrada = hhmmMexico(profileState.hybrid?.erp?.checkIn)
             val salida = hhmmMexico(profileState.hybrid?.erp?.checkOut)
@@ -512,7 +514,7 @@ fun MyProfileScreen(
             PerfilHeroPremium(
                 nombre = user.nombre,
                 fotoUrl = user.avatarUrl?.let { toAbsoluteAssetUrl(it) },
-                puesto = puesto,
+                puesto = puestoVisible,
                 equipo = equipo,
                 fraccionPerfil = if (conResumen) PerfilPremiumRules.fraccionPerfil(profileState.completeness) else null,
                 chips = chips,

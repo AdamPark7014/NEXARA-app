@@ -430,14 +430,15 @@ struct MyProfileView: View {
 
     private func hero(_ user: SessionUser, direccion: Bool) -> some View {
         let nombre = user.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-        let puesto = Self.rolLegible(
+        let personal = !user.isClient && !user.isBranchUser
+        // Mientras carga no se enseña el rol de la sesión: la «Encargada comercial» salía un momento como «Administrativo».
+        let puesto = loading && profile == nil && personal ? "" : Self.rolLegible(
             esSuperAdmin: user.isSuperAdmin,
             esCliente: user.isClient,
             esSucursal: user.isBranchUser,
             puestoPerfil: profile?.roleName,
             rolSesion: user.role
         )
-        let personal = !user.isClient && !user.isBranchUser
         // El anillo de «Perfil completo» solo existe para quien lleva expediente y ya cargó; sin dato no se inventa un cero.
         let completo: Int? = (!direccion && personal && profile != nil && !loading && error == nil) ? form.completeness : nil
         return PerfilPremiumCabecera(

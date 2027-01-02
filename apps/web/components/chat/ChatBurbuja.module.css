@@ -38,12 +38,12 @@
   outline-offset: 4px;
 }
 /* En reposo no tapa lo de la orilla de las tablas («Editar», montos, menús): con ratón se asoma en el margen de la
-   página y sale completo al acercarse; con el dedo se guarda al bajar y vuelve al subir. En monitores anchos el margen
+   página y sale completo al acercarse; con el dedo se guarda al bajar y vuelve al subir (en tableta se queda asomado). En monitores anchos el margen
    le alcanza y se queda entero. */
 .burbujaOrbe {
   transition: translate 0.2s ease, transform 0.15s ease;
 }
-@media (min-width: 901px) and (max-width: 1599px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 601px) and (max-width: 1599px) and (hover: hover) and (pointer: fine) {
   .burbujaOrbe {
     translate: 46px 0;
   }
@@ -67,6 +67,16 @@
     translate: 48px 0;
   }
   .burbujaOrbe[data-guardada] .conteo {
+    right: auto;
+    left: -6px;
+  }
+}
+/* En tableta la última fila de una tabla no puede subir más: al llegar al final el orbe volvía y tapaba su botón. */
+@media (hover: none) and (min-width: 601px) and (max-width: 1599px), (pointer: coarse) and (min-width: 601px) and (max-width: 1599px) {
+  .burbujaOrbe {
+    translate: 48px 0;
+  }
+  .burbujaOrbe .conteo {
     right: auto;
     left: -6px;
   }

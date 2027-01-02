@@ -27,7 +27,7 @@ final class PrestamosReglasTests: XCTestCase {
             return R.horaVencida(x, ahora: try XCTUnwrap(R.instante("2026-12-18T18:00:00Z")))
         }
         XCTAssertEqual(try linea("Pendiente", "2026-12-18T17:00:00Z", "2026-12-18T20:00:00Z"), "ya pasó tu hora de salida")
-        XCTAssertEqual(try linea("Pendiente", "2026-12-18T15:00:00Z", "2026-12-18T17:00:00Z"), "ya pasó hasta el regreso: cancélala y pide otra")
+        XCTAssertEqual(try linea("Pendiente", "2026-12-18T15:00:00Z", "2026-12-18T17:00:00Z"), "ya pasó hasta el regreso: cámbiale la hora")
         XCTAssertNil(try linea("Pendiente", "2026-12-18T19:00:00Z", "2026-12-18T20:00:00Z"))
         XCTAssertNil(try linea("Aprobado", "2026-12-18T17:00:00Z", "2026-12-18T20:00:00Z"))
     }
